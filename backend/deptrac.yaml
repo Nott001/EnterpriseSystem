@@ -1,0 +1,225 @@
+# Module boundaries (01 §2). A violation fails CI.
+# A module may use Shared and other modules' Contracts only; Audit and Settings use Shared only.
+deptrac:
+  paths:
+    - ./app
+    - ./modules
+  exclude_files:
+    - '#.*/Tests/.*#'
+  layers:
+  - name: App
+    collectors:
+      - type: directory
+        value: app/.*
+  - name: Shared
+    collectors:
+      - type: directory
+        value: modules/Shared/.*
+  - name: IdentityContracts
+    collectors:
+      - type: directory
+        value: modules/Identity/Contracts/.*
+  - name: Identity
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Identity/.*
+        must_not:
+          - type: directory
+            value: modules/Identity/Contracts/.*
+  - name: AuditContracts
+    collectors:
+      - type: directory
+        value: modules/Audit/Contracts/.*
+  - name: Audit
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Audit/.*
+        must_not:
+          - type: directory
+            value: modules/Audit/Contracts/.*
+  - name: SettingsContracts
+    collectors:
+      - type: directory
+        value: modules/Settings/Contracts/.*
+  - name: Settings
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Settings/.*
+        must_not:
+          - type: directory
+            value: modules/Settings/Contracts/.*
+  - name: EmployeesContracts
+    collectors:
+      - type: directory
+        value: modules/Employees/Contracts/.*
+  - name: Employees
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Employees/.*
+        must_not:
+          - type: directory
+            value: modules/Employees/Contracts/.*
+  - name: CatalogContracts
+    collectors:
+      - type: directory
+        value: modules/Catalog/Contracts/.*
+  - name: Catalog
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Catalog/.*
+        must_not:
+          - type: directory
+            value: modules/Catalog/Contracts/.*
+  - name: SalesContracts
+    collectors:
+      - type: directory
+        value: modules/Sales/Contracts/.*
+  - name: Sales
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Sales/.*
+        must_not:
+          - type: directory
+            value: modules/Sales/Contracts/.*
+  - name: PayrollContracts
+    collectors:
+      - type: directory
+        value: modules/Payroll/Contracts/.*
+  - name: Payroll
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Payroll/.*
+        must_not:
+          - type: directory
+            value: modules/Payroll/Contracts/.*
+  - name: ReportingContracts
+    collectors:
+      - type: directory
+        value: modules/Reporting/Contracts/.*
+  - name: Reporting
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Reporting/.*
+        must_not:
+          - type: directory
+            value: modules/Reporting/Contracts/.*
+  - name: PrivacyContracts
+    collectors:
+      - type: directory
+        value: modules/Privacy/Contracts/.*
+  - name: Privacy
+    collectors:
+      - type: bool
+        must:
+          - type: directory
+            value: modules/Privacy/.*
+        must_not:
+          - type: directory
+            value: modules/Privacy/Contracts/.*
+  ruleset:
+    App:
+      - Shared
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+      - EmployeesContracts
+      - CatalogContracts
+      - SalesContracts
+      - PayrollContracts
+      - ReportingContracts
+      - PrivacyContracts
+    Shared: ~
+    Identity:
+      - Shared
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+    Audit:
+      - Shared
+      - AuditContracts
+    Settings:
+      - Shared
+      - SettingsContracts
+    Employees:
+      - Shared
+      - EmployeesContracts
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+    Catalog:
+      - Shared
+      - CatalogContracts
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+    Sales:
+      - Shared
+      - SalesContracts
+      - CatalogContracts
+      - IdentityContracts
+      - EmployeesContracts
+      - AuditContracts
+      - SettingsContracts
+    Payroll:
+      - Shared
+      - PayrollContracts
+      - EmployeesContracts
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+    Reporting:
+      - Shared
+      - ReportingContracts
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+      - EmployeesContracts
+      - CatalogContracts
+      - SalesContracts
+      - PayrollContracts
+      - PrivacyContracts
+    Privacy:
+      - Shared
+      - PrivacyContracts
+      - IdentityContracts
+      - AuditContracts
+      - SettingsContracts
+      - EmployeesContracts
+      - CatalogContracts
+      - SalesContracts
+      - PayrollContracts
+      - ReportingContracts
+    IdentityContracts:
+      - Shared
+    AuditContracts:
+      - Shared
+    SettingsContracts:
+      - Shared
+    EmployeesContracts:
+      - Shared
+    CatalogContracts:
+      - Shared
+    SalesContracts:
+      - Shared
+    PayrollContracts:
+      - Shared
+    ReportingContracts:
+      - Shared
+    PrivacyContracts:
+      - Shared
