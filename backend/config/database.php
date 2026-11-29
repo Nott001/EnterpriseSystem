@@ -45,6 +45,16 @@ return [
         'migrator' => $mysql((string) env('DB_MIGRATOR_USERNAME', 'app_migrator'), (string) env('DB_MIGRATOR_PASSWORD', '')),
     ],
 
+    /*
+    | Administrative credentials used ONLY by `php artisan db:grants` in local and CI environments
+    | (ADR 014). Production grants are applied by infrastructure tooling (spec 13); the command refuses
+    | to run in production.
+    */
+    'admin' => [
+        'username' => env('DB_ADMIN_USERNAME', 'root'),
+        'password' => env('MYSQL_ROOT_PASSWORD'),
+    ],
+
     'migrations' => [
         'table' => 'migrations',
         'update_date_on_publish' => true,

@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\SchemaLinter;
+
+// The application connection (default "mysql") is app_rw (ADR 014, 01b §7, LOG-01).
+
+function auditRow(): array
+{
+    return [
+        'ulid' => '01JD5Z8Q3N4M6P7R8S9T0V1W2X',
+        'occurred_at' => '2026-11-30 00:00:00.000000',
+        'action' => 'test.grants',
+        'outcome' => 'success',
+        'prev_hash' => str_repeat('0', 64),
+        'hash' => str_repeat('a', 64),
+    ];
+}
+
+it('connects as app_rw', function (): void {
+    expect(DB::selectOne('SELECT CURRENT_USER() AS u')->u)->toStartWith('app_rw@');
+});
+
+it('lets app_rw insert and read audit rows', function (): void {
+    DB::table('aud_logs')->insert(auditRow());
+
+    expect(DB::table('aud_logs')->where('action', 'test.grants')->count())->toBe(1);
+});
+
+it('denies app_rw UPDATE on aud_logs', function (): void {
+    expect(fn () => DB::update('UPDATE aud_logs SET reason = ? WHERE id = ?', ['x', 1]))
+        ->toThrow(fn (QueryException $e) => expect($e->errorInfo[1])->toBe(1142));
+});
+
+it('denies app_rw DELETE on aud_logs', function (): void {
+    expect(fn () => DB::delete('DELETE FROM aud_logs WHERE id = ?', [1]))
+        ->toThrow(fn (QueryException $e) => expect($e->errorInfo[1])->toBe(1142));
+});
+
+it('lets app_rw advance the audit chain head', function (): void {
+    expect(DB::update('UPDATE aud_chain_head SET last_log_id = last_log_id WHERE id = 1'))->toBeInt();
+});
+
+it('grants app_rw UPDATE on every table that is not append-only', function (): void {
+    $tables = collect(DB::connection('migrator')->select(
+        "SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'erp_test' AND TABLE_TYPE = 'BASE TABLE'"
+    ))->pluck('t')
+        ->reject(fn (string $t) => in_array($t, SchemaLinter::APPEND_ONLY_TABLES, true) || $t === 'migrations')
+        ->values();
+
+    $updatable = collect(DB::select(
+        "SELECT TABLE_NAME AS t FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = 'erp_test' AND PRIVILEGE_TYPE = 'UPDATE'"
+    ))->pluck('t');
+
+    expect($tables->diff($updatable)->values()->all())->toBe([]);
+});
+
+it('never grants app_rw UPDATE or DELETE on an append-only table', function (): void {
+    $rows = DB::select(
+        "SELECT TABLE_NAME AS t, PRIVILEGE_TYPE AS p FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = 'erp_test' AND PRIVILEGE_TYPE IN ('UPDATE','DELETE')"
+    );
+    $bad = collect($rows)->filter(fn ($r) => in_array($r->t, SchemaLinter::APPEND_ONLY_TABLES, true))->all();
+
+    expect($bad)->toBe([]);
+});

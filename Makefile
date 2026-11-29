@@ -43,9 +43,7 @@ grants: ## Apply infra/db/grants.sql to erp_dev and erp_test
 	$(ARTISAN) db:grants --database=erp_dev
 	$(ARTISAN) db:grants --database=erp_test
 
-test: ## Backend and frontend unit/feature tests
-	$(PHP) env DB_DATABASE=erp_test php artisan migrate:fresh --database=migrator --force
-	$(PHP) env DB_DATABASE=erp_test php artisan db:grants --database=erp_test
+test: ## Backend and frontend unit/feature tests (tests migrate erp_test and apply grants themselves)
 	$(PHP) ./vendor/bin/pest
 	@if [[ -f frontend/package.json ]]; then $(NODE) npm test; fi
 
