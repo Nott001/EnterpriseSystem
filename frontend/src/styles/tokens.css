@@ -1,0 +1,319 @@
+/*
+ * Design tokens: copied verbatim from design-system/pos-design-system.html (block #1),
+ * except the sizing changes from ADR 008 (44px controls, the 32px small size is gone).
+ * ERP-lite additions follow in clearly marked blocks. Components read role tokens only.
+ *
+ * Breakpoints (ADR 009, mobile-first min-width queries): 720 / 1100 / 1280 / 1600
+ *   base      320-719   phones: 56px top bar, nav drawer, one-column forms, cards for record tables
+ *   >= 720    tablets: 64px icon rail, two-column forms, tables scroll in their container
+ *   >= 1100   POS register sits beside the catalog
+ *   >= 1280   full 248px sidebar, 68px top bar
+ *   >= 1600   wide desktop
+ * Custom properties cannot be used inside @media conditions, so the numbers are repeated there.
+ */
+
+/* ---------- Fonts: self-hosted, SIL OFL 1.1 (ADR 012) ---------- */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/InterVariable.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-Medium.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+}
+
+/* ---------- Design-system tokens (verbatim) ---------- */
+:root {
+  color-scheme: light;
+
+  /* ---------- Brand (sampled from Figma: EnterpriseSystem) ---------- */
+  --blue-50: #f2f6ff;
+  --blue-100: #ecf2fe;
+  --blue-200: #dce6ff;
+  --blue-300: #c4d5ff;
+  --blue-400: #6f99fb;
+  --blue-500: #2261fa; /* primary */
+  --blue-600: #1a4fd6;
+  --blue-700: #163faa;
+
+  /* ---------- Neutrals (cool slate, from Figma text & borders) ---------- */
+  --gray-0: #ffffff;
+  --gray-25: #f6f9ff;
+  --gray-50: #f7f8fd;
+  --gray-100: #eef1f6;
+  --gray-200: #dfe6ee;
+  --gray-300: #d2dce6;
+  --gray-400: #b2bcc8;
+  --gray-500: #8c99ac;
+  --gray-600: #636e80; /* darkened from Figma #949fb1 to pass AA */
+  --gray-700: #5d6a7b;
+  --gray-800: #4e5864;
+  --gray-900: #34404e;
+  --gray-950: #1f2833;
+
+  /* ---------- Semantic: vivid (charts, dots, icons) + solid (text/fills) ---------- */
+  --green-50: #f1f9ec;
+  --green-500: #03c08a;
+  --green-600: #007a55;
+  --green-text: #2e7d1a;
+  --orange-50: #fff6ed;
+  --orange-500: #ff7c48;
+  --orange-600: #c2410c;
+  --orange-text: #b45309;
+  --amber-50: #fffaec;
+  --amber-500: #eebd30;
+  --amber-text: #8a5a00;
+  --red-50: #fef0f0;
+  --red-400: #fa6666;
+  --red-500: #d93a3a;
+  --red-text: #c22f2f;
+  --teal-500: #59c9ca;
+
+  /* ---------- Role tokens (components use ONLY these) ---------- */
+  --bg-app: linear-gradient(180deg, #e3f1fe 0, #f2f6ff 360px, #f6f9ff 100%);
+  --bg-app-solid: #f2f6ff;
+  --surface: var(--gray-0);
+  --surface-sunken: var(--gray-25); /* table head, readonly inputs */
+  --surface-hover: var(--blue-50);
+  --surface-selected: var(--blue-100);
+  --surface-inverse: var(--gray-950);
+
+  --text-strong: var(--gray-900); /* headings, numbers */
+  --text: var(--gray-800); /* body */
+  --text-secondary: var(--gray-700); /* table headers, labels */
+  --text-muted: var(--gray-600); /* hints, subtitles */
+  --text-disabled: var(--gray-400);
+  --text-on-primary: #ffffff;
+  --text-link: var(--blue-500);
+
+  --border: var(--gray-200);
+  --border-strong: var(--gray-300); /* inputs */
+  --border-subtle: #eaebed; /* KPI tiles */
+
+  --primary: var(--blue-500);
+  --primary-hover: var(--blue-600);
+  --primary-active: var(--blue-700);
+  --primary-soft: var(--blue-50);
+  --primary-soft-2: var(--blue-200);
+
+  --success: var(--green-600);
+  --success-vivid: var(--green-500);
+  --success-soft: var(--green-50);
+  --success-text: var(--green-text);
+  --warning: var(--orange-600);
+  --warning-vivid: var(--orange-500);
+  --warning-soft: var(--orange-50);
+  --warning-text: var(--orange-text);
+  --caution-vivid: var(--amber-500);
+  --caution-soft: var(--amber-50);
+  --caution-text: var(--amber-text);
+  --danger: var(--red-500);
+  --danger-vivid: var(--red-400);
+  --danger-soft: var(--red-50);
+  --danger-text: var(--red-text);
+
+  --focus-ring: 0 0 0 3px rgba(34, 97, 250, 0.35);
+
+  /* ---------- Chart palette (order matters) ---------- */
+  --chart-1: var(--blue-500);
+  --chart-2: var(--teal-500);
+  --chart-3: var(--green-500);
+  --chart-4: var(--orange-500);
+  --chart-5: var(--blue-300);
+  --chart-6: var(--amber-500);
+
+  /* ---------- Typography ---------- */
+  --font-sans: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Courier New', ui-monospace, monospace;
+
+  --text-xs: 12px;
+  --lh-xs: 16px;
+  --text-sm: 13px;
+  --lh-sm: 18px;
+  --text-base: 14px;
+  --lh-base: 22px;
+  --text-md: 16px;
+  --lh-md: 24px;
+  --text-lg: 18px;
+  --lh-lg: 26px;
+  --text-xl: 22px;
+  --lh-xl: 30px;
+  --text-2xl: 28px;
+  --lh-2xl: 36px;
+  --text-3xl: 36px;
+  --lh-3xl: 44px;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---------- Sizing ---------- */
+  /* ADR 008: 44px minimum for every control; the 32px small control size is retired. */
+  --control-md: 44px; /* inputs, buttons, sidebar items (Figma: 40px) */
+  --control-lg: 48px; /* POS minimum touch target */
+  --control-xl: 64px; /* POS keypad / charge button */
+  --sidebar-w: 248px;
+  --topbar-h: 68px;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 3px; /* tags */
+  --radius-sm: 4px; /* inputs, buttons */
+  --radius-md: 8px; /* cards, sidebar items */
+  --radius-lg: 12px; /* modals, POS panels */
+  --radius-full: 999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-1: 0 1px 2px rgba(31, 40, 51, 0.06);
+  --shadow-2: 0 2px 8px rgba(31, 40, 51, 0.08);
+  --shadow-3: 0 10px 24px -6px rgba(31, 40, 51, 0.18);
+  --shadow-4: 0 24px 48px -12px rgba(31, 40, 51, 0.28);
+
+  /* ---------- Motion ---------- */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-app: linear-gradient(180deg, #111a2c 0, #0f1522 360px, #0e131d 100%);
+  --bg-app-solid: #0f1522;
+  --surface: #171d2a;
+  --surface-sunken: #1c2332;
+  --surface-hover: #1f2a40;
+  --surface-selected: #1e2d4f;
+  --surface-inverse: #e6ebf2;
+
+  --text-strong: #f1f4f9;
+  --text: #e6ebf2;
+  --text-secondary: #b4becc;
+  --text-muted: #8a96a8;
+  --text-disabled: #586375;
+  --text-link: #7ea4ff;
+
+  --border: #2a3344;
+  --border-strong: #364156;
+  --border-subtle: #252e3e;
+
+  --primary-soft: #1a2540;
+  --primary-soft-2: #24366a;
+
+  --success-soft: #12291f;
+  --success-text: #6fd9a8;
+  --warning-soft: #33200f;
+  --warning-text: #ffab7d;
+  --caution-soft: #2f2710;
+  --caution-text: #f2cd5c;
+  --danger-soft: #351a1d;
+  --danger-text: #ff9a9a;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 10px 24px -6px rgba(0, 0, 0, 0.6);
+  --shadow-4: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- ERP-lite additions (role tokens the design system left as raw values) ---------- */
+:root {
+  --primary-text: var(--primary); /* primary-coloured text and icons; lighter in dark mode for AA */
+  --info-vivid: var(--blue-400); /* info icon on the inverse toast */
+  --border-hover: var(--gray-500); /* input hover border */
+  --control-off: var(--gray-600); /* switch track when off: 3:1 against the surface */
+  --track: var(--gray-100); /* progress track */
+  --focus-ring-danger: 0 0 0 3px rgba(217, 58, 58, 0.25);
+  --scrim: rgba(15, 21, 34, 0.45);
+  --shadow-pin: -6px 0 8px -6px rgba(31, 40, 51, 0.15);
+  --brand-gradient: linear-gradient(135deg, var(--blue-400), var(--blue-500));
+  --skeleton: var(--gray-100);
+
+  /* Receipt paper stays white with dark ink in both themes. */
+  --receipt-paper: #ffffff;
+  --receipt-ink: #1f2833;
+  --receipt-rule: #b2bcc8;
+
+  /* Shell (ADR 009): phone top bar; the rail and full sidebar widths. */
+  --topbar-h: 56px;
+  --rail-w: 64px;
+
+  --z-sticky: 10;
+  --z-toast: 1000;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --topbar-h: 68px;
+  }
+}
+
+[data-theme='dark'] {
+  --primary-text: var(--text-link);
+  --control-off: var(--text-muted);
+  --track: var(--border);
+  --skeleton: var(--surface-hover);
+}
+
+/* No data-theme (theme-boot.js blocked or failed): follow the OS preference. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg-app: linear-gradient(180deg, #111a2c 0, #0f1522 360px, #0e131d 100%);
+    --bg-app-solid: #0f1522;
+    --surface: #171d2a;
+    --surface-sunken: #1c2332;
+    --surface-hover: #1f2a40;
+    --surface-selected: #1e2d4f;
+    --surface-inverse: #e6ebf2;
+
+    --text-strong: #f1f4f9;
+    --text: #e6ebf2;
+    --text-secondary: #b4becc;
+    --text-muted: #8a96a8;
+    --text-disabled: #586375;
+    --text-link: #7ea4ff;
+
+    --border: #2a3344;
+    --border-strong: #364156;
+    --border-subtle: #252e3e;
+
+    --primary-soft: #1a2540;
+    --primary-soft-2: #24366a;
+
+    --success-soft: #12291f;
+    --success-text: #6fd9a8;
+    --warning-soft: #33200f;
+    --warning-text: #ffab7d;
+    --caution-soft: #2f2710;
+    --caution-text: #f2cd5c;
+    --danger-soft: #351a1d;
+    --danger-text: #ff9a9a;
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --shadow-3: 0 10px 24px -6px rgba(0, 0, 0, 0.6);
+    --shadow-4: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
+    --primary-text: var(--text-link);
+    --control-off: var(--text-muted);
+    --track: var(--border);
+    --skeleton: var(--surface-hover);
+  }
+}

@@ -1,0 +1,113 @@
+/*
+ * Print base (spec 04): black on white, no app chrome, sensible page margins.
+ * Receipts print on 58 mm thermal paper; the POS spec refines the receipt layout.
+ */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    color: black !important;
+    background: white !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html,
+  body {
+    background: white !important;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+
+  /* App shell chrome and transient UI */
+  app-shell .app__top,
+  app-shell .app__side,
+  app-shell .app__brand,
+  .app__top,
+  .app__side,
+  .app__brand,
+  .app__drawer,
+  .app__menu,
+  .skip-link,
+  app-toast,
+  .toast-stack,
+  .pager,
+  app-pagination,
+  .toolbar,
+  .no-print,
+  dialog:not([open]) {
+    display: none !important;
+  }
+
+  .app {
+    display: block !important;
+  }
+
+  .app__main {
+    padding: 0 !important;
+  }
+
+  .card,
+  .kpi,
+  .record-card,
+  .table th,
+  .table td {
+    border-color: black !important;
+  }
+
+  .table-wrap {
+    overflow: visible !important;
+  }
+
+  .table th,
+  .table td {
+    white-space: normal;
+  }
+
+  .table--pinned-last th:last-child,
+  .table--pinned-last td:last-child,
+  .table--sticky-first th:first-child,
+  .table--sticky-first td:first-child,
+  .table--sticky-foot tfoot td {
+    position: static !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .card,
+  .record-card {
+    break-inside: avoid;
+  }
+
+  a:not([class])[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 9pt;
+  }
+
+  /* 58 mm thermal receipt */
+  .receipt {
+    width: 58mm;
+    max-width: none;
+    margin: 0;
+    padding: 2mm;
+    border-radius: 0;
+    font-family: var(--font-mono);
+    font-size: 8pt;
+    line-height: 1.35;
+  }
+
+  .receipt::after {
+    display: none;
+  }
+
+  .receipt hr {
+    border-top: 1px dashed black !important;
+  }
+}
