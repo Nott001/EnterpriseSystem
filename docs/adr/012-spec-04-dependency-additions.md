@@ -21,6 +21,7 @@ New, approved:
 | Lucide icon paths (SVG sprite) | asset, ISC licence | Design-system icon set |
 | `cgr.dev/chainguard/minio` | Docker image | ADR 007 |
 | `league/flysystem-aws-s3-v3` | composer | Laravel's official S3 storage driver: `/health/ready` storage check (spec 04) and private file storage (spec 07 onward). Approved 2026-11-30. |
+| `symfony/yaml` | composer (dev) | Parses `docs/openapi.yaml` for `php artisan api:drift` (02 §7). Already installed via Deptrac; declared directly so the drift check does not depend on another tool's dependency tree. Approved 2026-11-30. |
 
 Written in-house instead of adding packages: JS ULID generator, bundle-size budget check, route-vs-OpenAPI drift check, schema linter.
 
