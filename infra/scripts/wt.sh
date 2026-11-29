@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Run a command in the php or node container against a git worktree instead of the main checkout.
 # Usage: infra/scripts/wt.sh <worktree-dir> <php|node|playwright> <command...>
+#        infra/scripts/wt.sh <worktree-dir> e2e [playwright args...]
+#   e2e builds the worktree's SPA with the gallery, serves it from a temporary nginx container
+#   (erp-nginx-wt-<name>, same config and headers as the real one) and runs Playwright against it.
 # The php run uses the worktree's own test schema: ERP_TEST_DB=erp_test_<basename of worktree>.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,5 +21,19 @@ case "$SERVICE" in
     exec docker compose --profile tools run --rm -T --no-deps \
       -v "$WT/frontend:/work/frontend" -v "$WT/shared:/work/shared:ro" \
       "$SERVICE" "$@" ;;
-  *) echo "service must be php, node or playwright" >&2; exit 2 ;;
+  e2e)
+    docker compose --profile tools run --rm -T --no-deps \
+      -v "$WT/frontend:/work/frontend" -v "$WT/shared:/work/shared:ro" \
+      node sh -c "VITE_ENABLE_GALLERY=true npm run build" >/dev/null
+    CN="erp-nginx-wt-${NAME}"
+    docker rm -f "$CN" >/dev/null 2>&1 || true
+    docker compose run -d --no-deps --name "$CN" -v "$WT/frontend/dist:/var/www/frontend/dist:ro" nginx >/dev/null
+    sleep 2
+    status=0
+    docker compose --profile tools run --rm -T --no-deps -e E2E_BASE_URL="https://$CN" \
+      -v "$WT/frontend:/work/frontend" -v "$WT/shared:/work/shared:ro" \
+      playwright npx playwright test "$@" || status=$?
+    docker rm -f "$CN" >/dev/null 2>&1 || true
+    exit $status ;;
+  *) echo "service must be php, node, playwright or e2e" >&2; exit 2 ;;
 esac
