@@ -34,10 +34,11 @@ up: ## Start the stack (https://localhost)
 down: ## Stop the stack
 	$(DC) down
 
-fresh: ## Rebuild erp_dev: migrate (as app_migrator), apply grants, seed
+fresh: ## Rebuild erp_dev: migrate (as app_migrator), apply grants, seed, ensure the MinIO bucket
 	$(ARTISAN) migrate:fresh --database=migrator --force
 	$(ARTISAN) db:grants --database=erp_dev
 	$(ARTISAN) db:seed --force
+	$(ARTISAN) storage:ensure-bucket
 
 grants: ## Apply infra/db/grants.sql to erp_dev and erp_test
 	$(ARTISAN) db:grants --database=erp_dev

@@ -32,6 +32,14 @@ server {
         fastcgi_param HTTPS on;
         fastcgi_pass php:9000;
         fastcgi_hide_header X-Powered-By;
+        # Laravel sends the same security headers (for runs without nginx). nginx's copy above also covers
+        # its own 502/504/413 responses, so hide the upstream copy to avoid duplicate headers.
+        fastcgi_hide_header Content-Security-Policy;
+        fastcgi_hide_header Strict-Transport-Security;
+        fastcgi_hide_header X-Content-Type-Options;
+        fastcgi_hide_header Referrer-Policy;
+        fastcgi_hide_header Permissions-Policy;
+        fastcgi_hide_header Cross-Origin-Opener-Policy;
     }
 
     location @problem413 {
