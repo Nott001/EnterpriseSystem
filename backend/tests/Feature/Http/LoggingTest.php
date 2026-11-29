@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -91,4 +92,19 @@ it('adds the trace id assigned by the middleware to logs written during a reques
 
     $probe = collect(readJsonLog($this->logPath))->firstWhere('message', 'probe');
     expect($probe['context']['trace_id'])->toBe($traceId);
+});
+
+it('keeps bound values and quoted literals of a failed query out of the log (LOG-04)', function (): void {
+    $pdo = new PDOException("SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'ana@example.test' for key 't.email'");
+    $e = new QueryException('mysql', 'insert into t (email) values (?)', ['ana@example.test'], $pdo);
+
+    Log::channel('json')->error($e->getMessage(), ['exception' => $e]);
+
+    $raw = (string) file_get_contents($this->logPath);
+    $r = readJsonLog($this->logPath)[0];
+
+    expect($raw)->not->toContain('ana@example.test')
+        ->and($r['message'])->toContain('insert into t (email) values (?)')
+        ->and($r['message'])->toContain('1062')
+        ->and($r['context']['exception']['message'])->toContain('values (?)');
 });

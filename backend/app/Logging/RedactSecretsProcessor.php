@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Logging;
 
 use Illuminate\Contracts\Support\Arrayable;
+use Illuminate\Database\QueryException;
 use Monolog\LogRecord;
 use Monolog\Processor\ProcessorInterface;
 
@@ -25,8 +26,12 @@ final class RedactSecretsProcessor implements ProcessorInterface
 
     public function __invoke(LogRecord $record): LogRecord
     {
+        $exception = $record->context['exception'] ?? null;
+        // Laravel logs a failed query with its message, which embeds bound values and MySQL's quoted literals.
+        $message = $exception instanceof \PDOException ? self::safeDatabaseMessage($exception) : $record->message;
+
         return $record->with(
-            message: self::redactString($record->message),
+            message: self::redactString($message),
             context: $this->redactArray($record->context, 0),
             extra: $this->redactArray($record->extra, 0),
         );
@@ -83,7 +88,7 @@ final class RedactSecretsProcessor implements ProcessorInterface
 
         $out = [
             'class' => $e::class,
-            'message' => self::redactString($e->getMessage()),
+            'message' => self::redactString($e instanceof \PDOException ? self::safeDatabaseMessage($e) : $e->getMessage()),
             'code' => is_string($e->getCode()) ? self::redactString($e->getCode()) : $e->getCode(),
             'file' => $e->getFile().':'.$e->getLine(),
             'trace' => $frames,
@@ -95,6 +100,20 @@ final class RedactSecretsProcessor implements ProcessorInterface
         }
 
         return $out;
+    }
+
+    /**
+     * A database error without data (LOG-04): quoted literals become '?', and a QueryException shows its SQL
+     * with placeholders instead of the bound values.
+     */
+    public static function safeDatabaseMessage(\PDOException $e): string
+    {
+        $driver = $e instanceof QueryException ? ($e->getPrevious()?->getMessage() ?? '') : $e->getMessage();
+        $driver = (string) preg_replace("/'(?:[^'\\\\]|\\\\.)*'/", "'?'", $driver);
+
+        return $e instanceof QueryException
+            ? $driver.' (Connection: '.$e->getConnectionName().', SQL: '.$e->getSql().')'
+            : $driver;
     }
 
     private static function isDigitRun(string $digits): bool
