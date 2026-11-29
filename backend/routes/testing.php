@@ -13,4 +13,7 @@ Route::middleware('permission:test.sample')->group(function (): void {
     Route::post('/strict', [PlatformTestController::class, 'strict']);
     Route::get('/domain-error', [PlatformTestController::class, 'domainError']);
     Route::get('/boom', [PlatformTestController::class, 'boom']);
+    Route::post('/idempotent', [PlatformTestController::class, 'idempotent'])->middleware('idempotent');
+    Route::get('/etag', [PlatformTestController::class, 'showEtag']);
+    Route::patch('/etag', [PlatformTestController::class, 'updateEtag']);
 });

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Exceptions\ApiProblem;
 use App\Exceptions\ProblemDetailsRenderer;
 use App\Http\Middleware\AssignTraceId;
+use App\Http\Middleware\EnforceIdempotency;
 use App\Http\Middleware\EnsureJsonApi;
 use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\SecurityHeaders;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'permission' => RequirePermission::class,
+            'idempotent' => EnforceIdempotency::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

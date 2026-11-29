@@ -10,3 +10,4 @@ use Illuminate\Support\Facades\Route;
 | Module routes live in modules/<Module>/Http/routes.php.
 */
 Route::get('/health', [HealthController::class, 'show']);
+Route::get('/health/ready', [HealthController::class, 'ready']);
