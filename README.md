@@ -12,11 +12,14 @@ Single-tenant web app: point of sale, HR and Philippine payroll. Laravel 13 API 
 Requirements: Docker with Compose v2, GNU Make, OpenSSL.
 
 ```bash
-make setup   # dev certificates + .env with generated secrets
-make up      # nginx, php-fpm, MySQL 8.4, Mailpit, MinIO
-make fresh   # migrate erp_dev, apply DB grants, seed
+make setup     # dev certificates + .env with generated secrets
+make up        # nginx, php-fpm, MySQL 8.4, Mailpit, MinIO
+make install   # composer install + npm ci (inside the containers)
+make fresh     # migrate erp_dev, apply DB grants, seed, create the MinIO bucket
+make build     # build the SPA into frontend/dist (nginx serves it)
+make hooks     # optional: Gitleaks pre-commit hook
 ```
 
-Open https://localhost. The certificate is signed by a local development CA at `infra/certs/dev-ca.crt`; import it into your browser's trust store to avoid warnings.
+Open https://localhost. The API answers at https://localhost/api/v1/health. The certificate is signed by a local development CA at `infra/certs/dev-ca.crt`; import it into your browser's trust store to avoid warnings.
 
-Run `make help` for all commands.
+Day to day: `make test`, `make lint`, `make analyse`, `make e2e`, and `make ci` for every CI job locally. Run `make help` for all commands, and see `docs/runbooks/local-development.md` for details and troubleshooting.

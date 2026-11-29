@@ -13,7 +13,7 @@ SPECTRAL := stoplight/spectral:6.17.1@sha256:3b05e6cd9d43375c454cc0c022e91b32858
 SEMGREP  := semgrep/semgrep:1.186.0@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
 GITLEAKS := zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
-.PHONY: help setup certs up down fresh grants test lint analyse fixtures dev build e2e hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -32,6 +32,10 @@ setup: certs ## First-time setup: TLS certs and a .env with generated secrets
 
 certs: ## Generate local dev CA, nginx and MySQL certificates
 	@infra/scripts/make-certs.sh
+
+install: ## Install PHP and JS dependencies (in the containers, from the lock files)
+	$(PHP) composer install --no-interaction --no-progress --prefer-dist
+	$(NODE) npm ci --no-audit --no-fund
 
 up: ## Start the stack (https://localhost)
 	@[[ -f frontend/dist/index.html ]] || { mkdir -p frontend/dist && cp frontend/dist-placeholder/index.html frontend/dist/; }
