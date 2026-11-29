@@ -22,9 +22,15 @@ case "$SERVICE" in
       -v "$WT/frontend:/work/frontend" -v "$WT/shared:/work/shared:ro" \
       "$SERVICE" "$@" ;;
   e2e)
-    docker compose --profile tools run --rm -T --no-deps \
+    build_log="$(mktemp)"
+    if ! docker compose --profile tools run --rm -T --no-deps \
       -v "$WT/frontend:/work/frontend" -v "$WT/shared:/work/shared:ro" \
-      node sh -c "VITE_ENABLE_GALLERY=true npm run build" >/dev/null
+      node sh -c "VITE_ENABLE_GALLERY=true npm run build" >"$build_log" 2>&1; then
+      cat "$build_log" >&2
+      rm -f "$build_log"
+      exit 1
+    fi
+    rm -f "$build_log"
     CN="erp-nginx-wt-${NAME}"
     docker rm -f "$CN" >/dev/null 2>&1 || true
     docker compose run -d --no-deps --name "$CN" -v "$WT/frontend/dist:/var/www/frontend/dist:ro" nginx >/dev/null

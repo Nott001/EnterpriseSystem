@@ -676,6 +676,13 @@ app-money-input {
   flex-direction: row-reverse;
 }
 
+/* Row link on the title cell: a 44px target (ADR 008). */
+.table__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-md);
+}
+
 /* Last column pinned (actions), from the design system. */
 .table--pinned-last th:last-child,
 .table--pinned-last td:last-child {
@@ -1256,6 +1263,10 @@ a.record-card:hover {
   font-weight: 600;
   font-size: var(--text-md);
   margin-bottom: var(--space-1);
+}
+.empty__actions {
+  justify-content: center;
+  margin-top: var(--space-6);
 }
 
 /* Modal (<app-modal> wraps a native <dialog class="modal">).

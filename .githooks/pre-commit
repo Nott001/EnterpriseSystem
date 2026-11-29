@@ -7,4 +7,12 @@ if ! command -v docker >/dev/null 2>&1; then
   echo "pre-commit: docker not found; cannot run Gitleaks. Install Docker or commit with care." >&2
   exit 1
 fi
-exec docker run --rm -v "$ROOT:/repo" -w /repo "$IMAGE" git --pre-commit --staged --redact --config .gitleaks.toml /repo
+# In a linked worktree .git is a file that points into the main repository's .git directory,
+# so mount that directory at the same absolute path or Gitleaks sees no repository.
+COMMON="$(git rev-parse --path-format=absolute --git-common-dir)"
+MOUNTS=(-v "$ROOT:/repo")
+case "$COMMON" in
+  "$ROOT"/*) ;;
+  *) MOUNTS+=(-v "$COMMON:$COMMON") ;;
+esac
+exec docker run --rm "${MOUNTS[@]}" -w /repo "$IMAGE" git --pre-commit --staged --redact --config .gitleaks.toml /repo

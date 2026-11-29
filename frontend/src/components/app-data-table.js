@@ -279,15 +279,9 @@ export class AppDataTable extends HTMLElement {
       ${this.#columns.map((c) => {
         const content = this.#cell(c, row);
         if (c !== title || !href) return html`<td class="${this.#alignClass(c)}">${content}</td>`;
-        const fragment = html`<td class="${this.#alignClass(c)}">
+        return html`<td class="${this.#alignClass(c)}">
           <a class="table__link" href="${href}">${content}</a>
         </td>`;
-        const link = /** @type {HTMLElement} */ (fragment.querySelector('a'));
-        // 44px target (ADR 008). TODO(lead): move to a .table__link rule in components.css.
-        link.style.display = 'inline-flex';
-        link.style.alignItems = 'center';
-        link.style.minHeight = 'var(--control-md)';
-        return fragment;
       })}
     </tr>`;
   }

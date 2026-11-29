@@ -56,12 +56,8 @@ function errorPage({ title, message, icon, retry = false }) {
         <h1 class="empty__title">${title}</h1>
         <p>${message}</p>
         ${traceId ? html`<p class="wrap-anywhere">Trace ID: <span class="num">${traceId}</span></p>` : null}
-        <div class="btn-row" data-actions>${action}</div>
+        <div class="btn-row empty__actions">${action}</div>
       </section>`;
-      // TODO(lead): an `.empty__actions` rule in components.css would replace these two lines.
-      const actions = /** @type {HTMLElement} */ (fragment.querySelector('[data-actions]'));
-      actions.style.justifyContent = 'center';
-      actions.style.marginTop = 'var(--space-6)';
       fragment.querySelector('[data-retry]')?.addEventListener('click', tryAgain);
       container.replaceChildren(fragment);
     },

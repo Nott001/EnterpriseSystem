@@ -72,6 +72,12 @@ blockquote,
   min-width: 0;
 }
 
+/* Vertical stack of blocks with even spacing. */
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
 /* One line with an ellipsis; put the full value in the element's text for assistive tech
    and in a title or detail view for sighted users. */
 .truncate {

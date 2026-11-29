@@ -223,7 +223,7 @@ const galleryPage = {
   permission: null,
   render(container) {
     const fragment = html`<div class="page-head"><h1 class="page-head__title">Component gallery</h1></div>
-      <div data-gallery>
+      <div class="stack" data-gallery>
         ${section(
           'Buttons',
           html`<div class="btn-row">
@@ -307,10 +307,6 @@ const galleryPage = {
           html`<app-data-table id="gallery-empty" caption="Leave requests"></app-data-table>`,
         )}
       </div>`;
-
-    const stack = /** @type {HTMLElement} */ (fragment.querySelector('[data-gallery]'));
-    stack.style.display = 'grid';
-    stack.style.gap = 'var(--space-4)';
 
     // Custom elements upgrade once they are in the document; wire them up after that.
     container.replaceChildren(fragment);
