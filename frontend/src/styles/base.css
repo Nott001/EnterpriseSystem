@@ -1,0 +1,211 @@
+/*
+ * Base rules: design-system base (block #2, top) plus the accessibility baseline from
+ * ADR 008 (focus ring visible in forced-colors mode, focus not hidden under the sticky
+ * top bar) and Review Focus 5 (long unbroken strings wrap instead of overflowing).
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* WCAG 2.4.11: a focused element is never hidden under the sticky top bar. */
+  scroll-padding-top: var(--topbar-h);
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--lh-base);
+  color: var(--text);
+  background: var(--bg-app-solid);
+  background-image: var(--bg-app);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+  color: var(--text-strong);
+  margin: 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+/* Review Focus 5: running text breaks long unbroken strings (names, IDs, URLs) at 320px. */
+p,
+li,
+dt,
+dd,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+label,
+legend,
+caption,
+figcaption,
+blockquote,
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+}
+
+.wrap-anywhere {
+  min-width: 0;
+}
+
+/* One line with an ellipsis; put the full value in the element's text for assistive tech
+   and in a title or detail view for sighted users. */
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--text-link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* WCAG 1.4.1: links inside running text are underlined, not told apart by colour alone.
+   Component links (nav items, buttons, cards) carry a class and keep the design-system look. */
+a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.num,
+.money,
+td.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Focus (ADR 008) ---------- */
+:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: CanvasText;
+  }
+}
+
+/* ---------- Icons: inline SVG sprite, stroke = currentColor ---------- */
+.i {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -3px;
+}
+
+.i--sm {
+  width: 14px;
+  height: 14px;
+}
+
+.i--lg {
+  width: 20px;
+  height: 20px;
+}
+
+.i--xl {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Screen-reader only text (the live region uses this) ---------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ---------- Skip link: first stop on Tab, visible only when focused ---------- */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-toast);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--text-on-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(calc(-100% - var(--space-4)));
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Reduced motion (design system) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

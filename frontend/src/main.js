@@ -1,4 +1,5 @@
 // @ts-check
+import './styles/index.css';
 import { html, render } from './core/html.js';
 
 // Temporary entry point until the app shell and router land (spec 04, task 11).
