@@ -47,9 +47,18 @@ function isField(el) {
  * @returns {FieldElement[]}
  */
 function fieldsNamed(form, name) {
-  return /** @type {FieldElement[]} */ (
+  const native = /** @type {FieldElement[]} */ (
     Array.from(form.elements).filter((el) => isField(el) && el.getAttribute('name') === name)
   );
+  if (native.length) return native;
+  // A named custom control (e.g. <app-money-input name="…">) marks the native control it renders.
+  const inner = [];
+  for (const host of form.querySelectorAll('[name]')) {
+    if (isField(host) || host.getAttribute('name') !== name || !host.localName.includes('-')) continue;
+    const control = host.querySelector('input, select, textarea');
+    if (control) inner.push(/** @type {FieldElement} */ (control));
+  }
+  return inner;
 }
 
 let errorIdCounter = 0;

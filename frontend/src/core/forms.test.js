@@ -230,4 +230,39 @@ describe('bindForm', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     binding.destroy();
   });
+
+  it('maps a server error to the inner control of a named custom element (e.g. app-money-input)', () => {
+    if (!customElements.get('x-amount')) {
+      customElements.define(
+        'x-amount',
+        class extends HTMLElement {
+          connectedCallback() {
+            if (!this.querySelector('input')) this.append(document.createElement('input'));
+          }
+        },
+      );
+    }
+    const form = document.createElement('form');
+    render(
+      form,
+      html`<div class="field"><x-amount name="total_centavos"></x-amount></div>
+        <input name="note" />`,
+    );
+    document.body.append(form);
+    const binding = bindForm(form, { onSubmit: () => {} });
+
+    const unmatched = binding.setErrors({ total_centavos: ['Enter an amount.'] });
+
+    const inner = /** @type {HTMLInputElement} */ (form.querySelector('x-amount input'));
+    expect(unmatched).toEqual([]);
+    expect(inner.getAttribute('aria-invalid')).toBe('true');
+    const errorId = inner.getAttribute('aria-describedby');
+    expect(form.querySelector(`#${errorId}`)?.textContent).toContain('Enter an amount.');
+    expect(document.activeElement).toBe(inner);
+
+    binding.clearErrors();
+    expect(inner.hasAttribute('aria-invalid')).toBe(false);
+    binding.destroy();
+    form.remove();
+  });
 });
