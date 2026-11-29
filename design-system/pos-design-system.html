@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POS &amp; Enterprise Suite — Design System v1.0</title>
+
+<!-- Same no-flash theme bootstrap as the Book Store POS: saved choice, else OS preference -->
+<script>
+  (function () {
+    var saved = localStorage.getItem("theme");
+    var theme = saved && saved !== "system" ? saved
+      : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+<!-- =====================================================================
+     1. TOKENS — copy this block into assets/css/tokens.css
+     ===================================================================== -->
+<style id="tokens">
+:root {
+  color-scheme: light;
+
+  /* ---------- Brand (sampled from Figma: EnterpriseSystem) ---------- */
+  --blue-50:  #f2f6ff;
+  --blue-100: #ecf2fe;
+  --blue-200: #dce6ff;
+  --blue-300: #c4d5ff;
+  --blue-400: #6f99fb;
+  --blue-500: #2261fa;   /* primary */
+  --blue-600: #1a4fd6;
+  --blue-700: #163faa;
+
+  /* ---------- Neutrals (cool slate, from Figma text & borders) ---------- */
+  --gray-0:   #ffffff;
+  --gray-25:  #f6f9ff;
+  --gray-50:  #f7f8fd;
+  --gray-100: #eef1f6;
+  --gray-200: #dfe6ee;
+  --gray-300: #d2dce6;
+  --gray-400: #b2bcc8;
+  --gray-500: #8c99ac;
+  --gray-600: #636e80;   /* darkened from Figma #949fb1 to pass AA */
+  --gray-700: #5d6a7b;
+  --gray-800: #4e5864;
+  --gray-900: #34404e;
+  --gray-950: #1f2833;
+
+  /* ---------- Semantic: vivid (charts, dots, icons) + solid (text/fills) ---------- */
+  --green-50:  #f1f9ec;  --green-500: #03c08a;  --green-600: #007a55;  --green-text: #2e7d1a;
+  --orange-50: #fff6ed;  --orange-500: #ff7c48; --orange-600: #c2410c; --orange-text: #b45309;
+  --amber-50:  #fffaec;  --amber-500: #eebd30;  --amber-text: #8a5a00;
+  --red-50:    #fef0f0;  --red-400: #fa6666;    --red-500: #d93a3a;    --red-text: #c22f2f;
+  --teal-500:  #59c9ca;
+
+  /* ---------- Role tokens (components use ONLY these) ---------- */
+  --bg-app: linear-gradient(180deg, #e3f1fe 0, #f2f6ff 360px, #f6f9ff 100%);
+  --bg-app-solid: #f2f6ff;
+  --surface: var(--gray-0);
+  --surface-sunken: var(--gray-25);     /* table head, readonly inputs */
+  --surface-hover: var(--blue-50);
+  --surface-selected: var(--blue-100);
+  --surface-inverse: var(--gray-950);
+
+  --text-strong: var(--gray-900);       /* headings, numbers */
+  --text: var(--gray-800);              /* body */
+  --text-secondary: var(--gray-700);    /* table headers, labels */
+  --text-muted: var(--gray-600);        /* hints, subtitles */
+  --text-disabled: var(--gray-400);
+  --text-on-primary: #ffffff;
+  --text-link: var(--blue-500);
+
+  --border: var(--gray-200);
+  --border-strong: var(--gray-300);     /* inputs */
+  --border-subtle: #eaebed;             /* KPI tiles */
+
+  --primary: var(--blue-500);
+  --primary-hover: var(--blue-600);
+  --primary-active: var(--blue-700);
+  --primary-soft: var(--blue-50);
+  --primary-soft-2: var(--blue-200);
+
+  --success: var(--green-600);  --success-vivid: var(--green-500);  --success-soft: var(--green-50);  --success-text: var(--green-text);
+  --warning: var(--orange-600); --warning-vivid: var(--orange-500); --warning-soft: var(--orange-50); --warning-text: var(--orange-text);
+  --caution-vivid: var(--amber-500); --caution-soft: var(--amber-50); --caution-text: var(--amber-text);
+  --danger: var(--red-500);     --danger-vivid: var(--red-400);     --danger-soft: var(--red-50);     --danger-text: var(--red-text);
+
+  --focus-ring: 0 0 0 3px rgba(34, 97, 250, .35);
+
+  /* ---------- Chart palette (order matters) ---------- */
+  --chart-1: var(--blue-500);
+  --chart-2: var(--teal-500);
+  --chart-3: var(--green-500);
+  --chart-4: var(--orange-500);
+  --chart-5: var(--blue-300);
+  --chart-6: var(--amber-500);
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Courier New", ui-monospace, monospace;
+
+  --text-xs:   12px;  --lh-xs:   16px;
+  --text-sm:   13px;  --lh-sm:   18px;
+  --text-base: 14px;  --lh-base: 22px;
+  --text-md:   16px;  --lh-md:   24px;
+  --text-lg:   18px;  --lh-lg:   26px;
+  --text-xl:   22px;  --lh-xl:   30px;
+  --text-2xl:  28px;  --lh-2xl:  36px;
+  --text-3xl:  36px;  --lh-3xl:  44px;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+
+  /* ---------- Sizing ---------- */
+  --control-sm: 32px;
+  --control-md: 40px;   /* Figma inputs, buttons, sidebar items */
+  --control-lg: 48px;   /* POS minimum touch target */
+  --control-xl: 64px;   /* POS keypad / charge button */
+  --sidebar-w: 248px;
+  --topbar-h: 68px;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 3px;     /* tags */
+  --radius-sm: 4px;     /* inputs, buttons */
+  --radius-md: 8px;     /* cards, sidebar items */
+  --radius-lg: 12px;    /* modals, POS panels */
+  --radius-full: 999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-1: 0 1px 2px rgba(31, 40, 51, .06);
+  --shadow-2: 0 2px 8px rgba(31, 40, 51, .08);
+  --shadow-3: 0 10px 24px -6px rgba(31, 40, 51, .18);
+  --shadow-4: 0 24px 48px -12px rgba(31, 40, 51, .28);
+
+  /* ---------- Motion ---------- */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-app: linear-gradient(180deg, #111a2c 0, #0f1522 360px, #0e131d 100%);
+  --bg-app-solid: #0f1522;
+  --surface: #171d2a;
+  --surface-sunken: #1c2332;
+  --surface-hover: #1f2a40;
+  --surface-selected: #1e2d4f;
+  --surface-inverse: #e6ebf2;
+
+  --text-strong: #f1f4f9;
+  --text: #e6ebf2;
+  --text-secondary: #b4becc;
+  --text-muted: #8a96a8;
+  --text-disabled: #586375;
+  --text-link: #7ea4ff;
+
+  --border: #2a3344;
+  --border-strong: #364156;
+  --border-subtle: #252e3e;
+
+  --primary-soft: #1a2540;
+  --primary-soft-2: #24366a;
+
+  --success-soft: #12291f;  --success-text: #6fd9a8;
+  --warning-soft: #33200f;  --warning-text: #ffab7d;
+  --caution-soft: #2f2710;  --caution-text: #f2cd5c;
+  --danger-soft:  #351a1d;  --danger-text: #ff9a9a;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, .45);
+  --shadow-3: 0 10px 24px -6px rgba(0, 0, 0, .6);
+  --shadow-4: 0 24px 48px -12px rgba(0, 0, 0, .7);
+}
+</style>
+
+<!-- =====================================================================
+     2. BASE + COMPONENTS — copy into assets/css/components.css
+     ===================================================================== -->
+<style id="components">
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--lh-base);
+  color: var(--text);
+  background: var(--bg-app-solid);
+  background-image: var(--bg-app);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+h1, h2, h3, h4, h5 { color: var(--text-strong); margin: 0; font-weight: 600; letter-spacing: -.01em; }
+p { margin: 0; }
+a { color: var(--text-link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.num, .money, td.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Icons: inline SVG sprite, stroke = currentColor */
+.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.i--sm { width: 14px; height: 14px; }
+.i--lg { width: 20px; height: 20px; }
+.i--xl { width: 24px; height: 24px; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  --_h: var(--control-md);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: var(--_h); padding: 0 var(--space-4);
+  font: 500 var(--text-base)/1 var(--font-sans);
+  border-radius: var(--radius-sm); border: 1px solid transparent;
+  cursor: pointer; white-space: nowrap; user-select: none;
+  transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { cursor: not-allowed; opacity: .45; transform: none; }
+.btn--primary   { background: var(--primary); color: var(--text-on-primary); }
+.btn--primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn--primary:active:not(:disabled) { background: var(--primary-active); }
+.btn--secondary { background: var(--surface); color: var(--primary); border-color: var(--primary); }
+.btn--secondary:hover:not(:disabled) { background: var(--primary-soft); }
+.btn--neutral   { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+.btn--neutral:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.btn--ghost     { background: transparent; color: var(--text-secondary); }
+.btn--ghost:hover:not(:disabled) { background: var(--surface-hover); color: var(--primary); }
+.btn--success   { background: var(--success); color: #fff; }
+.btn--success:hover:not(:disabled) { filter: brightness(1.08); }
+.btn--warning   { background: var(--warning); color: #fff; }
+.btn--warning:hover:not(:disabled) { filter: brightness(1.08); }
+.btn--danger    { background: var(--danger); color: #fff; }
+.btn--danger:hover:not(:disabled) { filter: brightness(1.08); }
+.btn--danger-ghost { background: transparent; color: var(--danger-text); }
+.btn--danger-ghost:hover:not(:disabled) { background: var(--danger-soft); }
+.btn--sm { --_h: var(--control-sm); padding: 0 var(--space-3); font-size: var(--text-sm); }
+.btn--lg { --_h: var(--control-lg); padding: 0 var(--space-6); font-size: var(--text-md); }
+.btn--xl { --_h: var(--control-xl); padding: 0 var(--space-6); font-size: var(--text-lg); font-weight: 600; border-radius: var(--radius-md); }
+.btn--block { width: 100%; }
+.btn--icon { width: var(--_h); padding: 0; }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+/* ---------- Form fields ---------- */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field__label { font-size: var(--text-sm); font-weight: 500; color: var(--text-secondary); }
+.field__label .req { color: var(--danger-text); margin-left: 2px; }
+.field__hint  { font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--text-muted); }
+.field__error { font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--danger-text); display: flex; gap: 4px; align-items: center; }
+
+.input, .select, .textarea {
+  width: 100%; height: var(--control-md); padding: 0 var(--space-3);
+  font: 400 var(--text-base)/1.2 var(--font-sans); color: var(--text);
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.textarea { height: auto; min-height: 88px; padding: var(--space-2) var(--space-3); resize: vertical; line-height: var(--lh-base); }
+.input::placeholder, .textarea::placeholder { color: var(--text-disabled); }
+.input:hover, .select:hover, .textarea:hover { border-color: var(--gray-500); }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--primary); box-shadow: var(--focus-ring); }
+.input:disabled, .select:disabled { background: var(--surface-sunken); color: var(--text-disabled); cursor: not-allowed; }
+.input[readonly] { background: var(--surface-sunken); border-style: dashed; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.input.is-invalid, .select.is-invalid { border-color: var(--danger); }
+.input.is-invalid:focus { box-shadow: 0 0 0 3px rgba(217, 58, 58, .25); }
+.select {
+  appearance: none; padding-right: 36px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238c99ac' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.input-group { position: relative; display: flex; align-items: center; }
+.input-group > .i, .input-group > .affix { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
+.input-group > .affix { font-weight: 600; font-size: var(--text-sm); }
+.input-group > .input { padding-left: 36px; }
+.input-group > .input-action { position: absolute; right: 4px; height: 32px; width: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--text-muted); border-radius: var(--radius-sm); cursor: pointer; }
+.input-group > .input-action:hover { color: var(--primary); background: var(--surface-hover); }
+.input-group > .input.has-action { padding-right: 40px; }
+.input--money { text-align: right; font-variant-numeric: tabular-nums; }
+
+.check, .radio { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--text-base); color: var(--text); }
+.check input, .radio input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+
+.switch { display: inline-flex; align-items: center; gap: var(--space-3); cursor: pointer; }
+.switch input { appearance: none; width: 36px; height: 20px; margin: 0; border-radius: var(--radius-full); background: var(--gray-400); position: relative; cursor: pointer; transition: background var(--dur) var(--ease); }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: var(--shadow-1); transition: transform var(--dur) var(--ease); }
+.switch input:checked { background: var(--primary); }
+.switch input:checked::after { transform: translateX(16px); }
+
+/* Segmented control (Figma: 全部 / 我负责的 / 我参与的). Also the POS discount picker. */
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); padding: 0; overflow: hidden; }
+.seg__btn { height: var(--control-md); padding: 0 var(--space-4); border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: 500 var(--text-base)/1 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.seg__btn:first-child { border-left: 0; }
+.seg__btn:hover { color: var(--primary); }
+.seg__btn[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary); }
+[data-theme="dark"] .seg__btn[aria-pressed="true"] { color: var(--text-link); }
+.seg--block { display: flex; width: 100%; }
+.seg--block .seg__btn { flex: 1; padding: 0 var(--space-2); }
+
+/* ---------- Tags & status ---------- */
+.tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 var(--space-2); font-size: var(--text-xs); font-weight: 500; line-height: 1; border-radius: var(--radius-xs); border: 1px solid; white-space: nowrap; }
+.tag--blue   { color: var(--text-link);     background: var(--primary-soft); border-color: var(--primary-soft-2); }
+.tag--green  { color: var(--success-text);  background: var(--success-soft); border-color: color-mix(in srgb, var(--success-vivid) 30%, transparent); }
+.tag--orange { color: var(--warning-text);  background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning-vivid) 30%, transparent); }
+.tag--amber  { color: var(--caution-text);  background: var(--caution-soft); border-color: color-mix(in srgb, var(--caution-vivid) 40%, transparent); }
+.tag--red    { color: var(--danger-text);   background: var(--danger-soft);  border-color: color-mix(in srgb, var(--danger-vivid) 30%, transparent); }
+.tag--gray   { color: var(--text-secondary); background: var(--surface-sunken); border-color: var(--border); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--text); }
+
+/* ---------- Cards ---------- */
+.card { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-1); min-width: 0; }
+.card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-4) 0; }
+.card__title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); line-height: var(--lh-md); font-weight: 600; color: var(--text-strong); }
+.card__title .i { color: var(--primary); }
+.card__sub { font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--text-muted); margin-top: 2px; }
+.card__body { padding: var(--space-4); }
+.card--flat { box-shadow: none; border: 1px solid var(--border); }
+
+/* KPI stat (Figma: 销售简报 tiles) */
+.kpi { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-4); background: var(--surface); min-width: 0; }
+.kpi__label { font-size: var(--text-sm); color: var(--text-secondary); }
+.kpi__row { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.kpi__value { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.kpi__cmp { font-size: var(--text-xs); color: var(--text-muted); }
+.kpi__delta { display: inline-flex; align-items: center; gap: 2px; font-size: var(--text-xs); font-weight: 600; }
+.kpi__delta--up { color: var(--success-text); }
+.kpi__delta--down { color: var(--danger-text); }
+
+/* Summary row with left accent (Figma: 数据汇总) */
+.summary-row { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-5); border: 1px solid var(--border-subtle); border-left: 4px solid var(--primary); border-radius: var(--radius-sm); font-size: var(--text-sm); color: var(--text-secondary); flex-wrap: wrap; }
+.summary-row b { color: var(--text-link); font-weight: 600; }
+
+/* ---------- Table ---------- */
+.table-wrap { overflow-x: auto; border-radius: var(--radius-sm); }
+.table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
+.table th { height: 40px; padding: 0 var(--space-3); background: var(--surface-sunken); color: var(--text-secondary); font-weight: 500; font-size: var(--text-sm); text-align: left; white-space: nowrap; }
+.table td { height: 44px; padding: 0 var(--space-3); border-bottom: 1px solid var(--border); color: var(--text); white-space: nowrap; }
+.table tbody tr { transition: background var(--dur-fast); }
+.table tbody tr:hover { background: var(--surface-hover); }
+.table tbody tr.is-selected { background: var(--surface-selected); }
+.table .num, .table .money { text-align: right; }
+.table .col-check { width: 44px; text-align: center; }
+.table .col-actions { text-align: right; }
+.table--pinned-last th:last-child, .table--pinned-last td:last-child { position: sticky; right: 0; background: inherit; box-shadow: -6px 0 8px -6px rgba(31, 40, 51, .15); }
+.table--pinned-last th:last-child { background: var(--surface-sunken); }
+.table--pinned-last tbody tr td:last-child { background: var(--surface); }
+.table--pinned-last tbody tr:hover td:last-child { background: var(--surface-hover); }
+
+.pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-4) 0 0; font-size: var(--text-sm); color: var(--text-secondary); flex-wrap: wrap; }
+.pager__btn { min-width: 32px; height: 32px; padding: 0 var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); display: inline-grid; place-items: center; cursor: pointer; font: 500 var(--text-sm)/1 var(--font-sans); }
+.pager__btn:hover { color: var(--primary); border-color: var(--primary); }
+.pager__btn[aria-current="page"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.pager .select, .pager .input { height: 32px; width: auto; font-size: var(--text-sm); }
+
+/* Toolbar above tables (Figma: filter row) */
+.toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.toolbar > .spacer { flex: 1; }
+
+/* ---------- Navigation ---------- */
+.topnav { display: flex; align-items: stretch; gap: var(--space-6); height: 100%; }
+.topnav__item { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-weight: 500; border-bottom: 2px solid transparent; padding-top: 2px; text-decoration: none !important; white-space: nowrap; }
+.topnav__item:hover { color: var(--primary); }
+.topnav__item.is-active { color: var(--primary); border-bottom-color: var(--primary); }
+[data-theme="dark"] .topnav__item.is-active, [data-theme="dark"] .topnav__item:hover { color: var(--text-link); border-bottom-color: var(--text-link); }
+
+.sidenav { display: flex; flex-direction: column; gap: var(--space-2); }
+.sidenav__item { display: flex; align-items: center; gap: var(--space-3); height: var(--control-md); padding: 0 var(--space-4); border-radius: var(--radius-md); color: var(--text); font-weight: 500; text-decoration: none !important; cursor: pointer; }
+.sidenav__item .i { color: var(--text-muted); }
+.sidenav__item:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); color: var(--primary); }
+.sidenav__item.is-active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-1); }
+.sidenav__item.is-active .i { color: var(--primary); }
+[data-theme="dark"] .sidenav__item.is-active { color: var(--text-link); }
+[data-theme="dark"] .sidenav__item.is-active .i { color: var(--text-link); }
+.sidenav__label { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); padding: var(--space-4) var(--space-4) var(--space-1); font-weight: 600; }
+.sidenav__quick { display: flex; align-items: center; justify-content: space-between; height: var(--control-md); padding: 0 var(--space-4); border-radius: var(--radius-md); background: var(--primary-soft-2); color: var(--primary); font-weight: 500; border: 0; width: 100%; cursor: pointer; font-family: inherit; font-size: inherit; }
+[data-theme="dark"] .sidenav__quick { color: var(--text-link); }
+
+/* Sub-navigation list inside a card (Figma: 待办事项 left panel) */
+.subnav { display: flex; flex-direction: column; gap: 2px; }
+.subnav__item { position: relative; display: flex; align-items: center; gap: var(--space-3); height: 44px; padding: 0 var(--space-4); border-radius: var(--radius-sm); color: var(--text); cursor: pointer; }
+.subnav__item:hover { background: var(--surface-hover); }
+.subnav__item.is-active { background: var(--surface-selected); color: var(--primary); font-weight: 500; }
+.subnav__item.is-active::before { content: ""; position: absolute; left: -8px; top: 12px; bottom: 12px; width: 2px; background: var(--primary); border-radius: 2px; }
+.subnav__count { margin-left: auto; font-size: var(--text-xs); color: var(--text-muted); }
+
+/* Underline tabs (in-page) */
+.tabs { display: flex; gap: var(--space-6); border-bottom: 1px solid var(--border); }
+.tabs__btn { height: 44px; padding: 0; border: 0; background: none; color: var(--text-secondary); font: 500 var(--text-base)/1 var(--font-sans); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.tabs__btn:hover { color: var(--primary); }
+.tabs__btn[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* Page header (Figma: icon tile + title + right actions) */
+.page-head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.page-head__icon { width: 32px; height: 32px; border-radius: var(--radius-md); background: var(--primary); color: #fff; display: grid; place-items: center; }
+.page-head__title { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; }
+.page-head__actions { margin-left: auto; display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+/* ---------- Feedback ---------- */
+.alert { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); border: 1px solid; font-size: var(--text-base); }
+.alert .i { margin-top: 3px; }
+.alert__title { font-weight: 600; color: inherit; }
+.alert--info    { background: var(--primary-soft); border-color: var(--primary-soft-2); color: var(--text-link); }
+.alert--success { background: var(--success-soft); border-color: color-mix(in srgb, var(--success-vivid) 30%, transparent); color: var(--success-text); }
+.alert--warning { background: var(--warning-soft); border-color: color-mix(in srgb, var(--warning-vivid) 30%, transparent); color: var(--warning-text); }
+.alert--danger  { background: var(--danger-soft);  border-color: color-mix(in srgb, var(--danger-vivid) 30%, transparent);  color: var(--danger-text); }
+
+.toast { display: inline-flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface-inverse); color: var(--bg-app-solid); border-radius: var(--radius-md); box-shadow: var(--shadow-3); font-size: var(--text-base); }
+.toast .i { color: var(--success-vivid); }
+
+.progress { height: 8px; border-radius: var(--radius-full); background: var(--gray-100); overflow: hidden; flex: 1; min-width: 60px; }
+[data-theme="dark"] .progress { background: var(--border); }
+.progress__bar { height: 100%; background: var(--primary); border-radius: inherit; }
+
+.avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--primary-soft-2); color: var(--primary); font-weight: 600; font-size: var(--text-sm); flex: none; overflow: hidden; }
+[data-theme="dark"] .avatar { color: var(--text-link); }
+.avatar--lg { width: 72px; height: 72px; font-size: var(--text-xl); }
+.avatar--sm { width: 24px; height: 24px; font-size: 10px; }
+
+.empty { text-align: center; padding: var(--space-12) var(--space-6); color: var(--text-muted); }
+.empty__icon { width: 56px; height: 56px; margin: 0 auto var(--space-4); border-radius: 50%; display: grid; place-items: center; background: var(--surface-sunken); color: var(--text-muted); }
+.empty__title { color: var(--text-strong); font-weight: 600; font-size: var(--text-md); margin-bottom: var(--space-1); }
+
+.modal { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-4); width: 100%; max-width: 440px; overflow: hidden; }
+.modal__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
+.modal__title { font-size: var(--text-md); font-weight: 600; }
+.modal__body { padding: var(--space-5); }
+.modal__foot { display: flex; justify-content: flex-end; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--surface-sunken); }
+.scrim { background: rgba(15, 21, 34, .45); border-radius: var(--radius-lg); padding: var(--space-8); display: grid; place-items: center; }
+
+.dropzone { border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); padding: var(--space-6); text-align: center; color: var(--text-muted); background: var(--surface-sunken); }
+.dropzone b { color: var(--text-link); }
+
+.divider { height: 1px; background: var(--border); border: 0; margin: var(--space-4) 0; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-5); }
+.form-grid .span-2 { grid-column: 1 / -1; }
+.form-section__title { font-size: var(--text-md); font-weight: 600; color: var(--text-strong); }
+.form-section__desc { font-size: var(--text-sm); color: var(--text-muted); margin: 2px 0 var(--space-4); }
+
+/* ---------- App shell (Figma layout) ---------- */
+.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); grid-template-rows: var(--topbar-h) minmax(0, 1fr); min-height: 100vh; background: var(--bg-app-solid); background-image: var(--bg-app); }
+.app__brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-6); font-weight: 800; font-size: var(--text-lg); color: var(--text-strong); letter-spacing: -.02em; }
+.app__brand-mark { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--blue-400), var(--blue-500)); color: #fff; display: grid; place-items: center; }
+.app__top { display: flex; align-items: center; gap: var(--space-6); padding: 0 var(--space-4) 0 var(--space-5); min-width: 0; }
+.app__top-actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
+.app__side { padding: var(--space-1) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+.app__main { padding: var(--space-1) var(--space-4) var(--space-4) var(--space-5); min-width: 0; }
+.app__collapse { margin-top: auto; }
+
+/* ---------- POS components ---------- */
+.pos { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--space-4); align-items: start; }
+.pos__catalog { min-width: 0; }
+.pos__panel { position: sticky; top: var(--space-4); display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-2); overflow: hidden; max-height: calc(100vh - 2 * var(--space-4)); }
+
+.chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.chip { height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-full); border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary); font: 500 var(--text-base)/1 var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: var(--space-2); }
+.chip:hover { border-color: var(--primary); color: var(--primary); }
+.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip__count { font-size: var(--text-xs); opacity: .75; }
+
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-4); }
+.product { position: relative; display: flex; flex-direction: column; text-align: left; padding: var(--space-2); background: var(--surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); cursor: pointer; font: inherit; color: inherit; box-shadow: var(--shadow-1); transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.product:hover { transform: translateY(-3px); box-shadow: var(--shadow-3); border-color: var(--primary-soft-2); }
+.product:active { transform: translateY(-1px); }
+.product__media { position: relative; aspect-ratio: 5 / 6; border-radius: var(--radius-sm); overflow: hidden; display: grid; place-items: center; background: linear-gradient(160deg, var(--blue-200), var(--blue-400)); color: #fff; font-weight: 800; font-size: var(--text-2xl); }
+.product__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.product__name { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--text-strong); margin-top: var(--space-2); min-height: 36px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.product__meta { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-1); }
+.product__price { font-size: var(--text-md); font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.product__stock { font-size: var(--text-xs); color: var(--text-muted); }
+.product__stock.is-low { color: var(--warning-text); font-weight: 600; }
+.product__badge { position: absolute; top: 14px; left: 14px; }
+.product.is-out { opacity: .5; cursor: not-allowed; }
+.product.is-out:hover { transform: none; box-shadow: var(--shadow-1); }
+
+.cart__head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
+.cart__title { font-size: var(--text-md); font-weight: 600; display: flex; gap: var(--space-2); align-items: center; }
+.cart__lines { overflow-y: auto; flex: 1; min-height: 120px; }
+.cart-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
+.cart-line__name { font-weight: 500; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cart-line__unit { font-size: var(--text-xs); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.cart-line__total { font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; min-width: 84px; text-align: right; }
+.qty-stepper { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.qty-stepper button { width: 32px; height: 32px; border: 0; background: none; color: var(--text-secondary); cursor: pointer; display: grid; place-items: center; }
+.qty-stepper button:hover { color: var(--primary); background: var(--surface-hover); }
+.qty-stepper output { min-width: 28px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.totals { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-2); background: var(--surface-sunken); border-top: 1px solid var(--border); }
+.totals__row { display: flex; justify-content: space-between; font-size: var(--text-base); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.totals__row--discount { color: var(--success-text); }
+.totals__row--grand { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; color: var(--text-strong); padding-top: var(--space-2); border-top: 1px dashed var(--border-strong); }
+
+.tender { padding: var(--space-4) var(--space-5) var(--space-5); display: grid; gap: var(--space-3); border-top: 1px solid var(--border); }
+.tender__display { display: flex; justify-content: space-between; align-items: baseline; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--border); }
+.tender__label { font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); font-weight: 600; }
+.tender__value { font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 700; color: var(--text-strong); }
+.change-due { display: flex; justify-content: space-between; align-items: baseline; padding: 0 var(--space-1); }
+.change-due__value { font-family: var(--font-mono); font-size: var(--text-lg); font-weight: 700; color: var(--success-text); }
+.change-due__value.is-short { color: var(--danger-text); }
+
+.quick-cash { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.quick-cash .btn { --_h: 40px; padding: 0; font-variant-numeric: tabular-nums; }
+
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+.key { height: 56px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); font: 600 var(--text-xl)/1 var(--font-mono); cursor: pointer; display: grid; place-items: center; transition: background var(--dur-fast), transform var(--dur-fast); }
+.key:hover { background: var(--surface-hover); border-color: var(--primary-soft-2); }
+.key:active { transform: scale(.97); background: var(--surface-selected); }
+.key--fn { font-family: var(--font-sans); font-size: var(--text-base); color: var(--text-secondary); background: var(--surface-sunken); }
+.key--clear { color: var(--danger-text); }
+
+.receipt { font-family: var(--font-mono); font-size: 12px; line-height: 18px; background: #fff; color: #1f2833; width: 280px; padding: var(--space-5) var(--space-4); box-shadow: var(--shadow-2); border-radius: 2px; position: relative; }
+.receipt::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: radial-gradient(circle at 6px 0, transparent 6px, #fff 6px) 0 0 / 12px 8px repeat-x; }
+.receipt__center { text-align: center; }
+.receipt__row { display: flex; justify-content: space-between; gap: var(--space-2); }
+.receipt hr { border: 0; border-top: 1px dashed #b2bcc8; margin: var(--space-2) 0; }
+
+@media (max-width: 1100px) {
+  .pos { grid-template-columns: 1fr; }
+  .pos__panel { position: static; max-height: none; }
+}
+@media (max-width: 720px) {
+  .form-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+</style>
+
+<!-- =====================================================================
+     3. DOCUMENTATION CHROME — this page only, do not ship
+     ===================================================================== -->
+<style>
+.doc { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
+.doc__nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: var(--space-6) var(--space-4); border-right: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 55%, transparent); backdrop-filter: blur(8px); }
+.doc__nav .sidenav__item { height: 34px; font-size: var(--text-sm); }
+.doc__nav .sidenav { gap: 2px; }
+.doc__main { padding: var(--space-10) var(--space-10) var(--space-12); max-width: 1320px; min-width: 0; }
+.doc__hero { padding: var(--space-8); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-1); display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-8); align-items: center; }
+.doc__eyebrow { font-size: var(--text-xs); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text-link); }
+.doc__h1 { font-size: var(--text-3xl); line-height: var(--lh-3xl); font-weight: 800; letter-spacing: -.025em; margin: var(--space-2) 0 var(--space-3); }
+.doc__lead { font-size: var(--text-md); line-height: 26px; color: var(--text-secondary); max-width: 62ch; }
+.doc section { scroll-margin-top: var(--space-6); margin-top: var(--space-12); }
+.doc__h2 { font-size: var(--text-2xl); line-height: var(--lh-2xl); font-weight: 700; letter-spacing: -.02em; display: flex; align-items: center; gap: var(--space-3); }
+.doc__h2 .n { font: 700 var(--text-sm)/1 var(--font-mono); color: var(--text-link); background: var(--primary-soft); padding: 6px 8px; border-radius: var(--radius-sm); }
+.doc__h3 { font-size: var(--text-lg); line-height: var(--lh-lg); margin: var(--space-8) 0 var(--space-3); }
+.doc__p { color: var(--text-secondary); max-width: 75ch; margin-top: var(--space-2); }
+.doc__p + .doc__p { margin-top: var(--space-3); }
+.doc__panel { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-1); padding: var(--space-6); margin-top: var(--space-4); }
+.doc__panel--tint { background: var(--surface-sunken); box-shadow: none; border: 1px solid var(--border); }
+.doc__grid { display: grid; gap: var(--space-4); }
+.doc__grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.doc__grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doc__grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.doc__label { font-size: var(--text-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: var(--space-3); }
+.doc code, .doc__code { font-family: var(--font-mono); font-size: 12.5px; }
+.doc :not(pre) > code { background: var(--surface-sunken); border: 1px solid var(--border); padding: 1px 6px; border-radius: 4px; color: var(--text-strong); }
+.doc pre { margin: 0; padding: var(--space-4) var(--space-5); background: #0f1522; color: #dbe4f3; border-radius: var(--radius-md); overflow: auto; line-height: 1.6; max-height: 460px; }
+.doc__src { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-top: var(--space-4); }
+.theme-switch { position: fixed; top: var(--space-4); right: var(--space-5); z-index: 50; box-shadow: var(--shadow-2); border-radius: var(--radius-sm); }
+
+.swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-3); }
+.swatch { border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+.swatch__chip { height: 64px; }
+.swatch__meta { padding: var(--space-2) var(--space-3); font-size: var(--text-xs); line-height: 16px; }
+.swatch__meta b { display: block; color: var(--text-strong); font-weight: 600; }
+.swatch__meta span { color: var(--text-muted); font-family: var(--font-mono); }
+.ramp { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: var(--radius-md); overflow: hidden; }
+.ramp > div { height: 56px; padding: 6px; font: 600 10px/1.2 var(--font-mono); display: flex; align-items: flex-end; }
+
+.type-row { display: grid; grid-template-columns: 140px minmax(0, 1fr) 150px; gap: var(--space-4); align-items: baseline; padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.type-row:last-child { border-bottom: 0; }
+.type-row__token { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-link); }
+.type-row__spec { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); text-align: right; }
+
+.space-row { display: flex; align-items: center; gap: var(--space-4); padding: 6px 0; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); }
+.space-row__bar { height: 12px; background: var(--primary); border-radius: 2px; opacity: .85; }
+.space-row__name { width: 80px; color: var(--text-link); }
+
+.spec-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.spec-table th, .spec-table td { text-align: left; padding: var(--space-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+.spec-table th { color: var(--text-muted); font-weight: 600; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .05em; background: var(--surface-sunken); }
+.spec-table td { color: var(--text); }
+.spec-table td:first-child { font-weight: 600; color: var(--text-strong); white-space: nowrap; }
+
+.sev { font: 700 10px/1 var(--font-mono); padding: 4px 6px; border-radius: 3px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+.sev--high { background: var(--danger-soft); color: var(--danger-text); }
+.sev--med { background: var(--warning-soft); color: var(--warning-text); }
+.sev--low { background: var(--surface-sunken); color: var(--text-secondary); }
+.sev--keep { background: var(--success-soft); color: var(--success-text); }
+
+.dodont { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.dodont > div { border-radius: var(--radius-md); padding: var(--space-4); border-top: 3px solid; background: var(--surface); box-shadow: var(--shadow-1); }
+.dodont .do { border-color: var(--success-vivid); }
+.dodont .dont { border-color: var(--danger-vivid); }
+.dodont h4 { font-size: var(--text-sm); margin-bottom: var(--space-2); }
+.dodont ul { margin: 0; padding-left: 18px; color: var(--text-secondary); font-size: var(--text-sm); }
+.dodont li + li { margin-top: 4px; }
+
+.screen { position: relative; overflow: hidden; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-3); background: var(--bg-app-solid); margin-top: var(--space-4); }
+.screen > .screen__inner { width: 1440px; transform-origin: top left; }
+.screen__bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.screen__bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--gray-300); display: block; }
+.screen__bar span { margin-left: 10px; font: 500 11px/1 var(--font-mono); color: var(--text-muted); background: var(--surface-sunken); padding: 5px 10px; border-radius: 6px; }
+.screen-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.screen-notes > div { font-size: var(--text-sm); color: var(--text-secondary); }
+.screen-notes b { display: block; color: var(--text-strong); margin-bottom: 2px; }
+
+@media (max-width: 1100px) {
+  .doc { grid-template-columns: 1fr; }
+  .doc__nav { display: none; }
+  .doc__main { padding: var(--space-6) var(--space-4); }
+  .doc__hero, .doc__grid--2, .doc__grid--3, .doc__grid--4, .screen-notes, .dodont { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== Icon sprite (Lucide-style, 24px grid, stroke) ===================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-backspace" viewBox="0 0 24 24"><path d="M20 5H9l-7 7 7 7h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6"/><path d="m12 9 6 6"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="10" y="3" width="5" height="5" rx="1"/><rect x="17" y="3" width="4" height="5" rx="1"/><rect x="3" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/><rect x="17" y="10" width="4" height="5" rx="1"/><rect x="3" y="17" width="5" height="4" rx="1"/><rect x="10" y="17" width="5" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></symbol>
+  </defs>
+</svg>
+
+<div class="theme-switch seg" role="group" aria-label="Color theme">
+  <button class="seg__btn" data-theme-set="light" aria-pressed="false" title="Light"><svg class="i"><use href="#i-sun"/></svg></button>
+  <button class="seg__btn" data-theme-set="dark" aria-pressed="false" title="Dark"><svg class="i"><use href="#i-moon"/></svg></button>
+  <button class="seg__btn" data-theme-set="system" aria-pressed="false" title="Follow system"><svg class="i"><use href="#i-monitor"/></svg></button>
+</div>
+
+<div class="doc">
+  <!-- ===================== Doc sidebar ===================== -->
+  <nav class="doc__nav" aria-label="Sections">
+    <div class="app__brand" style="padding:0 var(--space-2) var(--space-6)">
+      <span class="app__brand-mark"><svg class="i"><use href="#i-palette"/></svg></span>
+      <span>Design System</span>
+    </div>
+    <div class="sidenav">
+      <div class="sidenav__label">Start</div>
+      <a class="sidenav__item" href="#overview"><svg class="i"><use href="#i-info"/></svg>Overview</a>
+      <a class="sidenav__item" href="#assessment"><svg class="i"><use href="#i-shield"/></svg>Repo POS assessment</a>
+      <div class="sidenav__label">Foundations</div>
+      <a class="sidenav__item" href="#color"><svg class="i"><use href="#i-palette"/></svg>Color</a>
+      <a class="sidenav__item" href="#type"><svg class="i"><use href="#i-book"/></svg>Typography</a>
+      <a class="sidenav__item" href="#layout"><svg class="i"><use href="#i-grid"/></svg>Spacing, radius, elevation</a>
+      <a class="sidenav__item" href="#icons"><svg class="i"><use href="#i-sliders"/></svg>Icons &amp; motion</a>
+      <div class="sidenav__label">Components</div>
+      <a class="sidenav__item" href="#buttons"><svg class="i"><use href="#i-plus"/></svg>Buttons</a>
+      <a class="sidenav__item" href="#forms"><svg class="i"><use href="#i-pencil"/></svg>Form controls</a>
+      <a class="sidenav__item" href="#data"><svg class="i"><use href="#i-dashboard"/></svg>Data display</a>
+      <a class="sidenav__item" href="#nav"><svg class="i"><use href="#i-menu"/></svg>Navigation</a>
+      <a class="sidenav__item" href="#feedback"><svg class="i"><use href="#i-bell"/></svg>Feedback &amp; overlays</a>
+      <a class="sidenav__item" href="#pos"><svg class="i"><use href="#i-cart"/></svg>POS components</a>
+      <div class="sidenav__label">Pages</div>
+      <a class="sidenav__item" href="#p-login"><svg class="i"><use href="#i-lock"/></svg>Log in</a>
+      <a class="sidenav__item" href="#p-admin"><svg class="i"><use href="#i-dashboard"/></svg>Admin</a>
+      <a class="sidenav__item" href="#p-register"><svg class="i"><use href="#i-user-plus"/></svg>Employee registration</a>
+      <a class="sidenav__item" href="#p-payroll"><svg class="i"><use href="#i-wallet"/></svg>Payroll</a>
+      <a class="sidenav__item" href="#p-account"><svg class="i"><use href="#i-user"/></svg>User account</a>
+      <a class="sidenav__item" href="#p-pos"><svg class="i"><use href="#i-cart"/></svg>POS</a>
+      <div class="sidenav__label">Build</div>
+      <a class="sidenav__item" href="#implement"><svg class="i"><use href="#i-copy"/></svg>Implementation</a>
+    </div>
+  </nav>
+
+  <main class="doc__main">
+
+    <!-- ===================== OVERVIEW ===================== -->
+    <section id="overview" style="margin-top:0">
+      <div class="doc__hero">
+        <div>
+          <div class="doc__eyebrow">Design System · v1.0 · JavaScript + PHP</div>
+          <h1 class="doc__h1">POS &amp; Enterprise Suite</h1>
+          <p class="doc__lead">One visual language for six pages: log in, admin, employee registration, payroll, user account and the POS register. The enterprise shell, colors and data patterns come from the <b>EnterpriseSystem</b> Figma file. The POS workflow and the light/dark theming come from the <b>Robert's Book Store</b> register in this repo.</p>
+          <div class="doc__src">
+            <span class="tag tag--blue">Figma · layout, palette, tables, KPIs, tags</span>
+            <span class="tag tag--green">Repo · POS flow, sticky register, theming, product tiles</span>
+            <span class="tag tag--orange">New · accessibility fixes, keypad, cart, tender</span>
+          </div>
+        </div>
+        <div class="doc__grid" style="gap:var(--space-3)">
+          <div class="kpi"><div class="kpi__label">Design tokens</div><div class="kpi__row"><span class="kpi__value" id="stat-tokens">—</span><span class="kpi__cmp">CSS custom properties</span></div></div>
+          <div class="kpi"><div class="kpi__label">Components</div><div class="kpi__row"><span class="kpi__value">32</span><span class="kpi__cmp">incl. 10 POS-specific</span></div></div>
+          <div class="kpi"><div class="kpi__label">Themes</div><div class="kpi__row"><span class="kpi__value">2</span><span class="kpi__cmp">light · dark (+ follow system)</span></div></div>
+        </div>
+      </div>
+
+      <h3 class="doc__h3">Principles</h3>
+      <div class="doc__grid doc__grid--4">
+        <div class="doc__panel" style="margin:0"><div class="card__title"><svg class="i"><use href="#i-clock"/></svg>Speed at the counter</div><p class="doc__p">POS targets are at least 48px, the keypad is 56px and the charge button is 64px. Totals are always visible, and every number uses tabular figures.</p></div>
+        <div class="doc__panel" style="margin:0"><div class="card__title"><svg class="i"><use href="#i-dashboard"/></svg>Quiet chrome, loud data</div><p class="doc__p">Figma's approach: white cards on a pale blue gradient, a single blue for actions, and color saved for status.</p></div>
+        <div class="doc__panel" style="margin:0"><div class="card__title"><svg class="i"><use href="#i-shield"/></svg>Server is the truth</div><p class="doc__p">The repo already keeps the money math in PHP. JavaScript only shows a preview for instant feedback. PHP validates and saves every transaction.</p></div>
+        <div class="doc__panel" style="margin:0"><div class="card__title"><svg class="i"><use href="#i-eye"/></svg>AA or it doesn't ship</div><p class="doc__p">Every text/background pair in the tokens passes WCAG 2.1 AA. Where Figma colors failed, we darkened them (see <a href="#color">Color</a>).</p></div>
+      </div>
+    </section>
+
+    <!-- ===================== ASSESSMENT ===================== -->
+    <section id="assessment">
+      <h2 class="doc__h2"><span class="n">01</span>Repo POS assessment</h2>
+      <p class="doc__p">A front-end review of <code>Activity/</code> (5 genre pages, <code>css/book_pos.css</code>, <code>js/book_pos.js</code>, <code>includes/book_pos.php</code>). The left column lists what we carry forward. The right column lists what changes and why.</p>
+
+      <h3 class="doc__h3">Keep: patterns that carry over</h3>
+      <div class="doc__panel" style="padding:0;overflow:hidden">
+        <table class="spec-table">
+          <thead><tr><th style="width:220px">Pattern</th><th>In the repo</th><th>In the new system</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; Token-based theming</td><td><code>:root</code> custom properties with a <code>[data-theme="dark"]</code> override</td><td>Expanded into a full role-token layer (<code>--surface</code>, <code>--text-muted</code>…). Components never use raw hex values.</td></tr>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; No-flash theme script</td><td>Inline <code>&lt;head&gt;</code> script reads <code>localStorage.theme</code>, else falls back to <code>prefers-color-scheme</code></td><td>Same script, with an added <b>System</b> option (see the toggle at the top right).</td></tr>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; Sticky right register</td><td><code>.pos-sidebar</code> is <code>position: sticky</code> while the catalog scrolls</td><td><code>.pos__panel</code> holds the cart, totals and tender, pinned at ≥1100px and stacked below that.</td></tr>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; Product tile + hover lift</td><td><code>.pic_option</code>: cover, title, price, <code>translateY(-3px)</code></td><td><code>.product</code>: same lift, plus stock state, a 2-line clamp, a fluid grid and a <code>&lt;button&gt;</code> element.</td></tr>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; Server-side money math</td><td><code>compute_line()</code>, <code>order_totals()</code> in PHP; JS only fills the form in</td><td>PHP stays the source of truth. JS mirrors it for live preview, and PHP re-validates on <b>Charge</b>.</td></tr>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; Discount model</td><td>Senior 20% · Card 10% · Employee 15% · None</td><td>Same rates, shown as a segmented control in the register.</td></tr>
+            <tr><td><span class="sev sev--keep">keep</span>&nbsp; Readonly computed fields</td><td>Calculated inputs use <code>readonly</code></td><td>Readonly inputs get a dashed border, a sunken fill and tabular numbers, so they never look editable.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="doc__h3">Change: issues found</h3>
+      <div class="doc__panel" style="padding:0;overflow:hidden">
+        <table class="spec-table">
+          <thead><tr><th style="width:220px">Issue</th><th>Evidence</th><th>Resolution</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sev sev--high">high</span>&nbsp; Bootstrap 4.5 + jQuery</td><td>BS4 reached end of life in Jan 2023. Dark mode needs about 25 override rules for <code>.table</code>, <code>.form-control</code>, <code>.btn-light</code> and others.</td><td>Framework-free CSS built on tokens (this file), with vanilla JS. If a grid framework is wanted, Bootstrap 5.3 with <code>data-bs-theme</code> can map onto these tokens.</td></tr>
+            <tr><td><span class="sev sev--high">high</span>&nbsp; Every keypress posts the form</td><td>Each calculator key is a <code>type="submit"</code>, so every digit costs a full page round trip.</td><td>Keypad and cart state live in JS. Only <b>Charge / Save / Void</b> call PHP, using <code>fetch()</code> to JSON endpoints.</td></tr>
+            <tr><td><span class="sev sev--high">high</span>&nbsp; Non-standard keypad order</td><td><code>/ * - + 6 7 8 9 2 3 4 5 0 . 1</code>, carried over from the lesson module</td><td>Standard numpad layout <code>7 8 9 / 4 5 6 / 1 2 3 / 00 0 .</code>, matching cashier muscle memory. Arithmetic keys are removed because the register computes totals.</td></tr>
+            <tr><td><span class="sev sev--med">med</span>&nbsp; Rainbow action buttons</td><td>CALCULATE (green), NEW (blue), SAVE (yellow), UPDATE (cyan): four colors with equal visual weight</td><td>One primary per view (<b>Charge</b>). The rest use secondary, neutral or ghost styles. Color is reserved for meaning.</td></tr>
+            <tr><td><span class="sev sev--med">med</span>&nbsp; Ten stacked inputs as the "order"</td><td>Item, Qty, Price, Discount, Totals, Cash, Change are all full-width fields in one column</td><td>Replaced by a cart (line items with qty steppers), a totals block and a tender block. The cashier sees the whole sale at once.</td></tr>
+            <tr><td><span class="sev sev--med">med</span>&nbsp; Algerian display font</td><td><code>font-family: Algerian, serif</code> exists only on Windows, so Linux, macOS and phones show a generic serif</td><td>Web font <b>Inter</b> (800 weight for the wordmark). The repo's Segoe UI stack stays as the fallback.</td></tr>
+            <tr><td><span class="sev sev--med">med</span>&nbsp; Muted text fails contrast</td><td><code>--text-muted: #888</code> on white = 3.54:1 (AA needs 4.5)</td><td><code>--text-muted: #636e80</code> = 4.76:1 on the app background and 5.16:1 on white.</td></tr>
+            <tr><td><span class="sev sev--med">med</span>&nbsp; Prices in red</td><td><code>--price: #c0392b</code>. In enterprise UI, red reads as an error or a negative amount.</td><td>Prices use <code>--text-strong</code> at 700 weight. Red is only for errors, voids and negative deltas.</td></tr>
+            <tr><td><span class="sev sev--med">med</span>&nbsp; Touch targets too small</td><td>Calculator buttons are about 44×42px. Radio inputs are 13px.</td><td>POS minimum is 48px. Keys are 56px and Charge is 64px. Discounts use 40px segmented buttons in place of bare radios.</td></tr>
+            <tr><td><span class="sev sev--low">low</span>&nbsp; Five near-identical pages</td><td>~300 lines each, products hard-coded in HTML</td><td>One <code>pos.php</code>. Products come from MySQL and render through a loop. Categories become filter chips.</td></tr>
+            <tr><td><span class="sev sev--low">low</span>&nbsp; Clickable <code>div</code>s</td><td><code>.pic_option</code> is a div with a jQuery click handler, so the keyboard can't reach it</td><td>Product tiles are <code>&lt;button&gt;</code>s, and all controls have <code>:focus-visible</code> rings.</td></tr>
+            <tr><td><span class="sev sev--low">low</span>&nbsp; Redundant tooltips</td><td>Tooltip repeats the visible book title</td><td>Removed. Tooltips are only for icon-only buttons.</td></tr>
+            <tr><td><span class="sev sev--low">low</span>&nbsp; Currency as "P"</td><td><code>P1,250.00</code></td><td><code>₱1,250.00</code> via <code>Intl.NumberFormat('en-PH', {style:'currency', currency:'PHP'})</code> in JS and <code>number_format()</code> with a "₱" prefix in PHP.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="doc__h3">Deliberate deviations from the Figma reference</h3>
+      <div class="doc__grid doc__grid--3">
+        <div class="alert alert--info"><svg class="i"><use href="#i-info"/></svg><div><div class="alert__title">Button fills darkened</div>The Figma green <code>#03C08A</code> and orange <code>#FF7C48</code> with white text measure 2.4 and 2.6:1. Solid fills now use <code>#007A55</code> and <code>#C2410C</code>. The vivid originals stay for charts and dots.</div></div>
+        <div class="alert alert--info"><svg class="i"><use href="#i-info"/></svg><div><div class="alert__title">Table alignment</div>Figma centers every column. Here text is left-aligned and money is right-aligned with tabular figures, so amounts line up by place value.</div></div>
+        <div class="alert alert--info"><svg class="i"><use href="#i-info"/></svg><div><div class="alert__title">Dark theme added</div>Figma ships light only. The repo already had dark mode, so every role token has a dark value.</div></div>
+      </div>
+    </section>
+
+    <!-- ===================== COLOR ===================== -->
+    <section id="color">
+      <h2 class="doc__h2"><span class="n">02</span>Color</h2>
+      <p class="doc__p">The brand and neutral values were sampled pixel-by-pixel from the Figma mockups. Components only reference <b>role tokens</b> (right column of each table), so one theme switch recolors everything.</p>
+
+      <h3 class="doc__h3">Brand blue</h3>
+      <div class="ramp" id="ramp-blue"></div>
+      <h3 class="doc__h3">Cool neutrals</h3>
+      <div class="ramp" id="ramp-gray" style="grid-template-columns:repeat(13,1fr)"></div>
+
+      <h3 class="doc__h3">Semantic</h3>
+      <div class="swatch-grid" id="swatch-semantic"></div>
+
+      <h3 class="doc__h3">Role tokens (live, follow the theme)</h3>
+      <div class="swatch-grid" id="swatch-role"></div>
+
+      <h3 class="doc__h3">Contrast audit (computed live from the current theme)</h3>
+      <div class="doc__panel" style="padding:0;overflow:hidden">
+        <table class="spec-table" id="contrast-table">
+          <thead><tr><th>Pair</th><th>Foreground</th><th>Background</th><th>Ratio</th><th>AA (4.5 / 3 large)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3 class="doc__h3">Chart palette</h3>
+      <div class="doc__panel">
+        <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;align-items:center">
+          <span class="status"><span class="dot" style="background:var(--chart-1)"></span>chart-1 · primary series</span>
+          <span class="status"><span class="dot" style="background:var(--chart-2)"></span>chart-2 · target / comparison</span>
+          <span class="status"><span class="dot" style="background:var(--chart-3)"></span>chart-3 · positive</span>
+          <span class="status"><span class="dot" style="background:var(--chart-4)"></span>chart-4 · attention</span>
+          <span class="status"><span class="dot" style="background:var(--chart-5)"></span>chart-5 · secondary bar</span>
+          <span class="status"><span class="dot" style="background:var(--chart-6)"></span>chart-6 · pending</span>
+        </div>
+        <p class="doc__p">Use this order. A two-series bar chart is <code>chart-1</code> + <code>chart-5</code> (Figma's 赢单/输单 pair), and a line plus target is <code>chart-1</code> + <code>chart-2</code>.</p>
+      </div>
+    </section>
+
+    <!-- ===================== TYPOGRAPHY ===================== -->
+    <section id="type">
+      <h2 class="doc__h2"><span class="n">03</span>Typography</h2>
+      <div class="doc__grid doc__grid--2">
+        <div class="doc__panel">
+          <div class="doc__label">UI · <code>--font-sans</code></div>
+          <div style="font-size:44px;line-height:1.1;font-weight:700;color:var(--text-strong);letter-spacing:-.02em">Inter</div>
+          <div style="font-size:var(--text-md);color:var(--text-secondary);margin-top:var(--space-2)">ABCDEFGHIJKLM abcdefghijklm ₱0123456789</div>
+          <p class="doc__p">Neutral and highly legible at 12–14px, close to the clean sans in the Figma. It also has true tabular figures (<code>font-variant-numeric: tabular-nums</code>). The fallback is the repo's existing <code>"Segoe UI", Tahoma, Geneva, Verdana</code> stack.</p>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Numerals · <code>--font-mono</code></div>
+          <div style="font:700 44px/1.1 var(--font-mono);color:var(--text-strong)">₱1,250.00</div>
+          <div style="font:500 var(--text-md)/1.4 var(--font-mono);color:var(--text-secondary);margin-top:var(--space-2)">0123456789 . , - + × ÷</div>
+          <p class="doc__p">Replaces the repo's <code>"Courier New"</code> in the calculator display. Use it only for the tender display, change due, receipts and IDs. Tables use Inter with tabular figures.</p>
+        </div>
+      </div>
+
+      <h3 class="doc__h3">Type scale</h3>
+      <div class="doc__panel">
+        <div class="type-row"><span class="type-row__token">--text-3xl</span><span style="font-size:36px;line-height:44px;font-weight:800;color:var(--text-strong);letter-spacing:-.025em">Login hero / wordmark</span><span class="type-row__spec">36/44 · 800</span></div>
+        <div class="type-row"><span class="type-row__token">--text-2xl</span><span style="font-size:28px;line-height:36px;font-weight:700;color:var(--text-strong)">Section heading</span><span class="type-row__spec">28/36 · 700</span></div>
+        <div class="type-row"><span class="type-row__token">--text-xl</span><span style="font-size:22px;line-height:30px;font-weight:600;color:var(--text-strong)" class="num">KPI value 2,310,320</span><span class="type-row__spec">22/30 · 600</span></div>
+        <div class="type-row"><span class="type-row__token">--text-lg</span><span style="font-size:18px;line-height:26px;font-weight:600;color:var(--text-strong)">Page title (Figma 客户)</span><span class="type-row__spec">18/26 · 600</span></div>
+        <div class="type-row"><span class="type-row__token">--text-md</span><span style="font-size:16px;line-height:24px;font-weight:600;color:var(--text-strong)">Card title (Figma 销售简报)</span><span class="type-row__spec">16/24 · 600</span></div>
+        <div class="type-row"><span class="type-row__token">--text-base</span><span style="font-size:14px;line-height:22px">Body, table cells, inputs and buttons. The workhorse size.</span><span class="type-row__spec">14/22 · 400–500</span></div>
+        <div class="type-row"><span class="type-row__token">--text-sm</span><span style="font-size:13px;line-height:18px;color:var(--text-secondary);font-weight:500">Field labels, table headers</span><span class="type-row__spec">13/18 · 500</span></div>
+        <div class="type-row"><span class="type-row__token">--text-xs</span><span style="font-size:12px;line-height:16px;color:var(--text-muted)">Card subtitle, hints, tags, deltas</span><span class="type-row__spec">12/16 · 400–600</span></div>
+      </div>
+    </section>
+
+    <!-- ===================== LAYOUT ===================== -->
+    <section id="layout">
+      <h2 class="doc__h2"><span class="n">04</span>Spacing, radius, elevation</h2>
+      <div class="doc__grid doc__grid--3">
+        <div class="doc__panel">
+          <div class="doc__label">Spacing · 4px grid</div>
+          <div id="space-list"></div>
+          <p class="doc__p" style="font-size:var(--text-sm)">Card padding is 16. The gap between cards is 16. The gap between form fields is 16×20. Section breaks are 32–48.</p>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Radius</div>
+          <div class="doc__grid" style="grid-template-columns:repeat(2,1fr);gap:var(--space-3)">
+            <div><div style="height:56px;border:2px solid var(--primary);border-radius:var(--radius-xs);background:var(--primary-soft)"></div><div class="type-row__spec" style="text-align:left;margin-top:6px">xs 3 · tags</div></div>
+            <div><div style="height:56px;border:2px solid var(--primary);border-radius:var(--radius-sm);background:var(--primary-soft)"></div><div class="type-row__spec" style="text-align:left;margin-top:6px">sm 4 · inputs, buttons</div></div>
+            <div><div style="height:56px;border:2px solid var(--primary);border-radius:var(--radius-md);background:var(--primary-soft)"></div><div class="type-row__spec" style="text-align:left;margin-top:6px">md 8 · cards, nav, keys</div></div>
+            <div><div style="height:56px;border:2px solid var(--primary);border-radius:var(--radius-lg);background:var(--primary-soft)"></div><div class="type-row__spec" style="text-align:left;margin-top:6px">lg 12 · modals, POS panel</div></div>
+          </div>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Elevation</div>
+          <div class="doc__grid" style="grid-template-columns:repeat(2,1fr);gap:var(--space-4)">
+            <div style="height:56px;border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-1);display:grid;place-items:center" class="type-row__spec">1 · cards</div>
+            <div style="height:56px;border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-2);display:grid;place-items:center" class="type-row__spec">2 · POS panel</div>
+            <div style="height:56px;border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-3);display:grid;place-items:center" class="type-row__spec">3 · hover, menus</div>
+            <div style="height:56px;border-radius:var(--radius-md);background:var(--surface);box-shadow:var(--shadow-4);display:grid;place-items:center" class="type-row__spec">4 · modals</div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="doc__h3">Layout &amp; breakpoints</h3>
+      <div class="doc__panel" style="padding:0;overflow:hidden">
+        <table class="spec-table">
+          <thead><tr><th>Region</th><th>Spec</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr><td>Top bar</td><td>68px · logo column aligned to sidebar width</td><td>Module tabs (Figma 客户管理 / 任务审批…) on the left; notifications, theme, avatar on the right.</td></tr>
+            <tr><td>Sidebar</td><td>248px · transparent on the gradient · active item = white pill</td><td>Collapses to a 64px icon rail below 1280px using the "Collapse" link at the bottom (Figma 收起导航).</td></tr>
+            <tr><td>Main</td><td>Fluid, cards on 16px gutters</td><td>Dashboard uses a 12-column CSS grid. List pages use one full-height card containing a toolbar, table and pager.</td></tr>
+            <tr><td>POS</td><td>Catalog fluid + 400px register</td><td>≥1100px: register is sticky. Below that it stacks under the catalog. Target hardware is a 1366×768 touchscreen.</td></tr>
+            <tr><td>Breakpoints</td><td><code>720</code> · <code>1100</code> · <code>1280</code> · <code>1600</code></td><td>Forms go to 1 column below 720. KPI rows go 4 → 2 → 1.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== ICONS & MOTION ===================== -->
+    <section id="icons">
+      <h2 class="doc__h2"><span class="n">05</span>Icons &amp; motion</h2>
+      <div class="doc__grid doc__grid--2">
+        <div class="doc__panel">
+          <div class="doc__label">Line icons · 24px grid · 2px stroke · <code>currentColor</code></div>
+          <div id="icon-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:var(--space-2)"></div>
+          <p class="doc__p" style="font-size:var(--text-sm)">Shapes follow the open-source <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> set (ISC licence), inlined as an SVG sprite with no icon font. Use 16px in tables and nav, 20px in buttons ≥48px and 24px on the POS. Figma's filled duotone icons are replaced by line icons so they recolor with the theme.</p>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Motion</div>
+          <table class="spec-table">
+            <tbody>
+              <tr><td><code>--dur-fast</code> 120ms</td><td>Hover/press colors, key press, table row hover</td></tr>
+              <tr><td><code>--dur</code> 200ms</td><td>Theme switch, card lift, switch thumb, tab underline</td></tr>
+              <tr><td><code>--ease</code></td><td><code>cubic-bezier(.2,.7,.2,1)</code>: fast start, soft landing</td></tr>
+              <tr><td>Reduced motion</td><td>All durations drop to 0 under <code>prefers-reduced-motion</code></td></tr>
+              <tr><td>Never animate</td><td>Money values. Totals update instantly, because a counting animation makes the cashier wait.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== BUTTONS ===================== -->
+    <section id="buttons">
+      <h2 class="doc__h2"><span class="n">06</span>Buttons</h2>
+      <div class="doc__panel">
+        <div class="doc__label">Variants</div>
+        <div class="btn-row">
+          <button class="btn btn--primary"><svg class="i"><use href="#i-plus"/></svg>New employee</button>
+          <button class="btn btn--secondary"><svg class="i"><use href="#i-check"/></svg>Mark all processed</button>
+          <button class="btn btn--neutral">Cancel</button>
+          <button class="btn btn--ghost">Details</button>
+          <button class="btn btn--success"><svg class="i"><use href="#i-upload"/></svg>Import</button>
+          <button class="btn btn--warning"><svg class="i"><use href="#i-download"/></svg>Export</button>
+          <button class="btn btn--danger"><svg class="i"><use href="#i-trash"/></svg>Void sale</button>
+          <button class="btn btn--danger-ghost">Remove</button>
+        </div>
+        <hr class="divider">
+        <div class="doc__label">Sizes &amp; states</div>
+        <div class="btn-row">
+          <button class="btn btn--primary btn--sm">Small 32</button>
+          <button class="btn btn--primary">Medium 40</button>
+          <button class="btn btn--primary btn--lg">Large 48</button>
+          <button class="btn btn--primary btn--xl"><svg class="i i--lg"><use href="#i-cash"/></svg>Charge ₱1,840.00</button>
+          <button class="btn btn--primary" disabled>Disabled</button>
+          <button class="btn btn--neutral btn--icon" aria-label="Filter"><svg class="i"><use href="#i-filter"/></svg></button>
+          <button class="btn btn--ghost btn--icon" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        </div>
+      </div>
+      <div class="dodont" style="margin-top:var(--space-4)">
+        <div class="do"><h4>Do</h4><ul><li>Use one <b>primary</b> per view or region (Figma: "新建客户", POS: "Charge").</li><li>Keep Import (success) and Export (warning) as the only colored utility buttons, as in the Figma list headers.</li><li>Use verb-first labels in sentence case: "Run payroll", "Save employee".</li></ul></div>
+        <div class="dont"><h4>Don't</h4><ul><li>Show four colored buttons side by side (the repo's CALCULATE / NEW / SAVE / UPDATE).</li><li>Write labels in ALL CAPS. They are slower to read and look like shouting.</li><li>Leave a destructive action unconfirmed. "Void" always opens a modal.</li></ul></div>
+      </div>
+    </section>
+
+    <!-- ===================== FORMS ===================== -->
+    <section id="forms">
+      <h2 class="doc__h2"><span class="n">07</span>Form controls</h2>
+      <div class="doc__grid doc__grid--2">
+        <div class="doc__panel">
+          <div class="form-grid">
+            <label class="field"><span class="field__label">First name<span class="req">*</span></span><input class="input" placeholder="e.g. Maria"></label>
+            <label class="field"><span class="field__label">Position<span class="req">*</span></span><select class="select"><option>Cashier</option><option>Supervisor</option><option>Admin</option></select></label>
+            <label class="field"><span class="field__label">Search</span><span class="input-group"><svg class="i"><use href="#i-search"/></svg><input class="input" placeholder="Enter phone number"></span></label>
+            <label class="field"><span class="field__label">Date hired</span><span class="input-group"><svg class="i"><use href="#i-calendar"/></svg><input class="input" type="date"></span></label>
+            <label class="field"><span class="field__label">Basic rate</span><span class="input-group"><span class="affix">₱</span><input class="input input--money" value="18,500.00"></span><span class="field__hint">Monthly, before deductions</span></label>
+            <label class="field"><span class="field__label">Net pay (computed)</span><input class="input input--money" readonly value="₱15,742.50"><span class="field__hint">Readonly: dashed border, sunken fill</span></label>
+            <label class="field"><span class="field__label">Email<span class="req">*</span></span><input class="input is-invalid" value="maria@" aria-invalid="true"><span class="field__error"><svg class="i i--sm"><use href="#i-alert"/></svg>Enter a valid email address</span></label>
+            <label class="field"><span class="field__label">Disabled</span><input class="input" disabled value="EMP-00042"></label>
+            <label class="field span-2"><span class="field__label">Notes</span><textarea class="textarea" placeholder="Optional"></textarea></label>
+          </div>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Choice controls</div>
+          <div style="display:flex;flex-direction:column;gap:var(--space-3)">
+            <label class="check"><input type="checkbox" checked> Remember this device</label>
+            <label class="check"><input type="checkbox"> Send payslip by email</label>
+            <div style="display:flex;gap:var(--space-5)"><label class="radio"><input type="radio" name="emp" checked> Regular</label><label class="radio"><input type="radio" name="emp"> Probationary</label><label class="radio"><input type="radio" name="emp"> Part-time</label></div>
+            <label class="switch"><input type="checkbox" checked> <span>Require PIN for refunds</span></label>
+          </div>
+          <hr class="divider">
+          <div class="doc__label">Segmented control</div>
+          <div class="seg" role="group" aria-label="Ownership filter" data-seg>
+            <button class="seg__btn" aria-pressed="true">All</button>
+            <button class="seg__btn" aria-pressed="false">Mine</button>
+            <button class="seg__btn" aria-pressed="false">Shared with me</button>
+          </div>
+          <p class="doc__p" style="font-size:var(--text-sm)">From the Figma task page (全部 / 我负责的 / 我参与的). Use it for 2–4 mutually exclusive options that are visible at once. Above four options, use a <code>select</code>.</p>
+          <hr class="divider">
+          <div class="doc__label">Password with reveal</div>
+          <label class="field"><span class="field__label">Password</span><span class="input-group"><svg class="i"><use href="#i-lock"/></svg><input class="input has-action" type="password" value="hunter22" data-pw><button class="input-action" type="button" aria-label="Show password" data-pw-toggle><svg class="i"><use href="#i-eye"/></svg></button></span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== DATA DISPLAY ===================== -->
+    <section id="data">
+      <h2 class="doc__h2"><span class="n">08</span>Data display</h2>
+
+      <h3 class="doc__h3">KPI tiles <span class="tag tag--blue" style="vertical-align:middle">Figma 销售简报</span></h3>
+      <div class="doc__grid doc__grid--4">
+        <div class="kpi"><div class="kpi__label">Sales today (₱)</div><div class="kpi__row"><span class="kpi__value">48,920</span><span class="kpi__cmp">vs yesterday</span><span class="kpi__delta kpi__delta--up"><svg class="i i--sm"><use href="#i-up"/></svg>12%</span></div></div>
+        <div class="kpi"><div class="kpi__label">Transactions</div><div class="kpi__row"><span class="kpi__value">231</span><span class="kpi__cmp">vs yesterday</span><span class="kpi__delta kpi__delta--down"><svg class="i i--sm"><use href="#i-down"/></svg>6%</span></div></div>
+        <div class="kpi"><div class="kpi__label">Avg. basket (₱)</div><div class="kpi__row"><span class="kpi__value">211.77</span><span class="kpi__cmp">vs yesterday</span><span class="kpi__delta kpi__delta--up"><svg class="i i--sm"><use href="#i-up"/></svg>19%</span></div></div>
+        <div class="kpi"><div class="kpi__label">Employees on shift</div><div class="kpi__row"><span class="kpi__value">8</span><span class="kpi__cmp">of 14 active</span></div></div>
+      </div>
+      <p class="doc__p" style="font-size:var(--text-sm)">Each delta always pairs an arrow icon with its color. Color alone never carries meaning.</p>
+
+      <h3 class="doc__h3">Card + summary rows <span class="tag tag--blue" style="vertical-align:middle">Figma 数据汇总</span></h3>
+      <div class="doc__grid doc__grid--2">
+        <div class="card">
+          <div class="card__head"><div><div class="card__title"><svg class="i"><use href="#i-dashboard"/></svg>Shift summary</div><div class="card__sub">Totals for the current open shift</div></div><select class="select" style="width:140px;height:32px;font-size:13px"><option>Today</option><option>This week</option></select></div>
+          <div class="card__body" style="display:grid;gap:var(--space-3)">
+            <div class="summary-row"><span>Cash</span><span>Sales: <b>₱32,410.00</b></span><span>Count: <b>154</b></span></div>
+            <div class="summary-row"><span>Card</span><span>Sales: <b>₱16,510.00</b></span><span>Count: <b>77</b></span></div>
+            <div class="summary-row" style="border-left-color:var(--success-vivid)"><span>Discounts</span><span>Senior: <b>₱2,140.00</b></span><span>Employee: <b>₱380.00</b></span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card__head"><div><div class="card__title"><svg class="i"><use href="#i-wallet"/></svg>Payroll target completion</div><div class="card__sub">Ranked by attendance this period</div></div></div>
+          <div class="card__body" style="display:grid;gap:var(--space-4)">
+            <div style="display:flex;align-items:center;gap:var(--space-3)"><span class="avatar avatar--sm">MS</span><span style="width:110px">Maria Santos</span><div class="progress"><div class="progress__bar" style="width:96%"></div></div><span class="num" style="width:44px;text-align:right">96%</span></div>
+            <div style="display:flex;align-items:center;gap:var(--space-3)"><span class="avatar avatar--sm">JR</span><span style="width:110px">Jose Reyes</span><div class="progress"><div class="progress__bar" style="width:82%"></div></div><span class="num" style="width:44px;text-align:right">82%</span></div>
+            <div style="display:flex;align-items:center;gap:var(--space-3)"><span class="avatar avatar--sm">AL</span><span style="width:110px">Ana Lim</span><div class="progress"><div class="progress__bar" style="width:64%"></div></div><span class="num" style="width:44px;text-align:right">64%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <h3 class="doc__h3">Tags &amp; status <span class="tag tag--blue" style="vertical-align:middle">Figma 客户级别 / 状态 / 优先级</span></h3>
+      <div class="doc__panel">
+        <div class="doc__grid doc__grid--3">
+          <div><div class="doc__label">Category / source</div><div class="btn-row"><span class="tag tag--blue">Walk-in</span><span class="tag tag--blue">Referral</span><span class="tag tag--gray">None</span></div></div>
+          <div><div class="doc__label">Status</div><div class="btn-row"><span class="tag tag--gray">Draft</span><span class="tag tag--amber">Pending</span><span class="tag tag--green">Paid</span><span class="tag tag--red">Overdue</span></div></div>
+          <div><div class="doc__label">Priority / level</div><div class="btn-row"><span class="tag tag--green">Low</span><span class="tag tag--amber">Medium</span><span class="tag tag--orange">High</span><span class="tag tag--red">Critical</span></div></div>
+        </div>
+        <hr class="divider">
+        <div class="btn-row"><span class="status"><span class="dot" style="background:var(--success-vivid)"></span>Active</span><span class="status"><span class="dot" style="background:var(--caution-vivid)"></span>On leave</span><span class="status"><span class="dot" style="background:var(--gray-400)"></span>Inactive</span><span class="status"><span class="dot" style="background:var(--danger-vivid)"></span>Terminated</span></div>
+      </div>
+
+      <h3 class="doc__h3">Data table <span class="tag tag--blue" style="vertical-align:middle">Figma 客户 / 线索</span></h3>
+      <div class="card"><div class="card__body">
+        <div class="toolbar">
+          <select class="select" style="width:180px"><option>All departments</option><option>Store</option><option>Admin</option></select>
+          <span class="input-group" style="width:240px"><svg class="i"><use href="#i-search"/></svg><input class="input" placeholder="Search name or ID"></span>
+          <button class="btn btn--primary"><svg class="i"><use href="#i-filter"/></svg>Advanced filter</button>
+          <span class="spacer"></span>
+          <div class="seg" data-seg><button class="seg__btn" aria-pressed="true">All</button><button class="seg__btn" aria-pressed="false">Active</button><button class="seg__btn" aria-pressed="false">Inactive</button></div>
+        </div>
+        <div class="table-wrap">
+          <table class="table table--pinned-last">
+            <thead><tr><th class="col-check"><input type="checkbox" aria-label="Select all"></th><th>Employee</th><th>ID</th><th>Position</th><th>Type</th><th>Status</th><th class="money">Basic rate</th><th>Date hired</th><th class="col-actions">Actions</th></tr></thead>
+            <tbody>
+              <tr><td class="col-check"><input type="checkbox"></td><td><span style="display:inline-flex;gap:8px;align-items:center"><span class="avatar avatar--sm">MS</span>Maria Santos</span></td><td class="num">EMP-0012</td><td>Cashier</td><td><span class="tag tag--blue">Regular</span></td><td><span class="status"><span class="dot" style="background:var(--success-vivid)"></span>Active</span></td><td class="money">₱18,500.00</td><td class="num">2023-11-02</td><td class="col-actions"><a href="#data">Details</a></td></tr>
+              <tr class="is-selected"><td class="col-check"><input type="checkbox" checked></td><td><span style="display:inline-flex;gap:8px;align-items:center"><span class="avatar avatar--sm">JR</span>Jose Reyes</span></td><td class="num">EMP-0019</td><td>Supervisor</td><td><span class="tag tag--blue">Regular</span></td><td><span class="status"><span class="dot" style="background:var(--caution-vivid)"></span>On leave</span></td><td class="money">₱26,000.00</td><td class="num">2022-06-15</td><td class="col-actions"><a href="#data">Details</a></td></tr>
+              <tr><td class="col-check"><input type="checkbox"></td><td><span style="display:inline-flex;gap:8px;align-items:center"><span class="avatar avatar--sm">AL</span>Ana Lim</span></td><td class="num">EMP-0031</td><td>Cashier</td><td><span class="tag tag--orange">Probationary</span></td><td><span class="status"><span class="dot" style="background:var(--success-vivid)"></span>Active</span></td><td class="money">₱15,200.00</td><td class="num">2026-09-01</td><td class="col-actions"><a href="#data">Details</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager"><span>Total 3</span><select class="select" style="width:96px"><option>10 / page</option><option>20 / page</option></select><button class="pager__btn" aria-label="Previous"><svg class="i"><use href="#i-chev-left"/></svg></button><button class="pager__btn" aria-current="page">1</button><button class="pager__btn" aria-label="Next"><svg class="i"><use href="#i-chev-right"/></svg></button><span>Go to</span><input class="input" style="width:48px;text-align:center" value="1"><span>page</span></div>
+      </div></div>
+      <p class="doc__p" style="font-size:var(--text-sm)">The last column (actions/owner) is pinned with a soft shadow, as in Figma. Rows are 44px tall, headers sit on <code>--surface-sunken</code>, and selected rows use <code>--surface-selected</code>.</p>
+    </section>
+
+    <!-- ===================== NAVIGATION ===================== -->
+    <section id="nav">
+      <h2 class="doc__h2"><span class="n">09</span>Navigation</h2>
+      <div class="doc__grid doc__grid--3">
+        <div class="doc__panel" style="background:var(--bg-app-solid);background-image:var(--bg-app)">
+          <div class="doc__label">Sidebar</div>
+          <div class="sidenav">
+            <button class="sidenav__quick">Quick create <svg class="i"><use href="#i-plus"/></svg></button>
+            <a class="sidenav__item is-active" href="#nav"><svg class="i"><use href="#i-dashboard"/></svg>Dashboard</a>
+            <a class="sidenav__item" href="#nav"><svg class="i"><use href="#i-users"/></svg>Employees</a>
+            <a class="sidenav__item" href="#nav"><svg class="i"><use href="#i-wallet"/></svg>Payroll</a>
+            <a class="sidenav__item" href="#nav"><svg class="i"><use href="#i-cart"/></svg>POS</a>
+          </div>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Sub-navigation (in-card)</div>
+          <div class="subnav" style="padding-left:8px">
+            <div class="subnav__item is-active"><svg class="i"><use href="#i-clock"/></svg>Pending approval<span class="subnav__count">4</span></div>
+            <div class="subnav__item"><svg class="i"><use href="#i-wallet"/></svg>Payroll this period<span class="subnav__count">14</span></div>
+            <div class="subnav__item"><svg class="i"><use href="#i-package"/></svg>Low stock<span class="subnav__count">7</span></div>
+          </div>
+        </div>
+        <div class="doc__panel">
+          <div class="doc__label">Top module tabs</div>
+          <div class="topnav" style="height:44px">
+            <a class="topnav__item is-active" href="#nav"><svg class="i"><use href="#i-users"/></svg>People</a>
+            <a class="topnav__item" href="#nav"><svg class="i"><use href="#i-wallet"/></svg>Finance</a>
+            <a class="topnav__item" href="#nav"><svg class="i"><use href="#i-cart"/></svg>Sales</a>
+          </div>
+          <hr class="divider">
+          <div class="doc__label">In-page tabs</div>
+          <div class="tabs" role="tablist" data-tabs>
+            <button class="tabs__btn" role="tab" aria-selected="true">Profile</button>
+            <button class="tabs__btn" role="tab" aria-selected="false">Security</button>
+            <button class="tabs__btn" role="tab" aria-selected="false">Preferences</button>
+          </div>
+          <hr class="divider">
+          <div class="doc__label">Page header</div>
+          <div class="page-head" style="margin:0"><span class="page-head__icon"><svg class="i"><use href="#i-users"/></svg></span><span class="page-head__title">Employees</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== FEEDBACK ===================== -->
+    <section id="feedback">
+      <h2 class="doc__h2"><span class="n">10</span>Feedback &amp; overlays</h2>
+      <div class="doc__grid doc__grid--2">
+        <div class="doc__panel" style="display:grid;gap:var(--space-3);align-content:start">
+          <div class="alert alert--info"><svg class="i"><use href="#i-info"/></svg><div>Payroll for <b>Nov 16–30</b> opens for review on Dec 1.</div></div>
+          <div class="alert alert--success"><svg class="i"><use href="#i-check-circle"/></svg><div><div class="alert__title">Sale completed</div>Receipt #000231 printed. Change due ₱160.00.</div></div>
+          <div class="alert alert--warning"><svg class="i"><use href="#i-alert"/></svg><div>3 products are below reorder level.</div></div>
+          <div class="alert alert--danger"><svg class="i"><use href="#i-alert"/></svg><div><div class="alert__title">Cash given is less than total</div>Enter at least ₱1,840.00.</div></div>
+          <div><span class="toast"><svg class="i"><use href="#i-check-circle"/></svg>Employee saved</span></div>
+        </div>
+        <div class="doc__panel" style="display:grid;gap:var(--space-4)">
+          <div class="scrim">
+            <div class="modal" role="dialog" aria-labelledby="m-title">
+              <div class="modal__head"><span class="modal__title" id="m-title">Void this sale?</span><button class="btn btn--ghost btn--icon btn--sm" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+              <div class="modal__body"><p style="color:var(--text-secondary)">Sale <b>#000231</b> (₱1,840.00) will be reversed and logged under your name. A supervisor PIN is required.</p><label class="field" style="margin-top:var(--space-4)"><span class="field__label">Supervisor PIN</span><input class="input" type="password" inputmode="numeric" placeholder="••••"></label></div>
+              <div class="modal__foot"><button class="btn btn--neutral">Keep sale</button><button class="btn btn--danger">Void sale</button></div>
+            </div>
+          </div>
+          <div class="card card--flat"><div class="empty"><div class="empty__icon"><svg class="i i--xl"><use href="#i-cart"/></svg></div><div class="empty__title">Cart is empty</div><p>Tap a product or scan a barcode to start a sale.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== POS COMPONENTS (LIVE) ===================== -->
+    <section id="pos">
+      <h2 class="doc__h2"><span class="n">11</span>POS components <span class="tag tag--green">live demo</span></h2>
+      <p class="doc__p">This is the repo's register rebuilt on the new system, and it works: tap products, change quantities, pick a discount, then enter cash on the keypad or use a quick amount. Discount rates match <code>DISCOUNT_RATES</code> in <code>includes/book_pos.php</code>. The covers load from <code>../Activity/book_images/</code> and fall back to initials.</p>
+
+      <div class="pos" style="margin-top:var(--space-4)" id="pos-demo">
+        <div class="pos__catalog">
+          <div class="toolbar">
+            <div class="chips" role="group" aria-label="Category" id="pos-chips"></div>
+            <span class="spacer"></span>
+            <span class="input-group" style="width:240px"><svg class="i"><use href="#i-search"/></svg><input class="input" placeholder="Search or scan barcode" id="pos-search"></span>
+          </div>
+          <div class="product-grid" id="pos-grid"></div>
+        </div>
+
+        <aside class="pos__panel" aria-label="Current sale">
+          <div class="cart__head">
+            <span class="cart__title"><svg class="i"><use href="#i-cart"/></svg>Current sale <span class="tag tag--gray" id="pos-count">0 items</span></span>
+            <button class="btn btn--danger-ghost btn--sm" id="pos-clear"><svg class="i"><use href="#i-trash"/></svg>Clear</button>
+          </div>
+          <div class="cart__lines" id="pos-lines"></div>
+          <div style="padding:var(--space-3) var(--space-5);border-top:1px solid var(--border)">
+            <div class="tender__label" style="margin-bottom:6px">Discount</div>
+            <div class="seg seg--block" role="group" aria-label="Discount" id="pos-disc">
+              <button class="seg__btn" data-rate="0" aria-pressed="true">None</button>
+              <button class="seg__btn" data-rate="0.20" aria-pressed="false">Senior 20%</button>
+              <button class="seg__btn" data-rate="0.10" aria-pressed="false">Card 10%</button>
+              <button class="seg__btn" data-rate="0.15" aria-pressed="false">Emp. 15%</button>
+            </div>
+          </div>
+          <div class="totals">
+            <div class="totals__row"><span>Subtotal</span><span id="pos-sub">₱0.00</span></div>
+            <div class="totals__row totals__row--discount"><span>Discount</span><span id="pos-disc-amt">−₱0.00</span></div>
+            <div class="totals__row totals__row--grand"><span>Total</span><span id="pos-total">₱0.00</span></div>
+          </div>
+          <div class="tender">
+            <div class="tender__display"><span class="tender__label">Cash given</span><span class="tender__value" id="pos-cash">₱0.00</span></div>
+            <div class="quick-cash" id="pos-quick"></div>
+            <div class="keypad" id="pos-keypad"></div>
+            <div class="change-due"><span class="tender__label">Change due</span><span class="change-due__value" id="pos-change">₱0.00</span></div>
+            <button class="btn btn--primary btn--xl btn--block" id="pos-charge" disabled><svg class="i i--lg"><use href="#i-cash"/></svg><span>Charge</span></button>
+          </div>
+        </aside>
+      </div>
+
+      <h3 class="doc__h3">Receipt</h3>
+      <div class="doc__grid doc__grid--2" style="align-items:start">
+        <div class="doc__panel doc__panel--tint" style="display:grid;place-items:center;padding:var(--space-8)">
+          <div class="receipt" id="pos-receipt">
+            <div class="receipt__center"><b>YOUR STORE NAME</b><br>Branch · TIN 000-000-000<br>OR #000231 · <span id="r-date"></span></div>
+            <hr>
+            <div id="r-lines"><div class="receipt__center" style="color:#8c99ac">— add items above —</div></div>
+            <hr>
+            <div class="receipt__row"><span>Subtotal</span><span id="r-sub">0.00</span></div>
+            <div class="receipt__row"><span>Discount</span><span id="r-disc">0.00</span></div>
+            <div class="receipt__row"><b>TOTAL</b><b id="r-total">0.00</b></div>
+            <div class="receipt__row"><span>Cash</span><span id="r-cash">0.00</span></div>
+            <div class="receipt__row"><span>Change</span><span id="r-change">0.00</span></div>
+            <hr>
+            <div class="receipt__center">Cashier: M. Santos<br>Thank you!</div>
+          </div>
+        </div>
+        <div class="doc__panel" style="margin:0">
+          <div class="doc__label">POS component specs</div>
+          <table class="spec-table">
+            <tbody>
+              <tr><td>.product</td><td>A <code>&lt;button&gt;</code> with a 5:6 cover, a 2-line name clamp and 700-weight price. Stock is ≤5 when low, and out-of-stock tiles are disabled.</td></tr>
+              <tr><td>.chip</td><td>40px pill category filter that replaces the repo's genre <code>&lt;select&gt;</code> navigation.</td></tr>
+              <tr><td>.cart-line</td><td>Name and unit price, a 32px qty stepper, a right-aligned line total. Reaching qty 0 removes the line.</td></tr>
+              <tr><td>.seg (discount)</td><td>4 options, block width. PHP applies the same rates.</td></tr>
+              <tr><td>.totals</td><td>Subtotal, discount (shown in green with a minus sign), then the grand total at 22/700 above a dashed rule.</td></tr>
+              <tr><td>.keypad / .key</td><td>Standard 7-8-9 layout with 56px keys, plus 00 and ⌫. Physical keyboard digits work too.</td></tr>
+              <tr><td>.quick-cash</td><td>Exact amount plus the next ₱100 / ₱500 / ₱1,000 bills, computed from the total.</td></tr>
+              <tr><td>Charge</td><td>64px primary. It stays disabled until cash ≥ total, and its label shows the amount due.</td></tr>
+              <tr><td>.receipt</td><td>Monospace, 280px wide (58mm thermal), with a torn edge. Print it with <code>@media print</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PAGE TEMPLATES ===================== -->
+    <section id="p-login">
+      <h2 class="doc__h2"><span class="n">12</span>Page · Log in</h2>
+      <div class="screen"><div class="screen__inner" inert>
+        <div class="screen__bar"><i></i><i></i><i></i><span>/login.php</span></div>
+        <div style="display:grid;grid-template-columns:1.1fr 1fr;min-height:820px">
+          <div style="background:linear-gradient(150deg,#e3f1fe 0%,#c4d5ff 55%,#6f99fb 100%);padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden">
+            <div class="app__brand" style="padding:0;color:#163faa"><span class="app__brand-mark"><svg class="i"><use href="#i-cart"/></svg></span>Your Store</div>
+            <div style="position:relative;z-index:1">
+              <div style="font-size:44px;line-height:52px;font-weight:800;color:#1f2833;letter-spacing:-.03em;max-width:520px">Sell, schedule and pay your team from one place.</div>
+              <p style="font-size:16px;line-height:26px;color:#34404e;margin-top:16px;max-width:440px">POS, employee records and payroll share one account. Sign in with the employee ID your administrator gave you.</p>
+            </div>
+            <div style="display:flex;gap:12px;position:relative;z-index:1">
+              <div class="kpi" style="background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.8);width:180px"><div class="kpi__label" style="color:#5d6a7b">Today</div><div class="kpi__value" style="color:#1f2833">₱48,920</div></div>
+              <div class="kpi" style="background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.8);width:180px"><div class="kpi__label" style="color:#5d6a7b">On shift</div><div class="kpi__value" style="color:#1f2833">8 staff</div></div>
+            </div>
+            <div style="position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;border:60px solid rgba(255,255,255,.18)"></div>
+          </div>
+          <div style="display:grid;place-items:center;background:var(--surface);padding:48px">
+            <div style="width:100%;max-width:380px">
+              <h2 style="font-size:28px;line-height:36px;font-weight:700">Welcome back</h2>
+              <p style="color:var(--text-muted);margin-top:4px">Sign in to continue to your workspace.</p>
+              <div class="seg seg--block" style="margin-top:28px"><button class="seg__btn" aria-pressed="true">Password</button><button class="seg__btn" aria-pressed="false">Cashier PIN</button></div>
+              <div style="display:grid;gap:16px;margin-top:20px">
+                <label class="field"><span class="field__label">Employee ID or username</span><span class="input-group"><svg class="i"><use href="#i-user"/></svg><input class="input" value="EMP-0012"></span></label>
+                <label class="field"><span class="field__label">Password</span><span class="input-group"><svg class="i"><use href="#i-lock"/></svg><input class="input has-action" type="password" value="password"><span class="input-action"><svg class="i"><use href="#i-eye"/></svg></span></span></label>
+                <div style="display:flex;justify-content:space-between;align-items:center"><label class="check"><input type="checkbox" checked> Remember me</label><a href="#p-login">Forgot password?</a></div>
+                <button class="btn btn--primary btn--lg btn--block">Sign in</button>
+                <div class="alert alert--danger" style="font-size:13px"><svg class="i"><use href="#i-alert"/></svg><div>Incorrect ID or password. 2 attempts left before lockout.</div></div>
+              </div>
+              <p style="font-size:12px;color:var(--text-muted);margin-top:28px;text-align:center">Trouble signing in? Contact your store administrator.</p>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="screen-notes">
+        <div><b>Two modes</b>A password for admin and payroll users. A 4–6 digit PIN on a shared POS terminal, which reuses <code>.keypad</code>.</div>
+        <div><b>Errors</b>A single generic message, so the form doesn't reveal which field was wrong. Show the remaining attempts. PHP throttles failures and hashes passwords with <code>password_hash()</code>.</div>
+        <div><b>Routing</b>After login, PHP reads the role from the session. Admin goes to <code>/admin</code> and Cashier goes straight to <code>/pos</code>.</div>
+      </div>
+    </section>
+
+    <section id="p-admin">
+      <h2 class="doc__h2"><span class="n">13</span>Page · Admin dashboard</h2>
+      <div class="screen"><div class="screen__inner" inert>
+        <div class="screen__bar"><i></i><i></i><i></i><span>/admin/index.php</span></div>
+        <div class="app" style="min-height:900px">
+          <div class="app__brand"><span class="app__brand-mark"><svg class="i"><use href="#i-cart"/></svg></span>Your Store</div>
+          <header class="app__top">
+            <nav class="topnav"><a class="topnav__item is-active"><svg class="i"><use href="#i-dashboard"/></svg>Overview</a><a class="topnav__item"><svg class="i"><use href="#i-users"/></svg>People</a><a class="topnav__item"><svg class="i"><use href="#i-wallet"/></svg>Finance</a><a class="topnav__item"><svg class="i"><use href="#i-cart"/></svg>Sales</a><a class="topnav__item"><svg class="i"><use href="#i-package"/></svg>Inventory</a></nav>
+            <div class="app__top-actions"><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-bell"/></svg></button><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-moon"/></svg></button><span class="avatar">AD</span></div>
+          </header>
+          <aside class="app__side">
+            <button class="sidenav__quick">Quick create <svg class="i"><use href="#i-plus"/></svg></button>
+            <div class="sidenav">
+              <a class="sidenav__item is-active"><svg class="i"><use href="#i-dashboard"/></svg>Dashboard</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-users"/></svg>Employees</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-user-plus"/></svg>Register employee</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-wallet"/></svg>Payroll</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-cart"/></svg>POS</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-receipt"/></svg>Transactions</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-package"/></svg>Products</a>
+              <a class="sidenav__item"><svg class="i"><use href="#i-sliders"/></svg>Settings</a>
+            </div>
+            <a class="sidenav__item app__collapse"><svg class="i"><use href="#i-menu"/></svg>Collapse</a>
+          </aside>
+          <main class="app__main" style="display:grid;gap:16px;align-content:start">
+            <div class="toolbar" style="margin:0"><select class="select" style="width:200px"><option>All branches</option></select><select class="select" style="width:180px"><option>This month</option></select></div>
+            <div class="card"><div class="card__head"><div class="card__title"><svg class="i"><use href="#i-dashboard"/></svg>Sales brief</div></div>
+              <div class="card__body" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+                <div class="kpi"><div class="kpi__label">Revenue (₱)</div><div class="kpi__row"><span class="kpi__value">1,235,820</span><span class="kpi__cmp">vs last month</span><span class="kpi__delta kpi__delta--down"><svg class="i i--sm"><use href="#i-down"/></svg>22%</span></div></div>
+                <div class="kpi"><div class="kpi__label">Transactions</div><div class="kpi__row"><span class="kpi__value">5,831</span><span class="kpi__cmp">vs last month</span><span class="kpi__delta kpi__delta--up"><svg class="i i--sm"><use href="#i-up"/></svg>8%</span></div></div>
+                <div class="kpi"><div class="kpi__label">Payroll cost (₱)</div><div class="kpi__row"><span class="kpi__value">427,130</span><span class="kpi__cmp">vs last month</span><span class="kpi__delta kpi__delta--down"><svg class="i i--sm"><use href="#i-down"/></svg>3%</span></div></div>
+                <div class="kpi"><div class="kpi__label">Active employees</div><div class="kpi__row"><span class="kpi__value">14</span><span class="kpi__cmp">2 new this month</span></div></div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px">
+              <div class="card"><div class="card__head"><div><div class="card__title"><svg class="i"><use href="#i-up"/></svg>Revenue vs target</div><div class="card__sub">Daily, last 15 days</div></div><div style="display:flex;gap:16px;font-size:12px;color:var(--text-muted)"><span class="status" style="font-size:12px"><span class="dot" style="background:var(--chart-1)"></span>Revenue</span><span class="status" style="font-size:12px"><span class="dot" style="background:var(--chart-2)"></span>Target</span></div></div>
+                <div class="card__body"><svg viewBox="0 0 700 220" width="100%" height="220" aria-hidden="true">
+                  <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2261fa" stop-opacity=".28"/><stop offset="1" stop-color="#2261fa" stop-opacity="0"/></linearGradient></defs>
+                  <g stroke="var(--border)" stroke-dasharray="3 4"><line x1="0" y1="40" x2="700" y2="40"/><line x1="0" y1="90" x2="700" y2="90"/><line x1="0" y1="140" x2="700" y2="140"/><line x1="0" y1="190" x2="700" y2="190"/></g>
+                  <path d="M0 170 C80 120 140 90 220 95 S340 130 420 140 S560 120 620 90 S680 30 700 20 L700 200 L0 200Z" fill="url(#ag)"/>
+                  <path d="M0 170 C80 120 140 90 220 95 S340 130 420 140 S560 120 620 90 S680 30 700 20" fill="none" stroke="#2261fa" stroke-width="2.5"/>
+                  <path d="M0 150 C70 90 130 80 200 120 S300 80 380 70 S520 120 600 115 S680 50 700 35" fill="none" stroke="#59c9ca" stroke-width="2"/>
+                  <circle cx="420" cy="140" r="5" fill="var(--surface)" stroke="#2261fa" stroke-width="2.5"/>
+                </svg></div>
+              </div>
+              <div class="card"><div class="card__head"><div><div class="card__title"><svg class="i"><use href="#i-bell"/></svg>Needs attention</div><div class="card__sub">Items waiting on an admin</div></div></div>
+                <div class="card__body" style="display:grid;gap:12px">
+                  <div class="summary-row" style="padding:12px 16px"><span>Payroll Nov 16–30</span><span class="tag tag--amber">Pending</span></div>
+                  <div class="summary-row" style="padding:12px 16px;border-left-color:var(--warning-vivid)"><span>Low stock</span><b>7 products</b></div>
+                  <div class="summary-row" style="padding:12px 16px;border-left-color:var(--danger-vivid)"><span>Voided sales today</span><b>2</b></div>
+                  <div class="summary-row" style="padding:12px 16px;border-left-color:var(--success-vivid)"><span>New registrations</span><b>2 to approve</b></div>
+                </div>
+              </div>
+            </div>
+            <div class="card"><div class="card__head"><div><div class="card__title"><svg class="i"><use href="#i-users"/></svg>Top cashiers</div><div class="card__sub">By net sales this month</div></div></div>
+              <div class="card__body"><table class="table"><thead><tr><th class="num" style="width:64px">Rank</th><th>Name</th><th class="money">Net sales (₱)</th><th class="money">Target (₱)</th><th style="width:260px">Completion</th></tr></thead><tbody>
+                <tr><td class="num">1</td><td>Maria Santos</td><td class="money">62,400.00</td><td class="money">100,000.00</td><td><div style="display:flex;gap:10px;align-items:center"><div class="progress"><div class="progress__bar" style="width:62%"></div></div><span class="num">62.4%</span></div></td></tr>
+                <tr><td class="num">2</td><td>Ana Lim</td><td class="money">52,400.00</td><td class="money">100,000.00</td><td><div style="display:flex;gap:10px;align-items:center"><div class="progress"><div class="progress__bar" style="width:52%"></div></div><span class="num">52.4%</span></div></td></tr>
+              </tbody></table></div>
+            </div>
+          </main>
+        </div>
+      </div></div>
+      <div class="screen-notes">
+        <div><b>Source</b>The Figma 仪表盘 layout, with sales KPIs swapped for store and HR metrics. The KPI row sits in one card and charts use a 2:1 split.</div>
+        <div><b>"Needs attention"</b>Replaces Figma's 数据汇总 with links that each open the filtered list page.</div>
+        <div><b>Charts</b>Use one chart library (e.g. Chart.js) fed by <code>--chart-*</code> tokens, read through <code>getComputedStyle</code> so charts follow the theme.</div>
+      </div>
+    </section>
+
+    <section id="p-register">
+      <h2 class="doc__h2"><span class="n">14</span>Page · Employee registration</h2>
+      <div class="screen"><div class="screen__inner" inert>
+        <div class="screen__bar"><i></i><i></i><i></i><span>/admin/employees/new.php</span></div>
+        <div class="app" style="min-height:880px">
+          <div class="app__brand"><span class="app__brand-mark"><svg class="i"><use href="#i-cart"/></svg></span>Your Store</div>
+          <header class="app__top"><nav class="topnav"><a class="topnav__item"><svg class="i"><use href="#i-dashboard"/></svg>Overview</a><a class="topnav__item is-active"><svg class="i"><use href="#i-users"/></svg>People</a><a class="topnav__item"><svg class="i"><use href="#i-wallet"/></svg>Finance</a><a class="topnav__item"><svg class="i"><use href="#i-cart"/></svg>Sales</a></nav><div class="app__top-actions"><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-bell"/></svg></button><span class="avatar">AD</span></div></header>
+          <aside class="app__side"><div class="sidenav"><a class="sidenav__item"><svg class="i"><use href="#i-dashboard"/></svg>Dashboard</a><a class="sidenav__item"><svg class="i"><use href="#i-users"/></svg>Employees</a><a class="sidenav__item is-active"><svg class="i"><use href="#i-user-plus"/></svg>Register employee</a><a class="sidenav__item"><svg class="i"><use href="#i-wallet"/></svg>Payroll</a><a class="sidenav__item"><svg class="i"><use href="#i-cart"/></svg>POS</a></div></aside>
+          <main class="app__main">
+            <div class="page-head"><span class="page-head__icon"><svg class="i"><use href="#i-user-plus"/></svg></span><span class="page-head__title">Register employee</span><div class="page-head__actions"><button class="btn btn--neutral">Cancel</button><button class="btn btn--secondary">Save as draft</button><button class="btn btn--primary"><svg class="i"><use href="#i-check"/></svg>Save employee</button></div></div>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start">
+              <div class="card"><div class="card__body" style="padding:24px;display:grid;gap:28px">
+                <div><div class="form-section__title">Personal information</div><div class="form-section__desc">As shown on a government-issued ID.</div>
+                  <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                    <label class="field"><span class="field__label">First name<span class="req">*</span></span><input class="input" value="Ana"></label>
+                    <label class="field"><span class="field__label">Middle name</span><input class="input" value="Cruz"></label>
+                    <label class="field"><span class="field__label">Last name<span class="req">*</span></span><input class="input" value="Lim"></label>
+                    <label class="field"><span class="field__label">Birthdate<span class="req">*</span></span><span class="input-group"><svg class="i"><use href="#i-calendar"/></svg><input class="input" value="1998-04-12"></span></label>
+                    <label class="field"><span class="field__label">Mobile<span class="req">*</span></span><input class="input" value="0917 123 4567"></label>
+                    <label class="field"><span class="field__label">Email<span class="req">*</span></span><input class="input is-invalid" value="ana.lim@"><span class="field__error"><svg class="i i--sm"><use href="#i-alert"/></svg>Enter a valid email address</span></label>
+                    <label class="field" style="grid-column:1/-1"><span class="field__label">Address</span><input class="input" placeholder="House no., street, barangay, city"></label>
+                  </div></div>
+                <hr class="divider" style="margin:0">
+                <div><div class="form-section__title">Employment</div><div class="form-section__desc">Drives payroll computation and POS permissions.</div>
+                  <div class="form-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+                    <label class="field"><span class="field__label">Employee ID</span><input class="input" readonly value="EMP-0031"><span class="field__hint">Auto-generated</span></label>
+                    <label class="field"><span class="field__label">Position<span class="req">*</span></span><select class="select"><option>Cashier</option></select></label>
+                    <label class="field"><span class="field__label">Date hired<span class="req">*</span></span><span class="input-group"><svg class="i"><use href="#i-calendar"/></svg><input class="input" value="2026-09-01"></span></label>
+                    <div class="field"><span class="field__label">Employment type</span><div class="seg seg--block"><button class="seg__btn" aria-pressed="false">Regular</button><button class="seg__btn" aria-pressed="true">Probationary</button><button class="seg__btn" aria-pressed="false">Part-time</button></div></div>
+                    <div class="field"><span class="field__label">Pay basis</span><div class="seg seg--block"><button class="seg__btn" aria-pressed="true">Monthly</button><button class="seg__btn" aria-pressed="false">Daily</button></div></div>
+                    <label class="field"><span class="field__label">Basic rate<span class="req">*</span></span><span class="input-group"><span class="affix">₱</span><input class="input input--money" value="15,200.00"></span></label>
+                  </div></div>
+                <hr class="divider" style="margin:0">
+                <div><div class="form-section__title">Government IDs</div><div class="form-section__desc">Required for statutory deductions.</div>
+                  <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                    <label class="field"><span class="field__label">SSS no.</span><input class="input" placeholder="00-0000000-0"></label>
+                    <label class="field"><span class="field__label">PhilHealth no.</span><input class="input" placeholder="00-000000000-0"></label>
+                    <label class="field"><span class="field__label">Pag-IBIG no.</span><input class="input" placeholder="0000-0000-0000"></label>
+                    <label class="field"><span class="field__label">TIN</span><input class="input" placeholder="000-000-000"></label>
+                  </div></div>
+              </div></div>
+              <div style="display:grid;gap:16px">
+                <div class="card"><div class="card__head"><div class="card__title"><svg class="i"><use href="#i-user"/></svg>Photo</div></div><div class="card__body"><div class="dropzone"><svg class="i i--xl"><use href="#i-upload"/></svg><p style="margin-top:8px"><b>Click to upload</b> or drag a file here</p><p style="font-size:12px">JPG or PNG, max 2 MB</p></div></div></div>
+                <div class="card"><div class="card__head"><div class="card__title"><svg class="i"><use href="#i-lock"/></svg>System access</div></div><div class="card__body" style="display:grid;gap:14px">
+                  <label class="field"><span class="field__label">Role</span><select class="select"><option>Cashier</option><option>Supervisor</option><option>Admin</option></select></label>
+                  <label class="field"><span class="field__label">Username</span><input class="input" value="ana.lim"></label>
+                  <label class="switch"><input type="checkbox" checked> <span>Must change password on first login</span></label>
+                  <label class="switch"><input type="checkbox"> <span>Can void sales</span></label>
+                </div></div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div></div>
+      <div class="screen-notes">
+        <div><b>Sections, not steps</b>One scrollable form split into titled sections. Admins usually fill it from a printed 201 file, so a wizard would only slow them down.</div>
+        <div><b>Validation</b>Fields validate on blur. Saving scrolls to the first error. PHP re-validates everything and returns field errors as JSON in <code>{field: message}</code> form.</div>
+        <div><b>Sticky actions</b>The header actions stick to the top on scroll. "Save as draft" doesn't create a login account.</div>
+      </div>
+    </section>
+
+    <section id="p-payroll">
+      <h2 class="doc__h2"><span class="n">15</span>Page · Payroll</h2>
+      <div class="screen"><div class="screen__inner" inert>
+        <div class="screen__bar"><i></i><i></i><i></i><span>/admin/payroll.php?period=2026-11-B</span></div>
+        <div class="app" style="min-height:820px">
+          <div class="app__brand"><span class="app__brand-mark"><svg class="i"><use href="#i-cart"/></svg></span>Your Store</div>
+          <header class="app__top"><nav class="topnav"><a class="topnav__item"><svg class="i"><use href="#i-dashboard"/></svg>Overview</a><a class="topnav__item"><svg class="i"><use href="#i-users"/></svg>People</a><a class="topnav__item is-active"><svg class="i"><use href="#i-wallet"/></svg>Finance</a><a class="topnav__item"><svg class="i"><use href="#i-cart"/></svg>Sales</a></nav><div class="app__top-actions"><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-bell"/></svg></button><span class="avatar">AD</span></div></header>
+          <aside class="app__side"><div class="sidenav"><a class="sidenav__item"><svg class="i"><use href="#i-dashboard"/></svg>Dashboard</a><a class="sidenav__item"><svg class="i"><use href="#i-users"/></svg>Employees</a><a class="sidenav__item is-active"><svg class="i"><use href="#i-wallet"/></svg>Payroll</a><a class="sidenav__item"><svg class="i"><use href="#i-receipt"/></svg>Payslips</a><a class="sidenav__item"><svg class="i"><use href="#i-calendar"/></svg>Attendance</a></div></aside>
+          <main class="app__main">
+            <div class="page-head"><span class="page-head__icon"><svg class="i"><use href="#i-wallet"/></svg></span><span class="page-head__title">Payroll</span><span class="tag tag--amber" style="margin-left:4px">Pending approval</span><div class="page-head__actions"><button class="btn btn--success"><svg class="i"><use href="#i-upload"/></svg>Import attendance</button><button class="btn btn--warning"><svg class="i"><use href="#i-download"/></svg>Export</button><button class="btn btn--primary"><svg class="i"><use href="#i-check"/></svg>Approve &amp; release</button></div></div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px">
+              <div class="kpi"><div class="kpi__label">Gross pay (₱)</div><div class="kpi__value">214,600.00</div></div>
+              <div class="kpi"><div class="kpi__label">Deductions (₱)</div><div class="kpi__value">31,288.40</div></div>
+              <div class="kpi" style="border-color:var(--primary-soft-2);background:var(--primary-soft)"><div class="kpi__label">Net pay (₱)</div><div class="kpi__value" style="color:var(--text-link)">183,311.60</div></div>
+              <div class="kpi"><div class="kpi__label">Employees</div><div class="kpi__row"><span class="kpi__value">14</span><span class="kpi__cmp">2 with exceptions</span></div></div>
+            </div>
+            <div class="card"><div class="card__body">
+              <div class="toolbar"><select class="select" style="width:220px"><option>Nov 16 – Nov 30, 2026</option></select><select class="select" style="width:160px"><option>All positions</option></select><span class="input-group" style="width:220px"><svg class="i"><use href="#i-search"/></svg><input class="input" placeholder="Search employee"></span><span class="spacer"></span><div class="seg"><button class="seg__btn" aria-pressed="true">All</button><button class="seg__btn" aria-pressed="false">Exceptions</button></div></div>
+              <table class="table table--pinned-last"><thead><tr><th class="col-check"><input type="checkbox"></th><th>Employee</th><th class="num">Days</th><th class="money">Gross</th><th class="money">SSS</th><th class="money">PhilHealth</th><th class="money">Pag-IBIG</th><th class="money">W/tax</th><th class="money">Net pay</th><th>Status</th><th class="col-actions">Payslip</th></tr></thead><tbody>
+                <tr><td class="col-check"><input type="checkbox"></td><td>Maria Santos</td><td class="num">11</td><td class="money">9,250.00</td><td class="money">450.00</td><td class="money">231.25</td><td class="money">100.00</td><td class="money">0.00</td><td class="money"><b>8,468.75</b></td><td><span class="tag tag--green">Ready</span></td><td class="col-actions"><a>View</a></td></tr>
+                <tr><td class="col-check"><input type="checkbox"></td><td>Jose Reyes</td><td class="num">9</td><td class="money">13,000.00</td><td class="money">585.00</td><td class="money">325.00</td><td class="money">100.00</td><td class="money">412.50</td><td class="money"><b>11,577.50</b></td><td><span class="tag tag--red">2 absences</span></td><td class="col-actions"><a>View</a></td></tr>
+                <tr><td class="col-check"><input type="checkbox"></td><td>Ana Lim</td><td class="num">11</td><td class="money">7,600.00</td><td class="money">360.00</td><td class="money">190.00</td><td class="money">100.00</td><td class="money">0.00</td><td class="money"><b>6,950.00</b></td><td><span class="tag tag--green">Ready</span></td><td class="col-actions"><a>View</a></td></tr>
+                <tr><td class="col-check"><input type="checkbox"></td><td>Carlo Dizon</td><td class="num">10</td><td class="money">8,400.00</td><td class="money">405.00</td><td class="money">210.00</td><td class="money">100.00</td><td class="money">0.00</td><td class="money"><b>7,685.00</b></td><td><span class="tag tag--amber">OT to verify</span></td><td class="col-actions"><a>View</a></td></tr>
+              </tbody></table>
+              <div class="pager"><span>Total 14</span><button class="pager__btn"><svg class="i"><use href="#i-chev-left"/></svg></button><button class="pager__btn" aria-current="page">1</button><button class="pager__btn">2</button><button class="pager__btn"><svg class="i"><use href="#i-chev-right"/></svg></button></div>
+            </div></div>
+          </main>
+        </div>
+      </div></div>
+      <div class="screen-notes">
+        <div><b>Money columns</b>Right-aligned with tabular figures and no currency symbol per cell (the header carries ₱). Net pay is bold.</div>
+        <div><b>Run states</b>Draft → Pending approval → Released. The page-head tag shows the state. "Approve &amp; release" is the only primary button and asks for confirmation.</div>
+        <div><b>Rates</b>Deduction figures here are placeholders. SSS, PhilHealth, Pag-IBIG and tax tables belong in a PHP config table that HR maintains, not in code.</div>
+      </div>
+    </section>
+
+    <section id="p-account">
+      <h2 class="doc__h2"><span class="n">16</span>Page · User account</h2>
+      <div class="screen"><div class="screen__inner" inert>
+        <div class="screen__bar"><i></i><i></i><i></i><span>/account.php</span></div>
+        <div class="app" style="min-height:760px">
+          <div class="app__brand"><span class="app__brand-mark"><svg class="i"><use href="#i-cart"/></svg></span>Your Store</div>
+          <header class="app__top"><nav class="topnav"><a class="topnav__item"><svg class="i"><use href="#i-dashboard"/></svg>Overview</a><a class="topnav__item"><svg class="i"><use href="#i-users"/></svg>People</a><a class="topnav__item"><svg class="i"><use href="#i-wallet"/></svg>Finance</a></nav><div class="app__top-actions"><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-bell"/></svg></button><span class="avatar" style="box-shadow:0 0 0 2px var(--primary)">MS</span></div></header>
+          <aside class="app__side"><div class="sidenav"><a class="sidenav__item is-active"><svg class="i"><use href="#i-user"/></svg>My account</a><a class="sidenav__item"><svg class="i"><use href="#i-receipt"/></svg>My payslips</a><a class="sidenav__item"><svg class="i"><use href="#i-calendar"/></svg>My attendance</a><a class="sidenav__item app__collapse"><svg class="i"><use href="#i-logout"/></svg>Sign out</a></div></aside>
+          <main class="app__main">
+            <div class="card" style="margin-bottom:16px"><div class="card__body" style="display:flex;align-items:center;gap:20px;padding:24px">
+              <span class="avatar avatar--lg">MS</span>
+              <div><div style="font-size:22px;line-height:30px;font-weight:700;color:var(--text-strong)">Maria Santos</div><div style="color:var(--text-muted);display:flex;gap:12px;align-items:center;margin-top:2px"><span>Cashier</span>·<span class="num">EMP-0012</span>·<span class="status"><span class="dot" style="background:var(--success-vivid)"></span>Active</span></div></div>
+              <div style="margin-left:auto;display:flex;gap:12px"><button class="btn btn--neutral"><svg class="i"><use href="#i-upload"/></svg>Change photo</button></div>
+            </div></div>
+            <div class="card"><div class="card__body" style="padding:0 24px 24px">
+              <div class="tabs"><button class="tabs__btn">Profile</button><button class="tabs__btn" aria-selected="true">Security</button><button class="tabs__btn">Preferences</button></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;padding-top:24px">
+                <div><div class="form-section__title">Change password</div><div class="form-section__desc">Use at least 8 characters, including a number.</div>
+                  <div style="display:grid;gap:14px;max-width:420px">
+                    <label class="field"><span class="field__label">Current password</span><input class="input" type="password" value="xxxxxxxx"></label>
+                    <label class="field"><span class="field__label">New password</span><input class="input" type="password" value="xxxxxxxxxx"><div style="display:flex;gap:4px;margin-top:4px"><span class="progress" style="height:4px"><span class="progress__bar" style="width:100%;display:block;background:var(--success-vivid)"></span></span><span class="progress" style="height:4px"><span class="progress__bar" style="width:100%;display:block;background:var(--success-vivid)"></span></span><span class="progress" style="height:4px"><span class="progress__bar" style="width:100%;display:block;background:var(--success-vivid)"></span></span><span class="progress" style="height:4px"></span></div><span class="field__hint">Strong</span></label>
+                    <label class="field"><span class="field__label">Confirm new password</span><input class="input" type="password" value="xxxxxxxxxx"></label>
+                    <div><button class="btn btn--primary">Update password</button></div>
+                  </div></div>
+                <div style="display:grid;gap:24px;align-content:start">
+                  <div><div class="form-section__title">Cashier PIN</div><div class="form-section__desc">Used to sign in on POS terminals.</div><button class="btn btn--secondary"><svg class="i"><use href="#i-lock"/></svg>Reset PIN</button></div>
+                  <div><div class="form-section__title">Appearance</div><div class="form-section__desc">Saved to this browser.</div><div class="seg"><button class="seg__btn" aria-pressed="false"><svg class="i"><use href="#i-sun"/></svg>&nbsp;Light</button><button class="seg__btn" aria-pressed="false"><svg class="i"><use href="#i-moon"/></svg>&nbsp;Dark</button><button class="seg__btn" aria-pressed="true"><svg class="i"><use href="#i-monitor"/></svg>&nbsp;System</button></div></div>
+                  <div><div class="form-section__title">Active sessions</div>
+                    <table class="table" style="margin-top:8px"><tbody><tr><td><svg class="i"><use href="#i-monitor"/></svg>&nbsp; POS Terminal 2 · this device</td><td class="num" style="color:var(--text-muted)">now</td></tr><tr><td><svg class="i"><use href="#i-monitor"/></svg>&nbsp; Chrome · Windows</td><td style="text-align:right"><button class="btn btn--danger-ghost btn--sm">Sign out</button></td></tr></tbody></table></div>
+                </div>
+              </div>
+            </div></div>
+          </main>
+        </div>
+      </div></div>
+      <div class="screen-notes">
+        <div><b>Self-service only</b>Employees can edit their contact info, password, PIN and theme. Position, rate and role are read-only here and change only through the admin pages.</div>
+        <div><b>Theme</b>The repo's light/dark toggle grows into Light / Dark / System and is stored in <code>localStorage.theme</code> with the same key as today.</div>
+        <div><b>Payslips</b>"My payslips" reuses the payroll table, filtered to the signed-in user.</div>
+      </div>
+    </section>
+
+    <section id="p-pos">
+      <h2 class="doc__h2"><span class="n">17</span>Page · POS register</h2>
+      <div class="screen"><div class="screen__inner" inert>
+        <div class="screen__bar"><i></i><i></i><i></i><span>/pos.php</span></div>
+        <div style="background:var(--bg-app-solid);background-image:var(--bg-app);min-height:860px;display:grid;grid-template-rows:64px 1fr">
+          <header style="display:flex;align-items:center;gap:20px;padding:0 20px">
+            <div class="app__brand" style="padding:0"><span class="app__brand-mark"><svg class="i"><use href="#i-cart"/></svg></span>Your Store</div>
+            <span class="tag tag--green" style="height:28px"><span class="dot" style="background:var(--success-vivid)"></span>&nbsp;Shift open · Terminal 2</span>
+            <span class="input-group" style="width:420px;margin-left:24px"><svg class="i"><use href="#i-search"/></svg><input class="input" placeholder="Search product or scan barcode (F2)"></span>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:10px"><button class="btn btn--neutral"><svg class="i"><use href="#i-clock"/></svg>Held sales (2)</button><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-moon"/></svg></button><span class="avatar">MS</span><span style="font-weight:500">Maria S.</span><button class="btn btn--ghost btn--icon"><svg class="i"><use href="#i-logout"/></svg></button></div>
+          </header>
+          <div class="pos" style="padding:0 20px 20px;grid-template-columns:minmax(0,1fr) 420px">
+            <div>
+              <div class="chips" style="margin-bottom:16px"><button class="chip" aria-pressed="true">All <span class="chip__count">54</span></button><button class="chip">Fiction <span class="chip__count">14</span></button><button class="chip">Classics <span class="chip__count">10</span></button><button class="chip">Sci-Fi <span class="chip__count">10</span></button><button class="chip">Mystery <span class="chip__count">10</span></button><button class="chip">Non-Fiction <span class="chip__count">10</span></button></div>
+              <div class="product-grid" style="grid-template-columns:repeat(6,1fr)" id="tpl-grid"></div>
+            </div>
+            <aside class="pos__panel" style="position:static;max-height:none">
+              <div class="cart__head"><span class="cart__title"><svg class="i"><use href="#i-cart"/></svg>Sale #000232 <span class="tag tag--gray">3 items</span></span><div style="display:flex;gap:4px"><button class="btn btn--ghost btn--sm"><svg class="i"><use href="#i-clock"/></svg>Hold</button><button class="btn btn--danger-ghost btn--sm"><svg class="i"><use href="#i-trash"/></svg>Void</button></div></div>
+              <div>
+                <div class="cart-line"><div><div class="cart-line__name">The Brothers Karamazov</div><div class="cart-line__unit">₱1,250.00 each</div></div><div class="qty-stepper"><button><svg class="i"><use href="#i-minus"/></svg></button><output>1</output><button><svg class="i"><use href="#i-plus"/></svg></button></div><div class="cart-line__total">₱1,250.00</div></div>
+                <div class="cart-line"><div><div class="cart-line__name">No Longer Human</div><div class="cart-line__unit">₱620.00 each</div></div><div class="qty-stepper"><button><svg class="i"><use href="#i-minus"/></svg></button><output>2</output><button><svg class="i"><use href="#i-plus"/></svg></button></div><div class="cart-line__total">₱1,240.00</div></div>
+              </div>
+              <div style="padding:12px 20px;border-top:1px solid var(--border)"><div class="seg seg--block"><button class="seg__btn" aria-pressed="false">None</button><button class="seg__btn" aria-pressed="true">Senior 20%</button><button class="seg__btn" aria-pressed="false">Card 10%</button><button class="seg__btn" aria-pressed="false">Emp. 15%</button></div></div>
+              <div class="totals"><div class="totals__row"><span>Subtotal</span><span>₱2,490.00</span></div><div class="totals__row totals__row--discount"><span>Senior discount</span><span>−₱498.00</span></div><div class="totals__row totals__row--grand"><span>Total</span><span>₱1,992.00</span></div></div>
+              <div class="tender">
+                <div class="seg seg--block"><button class="seg__btn" aria-pressed="true"><svg class="i"><use href="#i-cash"/></svg>&nbsp;Cash</button><button class="seg__btn" aria-pressed="false"><svg class="i"><use href="#i-card"/></svg>&nbsp;Card</button><button class="seg__btn" aria-pressed="false">E-wallet</button></div>
+                <div class="tender__display"><span class="tender__label">Cash given</span><span class="tender__value">₱2,000.00</span></div>
+                <div class="keypad"><button class="key">7</button><button class="key">8</button><button class="key">9</button><button class="key">4</button><button class="key">5</button><button class="key">6</button><button class="key">1</button><button class="key">2</button><button class="key">3</button><button class="key">00</button><button class="key">0</button><button class="key key--fn"><svg class="i i--lg"><use href="#i-backspace"/></svg></button></div>
+                <div class="change-due"><span class="tender__label">Change due</span><span class="change-due__value">₱8.00</span></div>
+                <button class="btn btn--primary btn--xl btn--block"><svg class="i i--lg"><use href="#i-cash"/></svg>Charge ₱1,992.00</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div></div>
+      <div class="screen-notes">
+        <div><b>Full-bleed, no sidebar</b>The register drops the admin shell, so every pixel goes to products and the sale. The cashier exits through the avatar menu.</div>
+        <div><b>Keyboard</b>F2 focuses search or the scanner input. Digits go to the keypad, Enter charges, and Esc clears the tender. A barcode scanner works as keyboard input.</div>
+        <div><b>Data flow</b><code>GET /api/products.php</code> fills the grid. <code>POST /api/sales.php</code> sends the cart. PHP recomputes the totals, saves the sale and returns the OR number for the receipt.</div>
+      </div>
+    </section>
+
+    <!-- ===================== IMPLEMENTATION ===================== -->
+    <section id="implement">
+      <h2 class="doc__h2"><span class="n">18</span>Implementation</h2>
+      <div class="doc__grid doc__grid--2">
+        <div class="doc__panel" style="margin:0">
+          <div class="doc__label">Suggested structure (PHP + vanilla JS)</div>
+<pre>project/
+├── assets/
+│   ├── css/
+│   │   ├── tokens.css        ← block #1 of this file
+│   │   ├── components.css    ← block #2
+│   │   └── pos.css           ← POS section of block #2
+│   └── js/
+│       ├── theme.js          ← head script + toggle
+│       ├── ui.js             ← seg, tabs, password reveal
+│       └── pos.js            ← cart, keypad, tender
+├── includes/
+│   ├── layout/
+│   │   ├── head.php          ← fonts, css, theme script
+│   │   ├── shell_start.php   ← .app, top bar, sidebar
+│   │   └── shell_end.php
+│   ├── auth.php              ← session + role guard
+│   └── money.php             ← peso(), compute_line()
+├── api/                      ← JSON endpoints for fetch()
+│   ├── products.php
+│   └── sales.php
+├── login.php
+├── pos.php
+├── account.php
+└── admin/
+    ├── index.php
+    ├── payroll.php
+    └── employees/new.php</pre>
+        </div>
+        <div class="doc__panel" style="margin:0">
+          <div class="doc__label">Page skeleton</div>
+<pre>&lt;?php
+require __DIR__ . '/../includes/auth.php';
+require_role('admin');
+$page = ['title' =&gt; 'Payroll', 'nav' =&gt; 'payroll'];
+include __DIR__ . '/../includes/layout/shell_start.php';
+?&gt;
+&lt;div class="page-head"&gt;
+  &lt;span class="page-head__icon"&gt;
+    &lt;svg class="i"&gt;&lt;use href="#i-wallet"/&gt;&lt;/svg&gt;
+  &lt;/span&gt;
+  &lt;span class="page-head__title"&gt;Payroll&lt;/span&gt;
+  &lt;div class="page-head__actions"&gt;
+    &lt;button class="btn btn--primary"&gt;Run payroll&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;div class="card"&gt;&lt;div class="card__body"&gt;
+  &lt;!-- .toolbar + .table + .pager --&gt;
+&lt;/div&gt;&lt;/div&gt;
+&lt;?php include __DIR__ . '/../includes/layout/shell_end.php'; ?&gt;
+
+// includes/money.php
+function peso(float $n): string {
+  return '₱' . number_format($n, 2);
+}</pre>
+        </div>
+      </div>
+
+      <h3 class="doc__h3">Conventions</h3>
+      <div class="doc__panel" style="padding:0;overflow:hidden">
+        <table class="spec-table">
+          <tbody>
+            <tr><td>Class names</td><td>BEM-lite: <code>.block</code>, <code>.block__part</code>, <code>.block--variant</code>. State uses <code>.is-active</code>, <code>.is-selected</code>, <code>.is-invalid</code> or ARIA attributes (<code>aria-pressed</code>, <code>aria-selected</code>, <code>aria-current</code>).</td></tr>
+            <tr><td>Tokens</td><td>Components read role tokens only (<code>--surface</code>, <code>--text-muted</code>). Ramp tokens (<code>--blue-500</code>) are reserved for defining roles, and raw hex never appears in component CSS.</td></tr>
+            <tr><td>JS hooks</td><td>Use <code>data-*</code> attributes or <code>#id</code>, never styling classes. Example: <code>data-seg</code>, <code>data-tabs</code>, <code>data-pw-toggle</code>.</td></tr>
+            <tr><td>Money</td><td>Store amounts as integer centavos or <code>DECIMAL(12,2)</code> in MySQL. Round once, in PHP. JS formats with <code>Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'})</code>.</td></tr>
+            <tr><td>Accessibility</td><td>Every input has a <code>&lt;label&gt;</code>, icon-only buttons have <code>aria-label</code>, and status always pairs color with text or an icon. Focus rings are never removed, and every interactive element is a real <code>&lt;button&gt;</code> or <code>&lt;a&gt;</code>. Placeholders (<code>--text-disabled</code>) are deliberately below AA so they can't be mistaken for entered values. That makes them example hints only: never put required information in a placeholder, and always keep the label visible.</td></tr>
+            <tr><td>Security (PHP)</td><td>Escape all output with <code>htmlspecialchars</code> (the repo's <code>h()</code> helper carries over). Use prepared statements, CSRF tokens on every POST and <code>password_hash</code>/<code>password_verify</code>. Check the role on every page and API endpoint.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="doc__h3">tokens.css <button class="btn btn--neutral btn--sm" id="copy-tokens" style="margin-left:8px;vertical-align:middle"><svg class="i"><use href="#i-copy"/></svg>Copy</button></h3>
+      <pre id="tokens-out"></pre>
+    </section>
+
+    <p style="margin-top:var(--space-12);font-size:var(--text-xs);color:var(--text-muted)">Sources: <b>EnterpriseSystem</b> Figma file (dashboard, to-do, customers, task approval and leads frames) and the Robert's Book Store POS (<code>Activity/</code>, commit 69966ec). Icons are Lucide-style (ISC licence). The fonts, Inter and JetBrains Mono, are under the SIL Open Font License.</p>
+  </main>
+</div>
+
+<!-- ===================== Behaviour ===================== -->
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var css = function (name) { return getComputedStyle(root).getPropertyValue(name).trim(); };
+  var peso = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
+  var plain = new Intl.NumberFormat("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  /* ---------- Theme: light / dark / system (same localStorage key as the repo) ---------- */
+  var themeBtns = document.querySelectorAll("[data-theme-set]");
+  var mq = matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme(choice) {
+    var t = choice === "system" ? (mq.matches ? "dark" : "light") : choice;
+    root.setAttribute("data-theme", t);
+    themeBtns.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.themeSet === choice); });
+    renderLive();
+  }
+  themeBtns.forEach(function (b) {
+    b.addEventListener("click", function () { localStorage.setItem("theme", b.dataset.themeSet); applyTheme(b.dataset.themeSet); });
+  });
+  mq.addEventListener("change", function () { if ((localStorage.getItem("theme") || "system") === "system") applyTheme("system"); });
+
+  /* ---------- Generic UI: segmented, tabs, password reveal ---------- */
+  document.querySelectorAll("[data-seg], #pos-disc").forEach(function (g) {
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest(".seg__btn"); if (!b) return;
+      g.querySelectorAll(".seg__btn").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    });
+  });
+  document.querySelectorAll("[data-tabs]").forEach(function (g) {
+    g.addEventListener("click", function (e) {
+      var b = e.target.closest(".tabs__btn"); if (!b) return;
+      g.querySelectorAll(".tabs__btn").forEach(function (x) { x.setAttribute("aria-selected", x === b); });
+    });
+  });
+  document.querySelectorAll("[data-pw-toggle]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = b.parentElement.querySelector("[data-pw]");
+      var show = i.type === "password"; i.type = show ? "text" : "password";
+      b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  });
+
+  /* ---------- Color docs (rendered from the live token values) ---------- */
+  function luminance(hex) {
+    var m = hex.replace("#", "").match(/../g); if (!m) return 0;
+    var c = m.map(function (h) { var v = parseInt(h, 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+  }
+  function ratio(a, b) { var x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function resolve(name) { // resolve var() chains to a hex value
+    var probe = document.createElement("i"); probe.style.color = "var(" + name + ")"; document.body.appendChild(probe);
+    var rgb = getComputedStyle(probe).color.match(/\d+/g); probe.remove();
+    return "#" + rgb.slice(0, 3).map(function (n) { return (+n).toString(16).padStart(2, "0"); }).join("");
+  }
+  function ramp(el, prefix, steps) {
+    el.innerHTML = steps.map(function (s) {
+      var hex = resolve("--" + prefix + "-" + s);
+      var fg = ratio(hex, "#ffffff") >= 4.5 ? "#fff" : "#1f2833";
+      return '<div style="background:' + hex + ';color:' + fg + '">' + s + "<br>" + hex + "</div>";
+    }).join("");
+  }
+  function swatches(el, list) {
+    el.innerHTML = list.map(function (s) {
+      return '<div class="swatch"><div class="swatch__chip" style="background:var(' + s[0] + ')"></div><div class="swatch__meta"><b>' + s[1] + "</b><span>" + s[0] + "</span><br><span>" + resolve(s[0]) + "</span></div></div>";
+    }).join("");
+  }
+  function renderLive() {
+    ramp(document.getElementById("ramp-blue"), "blue", [50, 100, 200, 300, 400, 500, 600, 700]);
+    ramp(document.getElementById("ramp-gray"), "gray", [0, 25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]);
+    swatches(document.getElementById("swatch-semantic"), [
+      ["--green-500", "Success vivid"], ["--green-600", "Success solid"], ["--orange-500", "Warning vivid"], ["--orange-600", "Warning solid"],
+      ["--amber-500", "Caution / pending"], ["--red-400", "Danger vivid"], ["--red-500", "Danger solid"], ["--teal-500", "Teal · chart"]
+    ]);
+    swatches(document.getElementById("swatch-role"), [
+      ["--bg-app-solid", "App background"], ["--surface", "Surface"], ["--surface-sunken", "Sunken"], ["--surface-hover", "Hover"], ["--surface-selected", "Selected"],
+      ["--text-strong", "Text strong"], ["--text", "Text"], ["--text-secondary", "Text secondary"], ["--text-muted", "Text muted"], ["--text-link", "Link"],
+      ["--border", "Border"], ["--border-strong", "Border strong"], ["--primary", "Primary"], ["--primary-soft", "Primary soft"], ["--primary-soft-2", "Primary soft 2"]
+    ]);
+    var pairs = [
+      ["Body text", "--text", "--surface"], ["Heading", "--text-strong", "--surface"], ["Secondary / th", "--text-secondary", "--surface-sunken"],
+      ["Muted / hints", "--text-muted", "--surface"], ["Muted on app bg", "--text-muted", "--bg-app-solid"], ["Link", "--text-link", "--surface"],
+      ["Primary button", "--text-on-primary", "--primary"], ["Success button", "--gray-0", "--success"], ["Warning button", "--gray-0", "--warning"],
+      ["Danger button", "--gray-0", "--danger"], ["Green tag", "--success-text", "--success-soft"], ["Orange tag", "--warning-text", "--warning-soft"],
+      ["Amber tag", "--caution-text", "--caution-soft"], ["Red tag", "--danger-text", "--danger-soft"], ["Blue tag", "--text-link", "--primary-soft"]
+    ];
+    document.querySelector("#contrast-table tbody").innerHTML = pairs.map(function (p) {
+      var fg = resolve(p[1]), bg = resolve(p[2]), r = ratio(fg, bg), ok = r >= 4.5;
+      return "<tr><td>" + p[0] + '</td><td><span class="status"><span class="dot" style="background:' + fg + ';outline:1px solid var(--border)"></span><code>' + p[1] + "</code></span></td>" +
+        '<td><span class="status"><span class="dot" style="background:' + bg + ';outline:1px solid var(--border)"></span><code>' + p[2] + "</code></span></td>" +
+        '<td class="num"><b>' + r.toFixed(2) + ":1</b></td><td>" + (ok ? '<span class="tag tag--green">Pass</span>' : '<span class="tag tag--red">Fail</span>') + "</td></tr>";
+    }).join("");
+  }
+
+  // Spacing list, icon grid, token count, tokens.css output
+  document.getElementById("space-list").innerHTML = [1, 2, 3, 4, 5, 6, 8, 10, 12].map(function (n) {
+    var px = css("--space-" + n);
+    return '<div class="space-row"><span class="space-row__name">--space-' + n + '</span><span class="space-row__bar" style="width:' + px + '"></span><span>' + px + "</span></div>";
+  }).join("");
+  document.getElementById("icon-grid").innerHTML = Array.prototype.map.call(document.querySelectorAll("symbol"), function (s) {
+    var id = s.id;
+    return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:6px;border:1px solid var(--border)"><svg class="i i--lg" style="color:var(--text-strong)"><use href="#' + id + '"/></svg><span style="font:500 10px/1 var(--font-mono);color:var(--text-muted)">' + id.slice(2) + "</span></div>";
+  }).join("");
+  var tokenCss = document.getElementById("tokens").textContent.trim();
+  document.getElementById("tokens-out").textContent = tokenCss;
+  var lightBlock = tokenCss.split('[data-theme="dark"]')[0];
+  document.getElementById("stat-tokens").textContent = (lightBlock.match(/--[\w-]+\s*:/g) || []).length;
+  document.getElementById("copy-tokens").addEventListener("click", function () {
+    var btn = this;
+    navigator.clipboard.writeText(tokenCss).then(function () { btn.lastChild.textContent = "Copied"; setTimeout(function () { btn.lastChild.textContent = "Copy"; }, 1500); });
+  });
+
+  // Doc nav scrollspy
+  var navLinks = document.querySelectorAll(".doc__nav .sidenav__item");
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      navLinks.forEach(function (a) { a.classList.toggle("is-active", a.getAttribute("href") === "#" + en.target.id); });
+    });
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  document.querySelectorAll(".doc section[id]").forEach(function (s) { spy.observe(s); });
+
+  // Scale the 1440px page mockups to fit their frame
+  document.querySelectorAll(".screen").forEach(function (s) {
+    var inner = s.querySelector(".screen__inner");
+    var fit = function () { var k = s.clientWidth / 1440; inner.style.transform = "scale(" + k + ")"; s.style.height = inner.offsetHeight * k + "px"; };
+    new ResizeObserver(fit).observe(s); fit();
+  });
+
+  /* ---------- Live POS demo ---------- */
+  var IMG = "../Activity/book_images/";
+  var products = [
+    { id: 1, name: "How I Killed Pluto", price: 450, cat: "Non-Fiction", img: "How_i_killed_pluto.jpg", stock: 12 },
+    { id: 2, name: "The Brothers Karamazov", price: 1250, cat: "Classics", img: "brothes_karamazov.jpg", stock: 4 },
+    { id: 3, name: "No Longer Human", price: 620, cat: "Fiction", img: "no_longer_human.jpg", stock: 9 },
+    { id: 4, name: "Dead Astronauts", price: 590, cat: "Sci-Fi", img: "dead_astronauts.jpg", stock: 7 },
+    { id: 5, name: "The Art of War", price: 380, cat: "Classics", img: "art_of_war.jpg", stock: 20 },
+    { id: 6, name: "Hamlet", price: 350, cat: "Classics", img: "hamlet.jpg", stock: 15 },
+    { id: 7, name: "Closing Time", price: 480, cat: "Mystery", img: "closing_time.jpg", stock: 0 },
+    { id: 8, name: "The Pale King", price: 760, cat: "Fiction", img: "the_pale_king.jpg", stock: 3 },
+    { id: 9, name: "Version Control", price: 690, cat: "Sci-Fi", img: "version_control.jpg", stock: 8 },
+    { id: 10, name: "Birds of America", price: 540, cat: "Fiction", img: "birds_of_america.jpg", stock: 11 }
+  ];
+  var cats = ["All"].concat(Array.from(new Set(products.map(function (p) { return p.cat; }))));
+  var state = { cat: "All", q: "", cart: [], rate: 0, cash: "" };
+  var $ = function (id) { return document.getElementById(id); };
+  var initials = function (n) { return n.split(" ").filter(function (w) { return /^[A-Z]/.test(w); }).slice(0, 2).map(function (w) { return w[0]; }).join(""); };
+
+  function tile(p, interactive) {
+    var low = p.stock > 0 && p.stock <= 5, out = p.stock === 0;
+    return '<button class="product' + (out ? " is-out" : "") + '" ' + (interactive ? 'data-id="' + p.id + '"' : "") + (out ? " disabled" : "") + ' aria-label="Add ' + p.name + ", " + peso.format(p.price) + '">' +
+      (out ? '<span class="product__badge tag tag--red">Out of stock</span>' : low ? '<span class="product__badge tag tag--orange">Low stock</span>' : "") +
+      '<span class="product__media">' + initials(p.name) + '<img src="' + IMG + p.img + '" alt="" loading="lazy" onerror="this.remove()"></span>' +
+      '<span class="product__name">' + p.name + "</span>" +
+      '<span class="product__meta"><span class="product__price">' + peso.format(p.price) + '</span><span class="product__stock' + (low ? " is-low" : "") + '">' + (out ? "—" : p.stock + " left") + "</span></span></button>";
+  }
+
+  $("pos-chips").innerHTML = cats.map(function (c) {
+    var n = c === "All" ? products.length : products.filter(function (p) { return p.cat === c; }).length;
+    return '<button class="chip" data-cat="' + c + '" aria-pressed="' + (c === "All") + '">' + c + ' <span class="chip__count">' + n + "</span></button>";
+  }).join("");
+  $("tpl-grid").innerHTML = products.slice(0, 12).map(function (p) { return tile(p, false); }).join("");
+
+  function totals() {
+    var sub = state.cart.reduce(function (s, l) { return s + l.p.price * l.qty; }, 0);
+    var disc = Math.round(sub * state.rate * 100) / 100;
+    var total = Math.round((sub - disc) * 100) / 100;
+    var cash = state.cash ? parseInt(state.cash, 10) / 100 : 0;
+    return { sub: sub, disc: disc, total: total, cash: cash, change: Math.round((cash - total) * 100) / 100 };
+  }
+
+  function render() {
+    var list = products.filter(function (p) {
+      return (state.cat === "All" || p.cat === state.cat) && p.name.toLowerCase().indexOf(state.q) !== -1;
+    });
+    $("pos-grid").innerHTML = list.length ? list.map(function (p) { return tile(p, true); }).join("")
+      : '<div class="empty" style="grid-column:1/-1"><div class="empty__icon"><svg class="i i--xl"><use href="#i-search"/></svg></div><div class="empty__title">No products found</div><p>Try another name or category.</p></div>';
+
+    var t = totals();
+    var count = state.cart.reduce(function (s, l) { return s + l.qty; }, 0);
+    $("pos-count").textContent = count + (count === 1 ? " item" : " items");
+    $("pos-lines").innerHTML = state.cart.length ? state.cart.map(function (l) {
+      return '<div class="cart-line"><div style="min-width:0"><div class="cart-line__name">' + l.p.name + '</div><div class="cart-line__unit">' + peso.format(l.p.price) + ' each</div></div>' +
+        '<div class="qty-stepper"><button data-dec="' + l.p.id + '" aria-label="Decrease ' + l.p.name + '"><svg class="i"><use href="#i-minus"/></svg></button><output>' + l.qty + '</output><button data-inc="' + l.p.id + '" aria-label="Increase ' + l.p.name + '"><svg class="i"><use href="#i-plus"/></svg></button></div>' +
+        '<div class="cart-line__total">' + peso.format(l.p.price * l.qty) + "</div></div>";
+    }).join("") : '<div class="empty" style="padding:var(--space-8) var(--space-4)"><div class="empty__icon"><svg class="i i--xl"><use href="#i-cart"/></svg></div><div class="empty__title">Cart is empty</div><p>Tap a product to start a sale.</p></div>';
+
+    $("pos-sub").textContent = peso.format(t.sub);
+    $("pos-disc-amt").textContent = "−" + peso.format(t.disc);
+    $("pos-total").textContent = peso.format(t.total);
+    $("pos-cash").textContent = peso.format(t.cash);
+    var ch = $("pos-change");
+    ch.textContent = (t.change < 0 ? "−" : "") + peso.format(Math.abs(t.change));
+    ch.classList.toggle("is-short", t.change < 0 && t.cash > 0);
+    var charge = $("pos-charge");
+    charge.disabled = !(t.total > 0 && t.cash >= t.total);
+    charge.querySelector("span").textContent = t.total > 0 ? "Charge " + peso.format(t.total) : "Charge";
+
+    // Quick cash: exact + next 100 / 500 / 1000
+    var opts = t.total > 0 ? Array.from(new Set([t.total, Math.ceil(t.total / 100) * 100, Math.ceil(t.total / 500) * 500, Math.ceil(t.total / 1000) * 1000])) : [100, 500, 1000];
+    while (opts.length < 4) opts.push(opts[opts.length - 1] + 1000);
+    $("pos-quick").innerHTML = opts.slice(0, 4).map(function (v, i) {
+      return '<button class="btn btn--neutral btn--sm" data-cash="' + v + '">' + (i === 0 && t.total > 0 ? "Exact" : "₱" + v.toLocaleString("en-PH")) + "</button>";
+    }).join("");
+
+    // Receipt
+    $("r-lines").innerHTML = state.cart.length ? state.cart.map(function (l) {
+      return '<div>' + l.p.name + '</div><div class="receipt__row"><span>&nbsp; ' + l.qty + " x " + plain.format(l.p.price) + "</span><span>" + plain.format(l.p.price * l.qty) + "</span></div>";
+    }).join("") : '<div class="receipt__center" style="color:#8c99ac">— add items above —</div>';
+    $("r-sub").textContent = plain.format(t.sub);
+    $("r-disc").textContent = "-" + plain.format(t.disc);
+    $("r-total").textContent = plain.format(t.total);
+    $("r-cash").textContent = plain.format(t.cash);
+    $("r-change").textContent = plain.format(Math.max(0, t.change));
+  }
+
+  $("pos-keypad").innerHTML = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", "back"].map(function (k) {
+    return k === "back" ? '<button class="key key--fn" data-key="back" aria-label="Backspace"><svg class="i i--lg"><use href="#i-backspace"/></svg></button>'
+      : '<button class="key" data-key="' + k + '">' + k + "</button>";
+  }).join("");
+
+  function press(k) {
+    if (k === "back") state.cash = state.cash.slice(0, -1);
+    else if (k === "clear") state.cash = "";
+    else if ((state.cash + k).length <= 9) state.cash = (state.cash + k).replace(/^0+/, "");
+    render();
+  }
+  function add(id) {
+    var p = products.find(function (x) { return x.id === id; });
+    var line = state.cart.find(function (l) { return l.p.id === id; });
+    if (line) { if (line.qty < p.stock) line.qty++; } else state.cart.push({ p: p, qty: 1 });
+    render();
+  }
+
+  $("pos-grid").addEventListener("click", function (e) { var b = e.target.closest("[data-id]"); if (b) add(+b.dataset.id); });
+  $("pos-chips").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-cat]"); if (!b) return;
+    state.cat = b.dataset.cat;
+    this.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === b); });
+    render();
+  });
+  $("pos-search").addEventListener("input", function () { state.q = this.value.trim().toLowerCase(); render(); });
+  $("pos-lines").addEventListener("click", function (e) {
+    var inc = e.target.closest("[data-inc]"), dec = e.target.closest("[data-dec]");
+    if (inc) add(+inc.dataset.inc);
+    if (dec) {
+      var id = +dec.dataset.dec, line = state.cart.find(function (l) { return l.p.id === id; });
+      if (--line.qty <= 0) state.cart = state.cart.filter(function (l) { return l !== line; });
+      render();
+    }
+  });
+  $("pos-disc").addEventListener("click", function (e) { var b = e.target.closest("[data-rate]"); if (b) { state.rate = +b.dataset.rate; render(); } });
+  $("pos-keypad").addEventListener("click", function (e) { var b = e.target.closest("[data-key]"); if (b) press(b.dataset.key); });
+  $("pos-quick").addEventListener("click", function (e) { var b = e.target.closest("[data-cash]"); if (b) { state.cash = String(Math.round(+b.dataset.cash * 100)); render(); } });
+  $("pos-clear").addEventListener("click", function () { state.cart = []; state.cash = ""; render(); });
+  $("pos-charge").addEventListener("click", function () {
+    var t = totals();
+    var msg = document.createElement("div");
+    msg.className = "toast"; msg.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60";
+    msg.innerHTML = '<svg class="i"><use href="#i-check-circle"/></svg>Sale complete · change ' + peso.format(t.change) + " (demo: PHP would save this)";
+    document.body.appendChild(msg); setTimeout(function () { msg.remove(); }, 2600);
+    state.cart = []; state.cash = ""; render();
+  });
+  // Physical keyboard digits feed the tender while the POS demo is on screen
+  document.addEventListener("keydown", function (e) {
+    var r = $("pos-demo").getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight || /input|textarea|select/i.test(e.target.tagName)) return;
+    if (/^\d$/.test(e.key)) press(e.key);
+    else if (e.key === "Backspace") press("back");
+    else if (e.key === "Escape") press("clear");
+  });
+
+  $("r-date").textContent = new Date().toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "2-digit" });
+  applyTheme(localStorage.getItem("theme") || "system");
+  render();
+})();
+</script>
+</body>
+</html>

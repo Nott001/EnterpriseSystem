@@ -1,0 +1,154 @@
+# 12 — Privacy & Compliance Operations
+
+| | |
+|---|---|
+| **Kind** | Build |
+| **Requires** | 11 |
+| **Modules touched** | Privacy (extends the module started in 06), Employees, Identity, Sales, Payroll (anonymization hooks), Reporting, docs |
+| **Controls** | DATA-01…08, LOG-02/03, OPS-01, AC-07, CRY-04 |
+
+## 1. Goal
+
+Make the Data Privacy Act obligations and the ISO 27001 / SOC 2 evidence
+**operable inside the app**:
+- data subject requests,
+- retention and disposal,
+- consent records,
+- the breach and incident register with the 72-hour clock,
+- a generated documentation pack for auditors and the DPO.
+
+## 2. Features
+
+**2.1 Privacy Center** (`/privacy`; `privacy.manage`, typically the DPO with a
+Super Admin account or a dedicated DPO role added here)
+
+1. **DSAR register:** log requests received (any channel): requester, linked
+   employee or user, type (access/portability, correction, objection,
+   erasure/blocking, withdrawal of consent), received date, **due date**
+   (setting, default 15 working days — confirm with the DPO), status
+   (received → identity verified → in progress → completed/denied with legal
+   basis), notes and attachments (private).
+   - **Access/portability:** generates a ZIP through the export pipeline with
+     JSON + CSV of all PI held about the subject, gathered from each module via
+     a `PersonalDataProvider` contract (Employees, Identity, Payroll payslips,
+     Sales discount references if linked, Audit entries about them, redacted of
+     other people's data).
+   - **Correction:** links to the employee edit form with the DSAR reference
+     (audited).
+   - **Erasure/blocking:** runs the **anonymizer** (2.2) for data not under
+     retention or legal hold. Data under retention is **blocked** (restricted to
+     `privacy.manage`) and scheduled for disposal when retention ends. The
+     outcome letter lists what was erased and what was retained, and why.
+2. **Retention schedules:** a configurable table per data category. Defaults,
+   **to be confirmed by the DPO/counsel**:
+
+   | Category | Default |
+   |---|---|
+   | Payroll records and payslips | 10 years after the year of payment |
+   | Employee master data | 10 years after separation (blocked after separation + 3 years) |
+   | Sales records | 10 years |
+   | Audit logs | 10 years (moved to S3 archive after 1 year) |
+   | Login attempts | 90 days |
+   | Exports | 24 h |
+   | Idempotency keys | 24 h |
+   | Application logs | 90 days |
+
+   A **legal hold** flag per subject or record stops disposal.
+3. **Retention job** (nightly, queued): anonymizes or deletes records past
+   retention via each module's `RetentionHandler` contract, writes a disposal
+   log (category, count, rule; no PI), and alerts on failure. Has a dry-run
+   mode with a preview report.
+4. **Consent records:** list of consents (e.g. photo) per employee with
+   timestamps. Withdrawing consent deletes the photo and records the event.
+5. **Privacy notice acknowledgments:** reporting on who acknowledged which
+   version (from spec 06).
+6. **Incident & breach register:** record incidents (security or privacy):
+   discovered at, reported by, category, systems and data affected, estimated
+   subjects, severity, containment actions, timeline entries.
+   - When marked as a **personal data breach** likely to cause serious harm, a
+     **72-hour countdown** to NPC notification starts. It shows on the
+     dashboard "Pending actions" widget and sends SNS email reminders at
+     24 h / 48 h / 66 h.
+   - Fields record when the NPC and data subjects were notified.
+   - Templates are provided (Markdown) for the NPC notification and the data
+     subject notification.
+   - Closing an incident requires root cause, corrective actions and lessons
+     learned.
+
+**2.2 Anonymizer**
+- Each module implements `Anonymizer::anonymizeSubject(subjectRef, scope)`:
+  - **Employees:** replace names with `ANONYMIZED-{hash8}`; null the encrypted
+    SPI blobs and blind indexes; delete the photo; keep employment dates and
+    department for statistics.
+  - **Identity:** disable the account; replace username/email.
+  - **Payroll:** keep amounts (legal retention); replace name snapshots after
+    the retention period.
+  - **Sales:** null discount references after retention.
+- The process is irreversible, re-auth protected, audited (without PI), and
+  covered by tests per module.
+
+**2.3 Compliance documentation pack** (`docs/security/`, `docs/privacy/`)
+
+Generate or complete these as Markdown templates prefilled from the system
+where possible:
+- `data-inventory.md` (generated from the classification map: field, class,
+  purpose, lawful basis, retention, roles with access);
+- Record of Processing Activities (ROPA);
+- Privacy Impact Assessment template (prefilled for HR, payroll and POS
+  processing);
+- `controls-matrix.md` (03 control IDs → implementation → evidence/test names
+  → ISO/SOC/PCI/DPA references; generated by a script that scans tests tagged
+  `@control(ID)`);
+- `asvs-checklist.md` (ASVS 5.0 L2 items with status);
+- policy templates: Information Security Policy, Access Control, Password/MFA,
+  Logging & Monitoring, Backup & Restore, Incident Response, Change Management,
+  Vendor/Third-party (AWS), Acceptable Use, Data Retention & Disposal, Privacy
+  Policy, Breach Management;
+- `runbooks/` (OPS-01): deploy/rollback, restore, key rotation, incident
+  response, offboarding, DSAR handling.
+
+Tag tests with `@control` annotations (Pest groups) so the matrix links each
+control to live evidence.
+
+## 3. Data
+
+> Column-level definitions (types, nullability, checks, indexes) are in **`01b-database-standard.md` §6**, which wins on any difference.
+
+| Table | Key columns |
+|---|---|
+| `prv_dsars` | `id`, `ulid`, `type`, `requester_name_enc`, `requester_contact_enc`, `subject_employee_id` NULL, `subject_user_id` NULL, `received_at`, `due_at`, `status`, `verified_by/at`, `outcome`, `legal_basis_note`, `closed_at` |
+| `prv_dsar_events` | `dsar_id`, `at`, `actor`, `action`, `note` |
+| `prv_retention_rules` | `category`, `retain_days`, `action` (anonymize/delete/archive), `basis_note`, `version` |
+| `prv_legal_holds` | `subject_type`, `subject_id`, `reason`, `placed_by`, `placed_at`, `released_at` |
+| `prv_disposal_log` | `run_id`, `category`, `rule_version`, `count`, `action`, `at` |
+| `prv_consents` | `employee_id`, `purpose`, `given_at`, `withdrawn_at`, `evidence` |
+| `prv_acknowledgments` | (created in 06; reporting only here) |
+| `prv_incidents` / `prv_incident_events` | `ulid`, `title`, `category`, `severity`, `discovered_at`, `is_personal_data_breach`, `npc_deadline_at`, `npc_notified_at`, `subjects_notified_at`, `est_subjects`, `status`, `root_cause`, `corrective_actions` / timeline entries |
+
+## 4. Endpoints
+
+| Method | Path | Permission |
+|---|---|---|
+| GET / POST | `/privacy/dsars` | `privacy.manage` |
+| GET / PATCH | `/privacy/dsars/{id}` | `privacy.manage` · `If-Match` |
+| POST | `/privacy/dsars/{id}/verify-identity` · `/export` · `/anonymize` · `/close` | `privacy.manage` + re-auth (anonymize also needs `Idempotency-Key`) |
+| GET / PUT | `/privacy/retention-rules` | `privacy.manage` + re-auth for PUT |
+| POST | `/privacy/retention/dry-run` | `privacy.manage` → preview counts |
+| GET / POST / DELETE | `/privacy/legal-holds` | `privacy.manage` |
+| GET / POST | `/privacy/consents` · `/employees/{id}/consents/{purpose}/withdraw` | `privacy.manage` / `employees.manage` |
+| GET / POST / PATCH | `/privacy/incidents` (+`/{id}`, `/{id}/events`) | `privacy.manage` (Auditor GET) |
+
+## 5. Acceptance criteria
+
+- [ ] A DSAR access request produces a ZIP containing the subject's data from every module (fixture subject with data in all modules), and nobody else's data (a second subject's records are absent).
+- [ ] Erasure anonymizes non-retained data and blocks retained data; a legal hold prevents both; the outcome summary lists the retained categories with their basis.
+- [ ] The retention dry-run reports exact counts; the real run disposes of only eligible records; the disposal log has counts and no PI; the job is idempotent.
+- [ ] Marking an incident as a personal data breach sets `npc_deadline_at = discovered_at + 72 h` and triggers reminders (time-travel test).
+- [ ] `controls-matrix.md` generation lists every control ID in 03 with at least one linked test or documented manual evidence; CI fails if a control has no evidence entry.
+- [ ] Every privacy action is audited without PI in the audit `changes`.
+- [ ] Authorization matrix extended; axe-core clean.
+
+## 6. Provides
+
+- `PersonalDataProvider`, `RetentionHandler`, `Anonymizer` contracts (implemented in each module)
+- The compliance documentation pack and controls matrix (used in spec 14 go-live)
