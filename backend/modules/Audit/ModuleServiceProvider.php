@@ -4,6 +4,43 @@ declare(strict_types=1);
 
 namespace Modules\Audit;
 
+use Modules\Audit\Application\AuditContextProvider;
+use Modules\Audit\Application\AuditLogStore;
+use Modules\Audit\Application\HashChainAuditLogger;
+use Modules\Audit\Application\InMemoryClassificationRegistry;
+use Modules\Audit\Contracts\AuditLogger;
+use Modules\Audit\Contracts\ClassificationRegistry;
+use Modules\Audit\Infrastructure\Console\AuditTestBurstCommand;
+use Modules\Audit\Infrastructure\Console\VerifyAuditChainCommand;
+use Modules\Audit\Infrastructure\DatabaseAuditLogStore;
+use Modules\Audit\Infrastructure\RequestAuditContextProvider;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
-final class ModuleServiceProvider extends BaseModuleServiceProvider {}
+final class ModuleServiceProvider extends BaseModuleServiceProvider
+{
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        ClassificationRegistry::class => InMemoryClassificationRegistry::class,
+        AuditLogStore::class => DatabaseAuditLogStore::class,
+    ];
+
+    public function register(): void
+    {
+        // Per request: the context follows the current request and actor.
+        $this->app->scoped(AuditContextProvider::class, RequestAuditContextProvider::class);
+        $this->app->scoped(AuditLogger::class, HashChainAuditLogger::class);
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([VerifyAuditChainCommand::class]);
+
+            if ($this->app->environment('testing')) {
+                $this->commands([AuditTestBurstCommand::class]);
+            }
+        }
+    }
+}

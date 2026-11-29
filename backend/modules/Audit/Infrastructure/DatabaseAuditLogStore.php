@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Audit\Infrastructure;
+
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\ConnectionResolverInterface;
+use Modules\Audit\Application\AuditLogStore;
+use Modules\Audit\Application\ChainHead;
+use Modules\Audit\Domain\AuditChain;
+
+/**
+ * aud_logs / aud_chain_head on the application connection (app_rw: INSERT/SELECT on aud_logs,
+ * UPDATE on aud_chain_head). Never updates or deletes audit rows.
+ */
+final class DatabaseAuditLogStore implements AuditLogStore
+{
+    private const HEAD_ID = 1;
+
+    /** Deadlock retries when this store opened the transaction itself. */
+    private const ATTEMPTS = 3;
+
+    public function __construct(private readonly ConnectionResolverInterface $db) {}
+
+    public function append(array $row): void
+    {
+        $connection = $this->connection();
+
+        $connection->transaction(function () use ($connection, $row): void {
+            // Serializes the chain: every writer waits here until the previous writer commits.
+            $head = $connection->table('aud_chain_head')->where('id', self::HEAD_ID)->lockForUpdate()->first();
+            if ($head === null) {
+                throw new \RuntimeException('The audit chain head row is missing; run the migrations.');
+            }
+
+            $row['prev_hash'] = (string) $head->last_hash;
+            $row['hash'] = AuditChain::hash($row['prev_hash'], $row);
+
+            $id = $connection->table('aud_logs')->insertGetId(self::toColumns($row));
+
+            $connection->table('aud_chain_head')->where('id', self::HEAD_ID)
+                ->update(['last_log_id' => $id, 'last_hash' => $row['hash']]);
+        }, self::ATTEMPTS);
+    }
+
+    public function inSnapshot(callable $work): mixed
+    {
+        // InnoDB REPEATABLE READ: the first read inside the transaction fixes the snapshot.
+        return $this->connection()->transaction(fn () => $work());
+    }
+
+    public function head(): ChainHead
+    {
+        $head = $this->connection()->table('aud_chain_head')->where('id', self::HEAD_ID)->first();
+        if ($head === null) {
+            throw new \RuntimeException('The audit chain head row is missing; run the migrations.');
+        }
+
+        return new ChainHead((int) $head->last_log_id, (string) $head->last_hash);
+    }
+
+    public function rowsAfter(int $afterId, int $limit): array
+    {
+        $rows = $this->connection()->table('aud_logs')
+            ->where('id', '>', $afterId)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = self::fromColumns((array) $row);
+        }
+
+        return $result;
+    }
+
+    private function connection(): ConnectionInterface
+    {
+        return $this->db->connection();
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private static function toColumns(array $row): array
+    {
+        /** @var \DateTimeImmutable $occurredAt */
+        $occurredAt = $row['occurred_at'];
+        $row['occurred_at'] = $occurredAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
+        $row['changes'] = $row['changes'] === null
+            ? null
+            : json_encode($row['changes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        return $row;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private static function fromColumns(array $row): array
+    {
+        $row['id'] = (int) $row['id'];
+        $row['occurred_at'] = new \DateTimeImmutable((string) $row['occurred_at'], new \DateTimeZone('UTC'));
+        $row['changes'] = $row['changes'] === null
+            ? null
+            : json_decode((string) $row['changes'], true, 512, JSON_THROW_ON_ERROR);
+
+        return $row;
+    }
+}
