@@ -1,0 +1,60 @@
+# Local development / CI web server. Same shape as production (spec 13): static SPA + /api via php-fpm.
+server_tokens off;
+
+server {
+    listen 80;
+    server_name _;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name localhost nginx;
+
+    ssl_certificate     /etc/nginx/certs/localhost.crt;
+    ssl_certificate_key /etc/nginx/certs/localhost.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+
+    root /var/www/frontend/dist;
+    index index.html;
+
+    # API: Laravel front controller only. Body limit 1 MB (02 §2).
+    location /api/ {
+        include /etc/nginx/conf.d/security-headers.inc;
+        client_max_body_size 1m;
+        error_page 413 = @problem413;
+
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /var/www/backend/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param HTTPS on;
+        fastcgi_pass php:9000;
+        fastcgi_hide_header X-Powered-By;
+    }
+
+    location @problem413 {
+        include /etc/nginx/conf.d/security-headers.inc;
+        default_type application/problem+json;
+        return 413 '{"type":"https://${APP_DOMAIN}/problems/payload-too-large","title":"Your request is too large.","status":413,"detail":"Send a smaller request body.","code":"PAYLOAD_TOO_LARGE"}';
+    }
+
+    # Fingerprinted build assets: cache for a year.
+    location /assets/ {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location = /index.html {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # SPA: unknown paths fall back to index.html; the client router shows 404.
+    location / {
+        include /etc/nginx/conf.d/security-headers.inc;
+        try_files $uri /index.html;
+    }
+}
