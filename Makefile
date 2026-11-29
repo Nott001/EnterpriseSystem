@@ -22,6 +22,7 @@ setup: certs ## First-time setup: TLS certs and a .env with generated secrets
 	  sed -i "s|^HOST_UID=.*|HOST_UID=$$(id -u)|; s|^HOST_GID=.*|HOST_GID=$$(id -g)|" .env; \
 	  echo "created .env with generated secrets"; \
 	else echo ".env exists; left unchanged"; fi
+	@[[ -f backend/.env ]] || echo "# Intentionally empty: configuration comes from the container environment (root .env)." > backend/.env
 
 certs: ## Generate local dev CA, nginx and MySQL certificates
 	@infra/scripts/make-certs.sh
