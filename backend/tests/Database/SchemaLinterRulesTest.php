@@ -5,8 +5,10 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SchemaLinter;
 use Tests\Support\SchemaViolation;
+use Tests\Support\TestDatabase;
 
-const SCRATCH = 'erp_lint_scratch';
+// A throwaway schema per test run, so parallel runs never collide.
+define('SCRATCH', TestDatabase::name().'_lint');
 
 beforeEach(function (): void {
     $db = DB::connection('migrator');

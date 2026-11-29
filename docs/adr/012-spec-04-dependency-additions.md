@@ -20,6 +20,7 @@ New, approved:
 | Inter, JetBrains Mono (woff2) | self-hosted font assets, SIL OFL 1.1 | Design-system fonts without Google Fonts (CSP, privacy) |
 | Lucide icon paths (SVG sprite) | asset, ISC licence | Design-system icon set |
 | `cgr.dev/chainguard/minio` | Docker image | ADR 007 |
+| `league/flysystem-aws-s3-v3` | composer | Laravel's official S3 storage driver: `/health/ready` storage check (spec 04) and private file storage (spec 07 onward). Approved 2026-11-30. |
 
 Written in-house instead of adding packages: JS ULID generator, bundle-size budget check, route-vs-OpenAPI drift check, schema linter.
 

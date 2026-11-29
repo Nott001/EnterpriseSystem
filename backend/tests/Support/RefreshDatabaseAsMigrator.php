@@ -35,7 +35,7 @@ trait RefreshDatabaseAsMigrator
     public function beginDatabaseTransaction()
     {
         if (! self::$grantsApplied) {
-            $exit = Artisan::call('db:grants', ['--database' => 'erp_test']);
+            $exit = Artisan::call('db:grants', ['--database' => TestDatabase::name()]);
             if ($exit !== 0) {
                 throw new \RuntimeException('db:grants failed: '.Artisan::output());
             }

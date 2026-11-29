@@ -19,7 +19,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,
       CREATE VIEW, SHOW VIEW, LOCK TABLES ON erp_dev.*  TO 'app_migrator'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,
       CREATE VIEW, SHOW VIEW, LOCK TABLES ON erp_test.* TO 'app_migrator'@'%';
--- Schema-lint rule tests create and drop a scratch schema.
-GRANT ALL PRIVILEGES ON erp_lint_scratch.* TO 'app_migrator'@'%';
+-- Parallel test runs use erp_test_<suffix> schemas, and the schema-lint rule tests create and drop
+-- <test schema>_lint scratch schemas. The wildcard covers all of them (never erp_dev or production).
+GRANT ALL PRIVILEGES ON `erp\_test%`.* TO 'app_migrator'@'%';
 FLUSH PRIVILEGES;
 SQL

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SchemaLinter;
+use Tests\Support\TestDatabase;
 
 // The application connection (default "mysql") is app_rw (ADR 014, 01b §7, LOG-01).
 
@@ -46,13 +47,15 @@ it('lets app_rw advance the audit chain head', function (): void {
 
 it('grants app_rw UPDATE on every table that is not append-only', function (): void {
     $tables = collect(DB::connection('migrator')->select(
-        "SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'erp_test' AND TABLE_TYPE = 'BASE TABLE'"
+        "SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'",
+        [TestDatabase::name()],
     ))->pluck('t')
         ->reject(fn (string $t) => in_array($t, SchemaLinter::APPEND_ONLY_TABLES, true) || $t === 'migrations')
         ->values();
 
     $updatable = collect(DB::select(
-        "SELECT TABLE_NAME AS t FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = 'erp_test' AND PRIVILEGE_TYPE = 'UPDATE'"
+        "SELECT TABLE_NAME AS t FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = ? AND PRIVILEGE_TYPE = 'UPDATE'",
+        [TestDatabase::name()],
     ))->pluck('t');
 
     expect($tables->diff($updatable)->values()->all())->toBe([]);
@@ -60,7 +63,8 @@ it('grants app_rw UPDATE on every table that is not append-only', function (): v
 
 it('never grants app_rw UPDATE or DELETE on an append-only table', function (): void {
     $rows = DB::select(
-        "SELECT TABLE_NAME AS t, PRIVILEGE_TYPE AS p FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = 'erp_test' AND PRIVILEGE_TYPE IN ('UPDATE','DELETE')"
+        "SELECT TABLE_NAME AS t, PRIVILEGE_TYPE AS p FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = ? AND PRIVILEGE_TYPE IN ('UPDATE','DELETE')",
+        [TestDatabase::name()],
     );
     $bad = collect($rows)->filter(fn ($r) => in_array($r->t, SchemaLinter::APPEND_ONLY_TABLES, true))->all();
 

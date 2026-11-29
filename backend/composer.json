@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.4",
         "laravel/framework": "^13.17",
+        "league/flysystem-aws-s3-v3": "^3.35",
         "symfony/uid": "^8.2"
     },
     "require-dev": {
