@@ -1,0 +1,15 @@
+# Gitleaks configuration: the default rules, plus allowlisted synthetic test values.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic test fixtures and documented example values"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)composer\.lock$''',
+]
+regexes = [
+  # Fixed example ULID used across tests and the OpenAPI examples.
+  '''01JD5Z8Q3N4M6P7R8S9T0V1W2X''',
+]
