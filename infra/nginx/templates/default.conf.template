@@ -1,10 +1,17 @@
 # Local development / CI web server. Same shape as production (spec 13): static SPA + /api via php-fpm.
 server_tokens off;
 
+# Unknown Host headers get no response, so the redirect below never echoes a client-supplied host.
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+
 server {
     listen 80;
-    server_name _;
-    return 301 https://$host$request_uri;
+    server_name localhost nginx;
+    return 301 https://$server_name$request_uri;
 }
 
 server {

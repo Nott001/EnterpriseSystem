@@ -1,20 +1,26 @@
-# Weekly dependency updates (SDLC-03). Each update is a PR that must pass CI.
+# Weekly dependency updates (SDLC-03). Each update is a PR that must pass CI. A 7-day cooldown skips
+# releases younger than a week, so a compromised or broken release has time to be caught upstream.
 version: 2
 updates:
   - package-ecosystem: composer
     directory: /backend
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
     open-pull-requests-limit: 5
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: docker
     directory: /infra/php-fpm
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
