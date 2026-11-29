@@ -1,0 +1,7 @@
+[
+  { "name": "positive with thousands", "input": { "centavos": 123450 }, "expected": "₱1,234.50" },
+  { "name": "negative with thousands", "input": { "centavos": -123450 }, "expected": "-₱1,234.50" },
+  { "name": "zero", "input": { "centavos": 0 }, "expected": "₱0.00" },
+  { "name": "five centavos", "input": { "centavos": 5 }, "expected": "₱0.05" },
+  { "name": "one million", "input": { "centavos": 100000000 }, "expected": "₱1,000,000.00" }
+]
