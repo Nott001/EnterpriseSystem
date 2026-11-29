@@ -84,6 +84,18 @@ services:
       - ./frontend:/work/frontend
       - ./shared:/work/shared:ro
 
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    profiles: ["tools"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /work/frontend
+    ipc: host
+    environment:
+      HOME: /tmp
+      E2E_BASE_URL: https://nginx
+    volumes:
+      - ./frontend:/work/frontend
+
 volumes:
   mysql-data:
   minio-data:

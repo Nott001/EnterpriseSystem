@@ -1,0 +1,8 @@
+dist
+node_modules
+playwright-report
+test-results
+public/fonts
+public/icons.svg
+package-lock.json
+tests/fixtures/eslint
