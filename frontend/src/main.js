@@ -7,11 +7,17 @@ import { startIdleWatch } from './core/idle.js';
 import { createRouter } from './core/router.js';
 import { session } from './core/session.js';
 import { setAppContext } from './modules/auth/context.js';
-import { mountSessionControls } from './modules/auth/session-controls.js';
+import { mountSessionControls, registerAuthNav } from './modules/auth/session-controls.js';
+import { registerDashboard } from './modules/dashboard/register.js';
+import { createPrivacyGate } from './modules/privacy/register.js';
 import { forbiddenPage, notFoundPage, serverErrorPage, unauthorizedPage } from './modules/errors/error-pages.js';
 import { routes } from './routes.js';
 
 const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
+
+// Module registrations (spec 06): nav entries and dashboard widgets. Later specs add theirs here.
+registerDashboard();
+registerAuthNav();
 
 /** @type {import('./components/app-shell.js').AppShell} */
 const shell = /** @type {any} */ (document.createElement('app-shell'));
@@ -29,14 +35,23 @@ export const router = createRouter({
 /** @param {string} path */
 const navigate = (path) => router.navigate(path, { replace: true });
 
+let routerStarted = false;
+/**
+ * Before the router starts, only the address bar changes (start() renders it); afterwards, the router navigates.
+ * @param {string} path
+ */
+const navigateSoon = (path) => (routerStarted ? navigate(path) : history.replaceState(null, '', path));
+
 /**
  * The app's single API client (02). Every server answer restarts the idle clock; a 401
- * `REAUTH_REQUIRED` opens the step-up dialog; a lost session (`SESSION_EXPIRED` or another 401)
+ * `REAUTH_REQUIRED` opens the step-up dialog; a 403 `PRIVACY_ACK_REQUIRED` opens the privacy
+ * acknowledgment modal (spec 06); a lost session (`SESSION_EXPIRED` or another 401)
  * forgets the user and, on a page that needs sign-in, goes to the sign-in page.
  */
 export const api = createApiClient({
   onResponse: () => session.touch(),
   onReauthRequired: () => requestReauth({ api, mfaEnrolled: Boolean(session.user()?.mfa_enrolled) }),
+  onPrivacyAckRequired: () => privacyGate.onRequired(),
   onUnauthenticated: (error) => {
     session.clear();
     const route = router.current?.route;
@@ -49,6 +64,7 @@ export const api = createApiClient({
 });
 
 session.attach(api);
+const privacyGate = createPrivacyGate({ api, session, navigate: navigateSoon });
 setAppContext({ api, navigate: (path, options) => router.navigate(path, options) });
 
 /**
@@ -68,5 +84,8 @@ function resetFocusToDocumentStart() {
 await session.load();
 mountSessionControls(shell, { session, navigate: (path) => router.navigate(path) });
 startIdleWatch({ session, navigate });
+// A signed-in user who has not acknowledged the current privacy notice sees the modal first.
+await privacyGate.check();
+routerStarted = true;
 await router.start();
 resetFocusToDocumentStart();

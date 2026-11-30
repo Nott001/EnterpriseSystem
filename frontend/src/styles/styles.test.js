@@ -152,6 +152,9 @@ describe('components.css', () => {
       '.sidenav__item',
       '.toast__close',
       '.check',
+      '.user-menu__btn',
+      '.user-menu__item',
+      '.dash-link',
     ];
     for (const selector of controls) {
       const size = controlHeight(components, selector);
@@ -165,6 +168,30 @@ describe('components.css', () => {
     expect(components).toMatch(
       /@media \(min-width: 720px\)\s*{[^@]*\.form-grid\s*{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/,
     );
+  });
+
+  /** The body of the `@media (min-width: Npx)` block that holds `selector`'s first rule there. */
+  const ruleIn = (/** @type {number} */ min, /** @type {string} */ selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`@media \\(min-width: ${min}px\\)\\s*{[^@]*?${escaped}\\s*{([^}]*)}`);
+    return re.exec(components)?.[1] ?? null;
+  };
+
+  it('shell breakpoints (spec 06): group labels hidden on the rail, shown in the sidebar', () => {
+    expect(ruleIn(720, '.app__side .sidenav__label')).toMatch(/clip-path:\s*inset\(50%\)/);
+    expect(ruleIn(1280, '.app__side .sidenav__label')).toMatch(/clip-path:\s*none/);
+    // Hidden visually, never with display:none, so the label still names its list.
+    expect(components).not.toMatch(/\.sidenav__label\s*{[^}]*display:\s*none/);
+  });
+
+  it('shell breakpoints (spec 06): the user name shows from 1280px and stays in the accessibility tree', () => {
+    expect(components).toMatch(/\.user-menu__name\s*{[^}]*clip-path:\s*inset\(50%\)/);
+    expect(ruleIn(1280, '.user-menu__name')).toMatch(/clip-path:\s*none/);
+  });
+
+  it('dashboard grid: one column, two from 720px', () => {
+    expect(components).toMatch(/\.dash-grid\s*{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
+    expect(ruleIn(720, '.dash-grid')).toMatch(/repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
   it('leaves out the documentation chrome', () => {

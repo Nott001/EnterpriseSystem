@@ -542,6 +542,46 @@ describe('router auth guard', () => {
     expect(p.forbidden.render).toHaveBeenCalled();
   });
 
+  describe('forbiddenRedirect (spec 06: / is the dashboard)', () => {
+    const dashRoutes = () => [
+      ...authRoutes(),
+      {
+        path: '/dash',
+        title: 'Dashboard',
+        permission: 'dashboard.view',
+        forbiddenRedirect: '/account',
+        lazy: async () => makePage('Dashboard'),
+      },
+      { path: '/account', title: 'My account', permission: 'self.profile', lazy: async () => makePage('Account') },
+    ];
+    /** @param {ReturnType<typeof makeSession>} session */
+    const go = async (session) => {
+      history.replaceState(null, '', '/dash');
+      const p = pages();
+      const router = track({ routes: dashRoutes(), outlet, session, pages: p, appName: 'ERP-lite' });
+      await router.start();
+      return { router, p };
+    };
+
+    it('sends a signed-in user without the permission to the fallback instead of 403', async () => {
+      const { p } = await go(makeSession({ permissions: ['self.profile'] }));
+      expect(location.pathname).toBe('/account');
+      expect(p.forbidden.render).not.toHaveBeenCalled();
+      expect(outlet.querySelector('h1')?.textContent).toBe('Account');
+    });
+
+    it('shows the page to a user with the permission', async () => {
+      await go(makeSession({ permissions: ['dashboard.view'] }));
+      expect(location.pathname).toBe('/dash');
+      expect(outlet.querySelector('h1')?.textContent).toBe('Dashboard');
+    });
+
+    it('still sends a signed-out visitor to /login', async () => {
+      await go(makeSession({ authenticated: false }));
+      expect(location.pathname + location.search).toBe('/login?next=%2Fdash');
+    });
+  });
+
   it('redirects on navigate() too', async () => {
     const router = await start(makeSession({ authenticated: false }), '/');
     await router.navigate('/admin/users');
