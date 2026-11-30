@@ -6,3 +6,4 @@ public/fonts
 public/icons.svg
 package-lock.json
 tests/fixtures/eslint
+e2e/.auth/

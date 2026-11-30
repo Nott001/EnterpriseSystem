@@ -13,7 +13,7 @@ SPECTRAL := stoplight/spectral:6.17.1@sha256:3b05e6cd9d43375c454cc0c022e91b32858
 SEMGREP  := semgrep/semgrep:1.186.0@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
 GITLEAKS := zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -77,9 +77,19 @@ dev: ## Rebuild the SPA on every change (served by nginx)
 build: ## Production build of the SPA
 	$(NODE) sh -c "npm ci && npm run build && npm run size"
 
-e2e: ## Build the SPA with the gallery and run the Playwright matrix against https://nginx
+e2e: ## Reset erp_dev, create e2e.root, build the SPA with the gallery, run the Playwright matrix against https://nginx
+	@# ADR: e2e resets erp_dev (synthetic data only) so the scenario can create its Super Admin every run.
+	$(MAKE) fresh
+	@mkdir -p frontend/e2e/.auth && rm -f frontend/e2e/.auth/*.json
+	@$(ARTISAN) iam:create-super-admin --username=e2e.root --email=root@example.test --display-name='E2E Root' \
+	  | sed -n 's/^One-time password: //p' | tr -d '\r' \
+	  | { read -r pw && [ -n "$$pw" ] && printf '{"username":"e2e.root","password":"%s"}\n' "$$pw" > frontend/e2e/.auth/root.json; } \
+	  || { echo "could not create e2e.root"; exit 1; }
 	$(NODE) sh -c "VITE_ENABLE_GALLERY=true npm run build"
 	$(PW) npx playwright test
+
+admin: ## Create a Super Admin interactively (prints a one-time password once)
+	$(DC) exec php php artisan iam:create-super-admin
 
 hooks: ## Install git hooks (Gitleaks pre-commit)
 	git config core.hooksPath .githooks

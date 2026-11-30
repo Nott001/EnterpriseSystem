@@ -1231,7 +1231,7 @@ a.record-card:hover {
   display: inline-grid;
   place-items: center;
   background: var(--primary-soft-2);
-  color: var(--primary-text);
+  color: var(--avatar-text);
   font-weight: 600;
   font-size: var(--text-sm);
   flex: none;

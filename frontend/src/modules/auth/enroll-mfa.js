@@ -167,8 +167,8 @@ export function mountMfaEnrollment(container, { api, onDone, onCancel, loadQr = 
       </ol>
       ${qrBox}
       <div class="mfa-key">
-        <p class="mfa-key__label" id="mfa-key-label">Setup key</p>
-        <p class="mfa-key__value" aria-labelledby="mfa-key-label">${groupKey(secret)}</p>
+        <p class="mfa-key__label">Setup key</p>
+        <p class="mfa-key__value">${groupKey(secret)}</p>
       </div>
       <form class="auth__form" novalidate>
         <div class="field">

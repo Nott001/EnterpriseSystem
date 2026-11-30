@@ -2,6 +2,10 @@
 /**
  * Shared e2e checks (ADR 008, ADR 011). Every UI page runs these in every Playwright project.
  */
+import { createHmac } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -116,4 +120,117 @@ export async function expectPageBaseline(page) {
  */
 export function viewportWidth(page) {
   return page.viewportSize()?.width ?? 0;
+}
+
+// ---------- Identity (spec 05) ----------
+
+/** Written by `make e2e` (one-time password) and by identity.setup.js (password, MFA secret). Gitignored. */
+export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '.auth');
+export const ROOT_FILE = join(AUTH_DIR, 'root.json');
+
+/** @returns {{ username: string, password: string, secret?: string }} */
+export function readRoot() {
+  return JSON.parse(readFileSync(ROOT_FILE, 'utf8'));
+}
+
+/** @param {{ username: string, password: string, secret?: string }} root */
+export function writeRoot(root) {
+  mkdirSync(AUTH_DIR, { recursive: true });
+  writeFileSync(ROOT_FILE, JSON.stringify(root, null, 2));
+}
+
+/** @param {string} base32 */
+function base32Decode(base32) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of base32.replace(/[\s=]/g, '').toUpperCase()) {
+    const v = alphabet.indexOf(ch);
+    if (v < 0) throw new Error(`Not base32: ${ch}`);
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(bytes);
+}
+
+/**
+ * RFC 6238 code (SHA-1, 6 digits, 30 s).
+ * @param {string} secret base32
+ * @param {number} counter
+ */
+export function totpAt(secret, counter) {
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(counter));
+  const mac = createHmac('sha1', base32Decode(secret)).update(msg).digest();
+  const offset = mac[mac.length - 1] & 0x0f;
+  const value = (mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(value).padStart(6, '0');
+}
+
+/**
+ * A code from a time step this secret has not used yet: the server refuses a replayed step, and
+ * several Playwright projects sign in with the same account. Waits for the next step when needed.
+ * @param {string} secret base32
+ */
+export async function freshTotp(secret) {
+  const file = join(AUTH_DIR, `totp-${secret.replace(/\s/g, '').slice(0, 8)}.json`);
+  const last = existsSync(file) ? Number(JSON.parse(readFileSync(file, 'utf8')).counter) : -1;
+  let counter = Math.floor(Date.now() / 30_000);
+  if (counter <= last) {
+    await new Promise((r) => setTimeout(r, (last + 1) * 30_000 - Date.now() + 250));
+    counter = last + 1;
+  }
+  mkdirSync(AUTH_DIR, { recursive: true });
+  writeFileSync(file, JSON.stringify({ counter }));
+  return totpAt(secret, counter);
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {string} username
+ * @param {string} password
+ */
+export async function signIn(page, username, password) {
+  await open(page, '/login');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+/**
+ * The forced change on /login/change-password.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} current
+ * @param {string} next
+ */
+export async function changeForcedPassword(page, current, next) {
+  await expect(page).toHaveURL(/\/login\/change-password/);
+  await expect(page.locator('main#main h1')).toBeVisible();
+  await expectPageBaseline(page);
+  await page.getByLabel('Current password').fill(current);
+  await page.getByLabel('New password', { exact: true }).fill(next);
+  await page.getByLabel('Confirm new password').fill(next);
+  await page.getByRole('button', { name: /update password|change password/i }).click();
+}
+
+/**
+ * MFA enrolment on /login/enroll-mfa: reads the setup key, confirms a code, saves the recovery codes.
+ * @param {import('@playwright/test').Page} page
+ * @returns {Promise<string>} the base32 secret
+ */
+export async function enrollMfa(page) {
+  await expect(page).toHaveURL(/\/login\/enroll-mfa/);
+  const key = page.locator('.mfa-key__value');
+  await expect(key).toBeVisible();
+  await expect(page.locator('.mfa-qr svg')).toBeVisible();
+  await expectPageBaseline(page);
+  const secret = ((await key.textContent()) ?? '').replace(/\s/g, '');
+  await page.getByLabel('6-digit code').fill(await freshTotp(secret));
+  await page.getByRole('button', { name: 'Verify and turn on' }).click();
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  await expect(page.locator('.recovery-codes__item')).not.toHaveCount(0);
+  await expectPageBaseline(page);
+  await page.getByLabel('I saved these codes').check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  return secret;
 }

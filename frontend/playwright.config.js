@@ -14,7 +14,8 @@ const desktopFirefox = devices['Desktop Firefox'];
  * @param {{ isMobile?: boolean, hasTouch?: boolean }} [extra]
  */
 function project(name, base, viewport, extra = {}) {
-  return { name, use: { ...base, viewport, ...extra } };
+  // Spec 05: every project waits for the first Super Admin's onboarding (identity.setup.js).
+  return { name, use: { ...base, viewport, ...extra }, dependencies: ['identity-setup'], testIgnore: /\.setup\.js$/ };
 }
 
 export default defineConfig({
@@ -36,6 +37,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
+    {
+      name: 'identity-setup',
+      testMatch: /identity\.setup\.js$/,
+      use: { ...desktopChrome, viewport: { width: 1366, height: 768 } },
+    },
     project('chromium-320', desktopChrome, { width: 320, height: 568 }),
     project('chromium-390', desktopChrome, { width: 390, height: 844 }, { isMobile: true, hasTouch: true }),
     project('chromium-768', desktopChrome, { width: 768, height: 1024 }, { hasTouch: true }),

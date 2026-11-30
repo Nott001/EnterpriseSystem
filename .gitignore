@@ -23,3 +23,5 @@ test-results/
 .vscode/
 .DS_Store
 .worktrees/
+# Spec 05 e2e credentials (synthetic, written by make e2e)
+frontend/e2e/.auth/

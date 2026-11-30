@@ -239,6 +239,8 @@
 /* ---------- ERP-lite additions (role tokens the design system left as raw values) ---------- */
 :root {
   --primary-text: var(--primary); /* primary-coloured text and icons; lighter in dark mode for AA */
+  /* Avatar initials on --primary-soft-2: blue-500 gives 4.04:1, below AA; blue-600 gives 5.36:1. */
+  --avatar-text: var(--primary-hover);
   --info-vivid: var(--blue-400); /* info icon on the inverse toast */
   --border-hover: var(--gray-500); /* input hover border */
   --control-off: var(--gray-600); /* switch track when off: 3:1 against the surface */
@@ -270,6 +272,7 @@
 
 [data-theme='dark'] {
   --primary-text: var(--text-link);
+  --avatar-text: var(--text-link);
   --control-off: var(--text-muted);
   --track: var(--border);
   --skeleton: var(--surface-hover);
@@ -315,6 +318,7 @@
     --shadow-3: 0 10px 24px -6px rgba(0, 0, 0, 0.6);
     --shadow-4: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
     --primary-text: var(--text-link);
+    --avatar-text: var(--text-link);
     --control-off: var(--text-muted);
     --track: var(--border);
     --skeleton: var(--surface-hover);

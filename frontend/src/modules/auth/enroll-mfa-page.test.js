@@ -105,6 +105,8 @@ describe('enroll-mfa page', () => {
   it('shows the setup key grouped in fours', async () => {
     const { container } = await renderPage(fakeApi());
     expect(container.querySelector('.mfa-key__value')?.textContent).toBe('JBSW Y3DP EHPK 3PXP JBSW');
+    // ARIA 1.2 prohibits naming a paragraph; Firefox's accessibility engine crashed on it (spec 05 e2e).
+    expect(container.querySelector('.mfa-key__value')?.hasAttribute('aria-labelledby')).toBe(false);
     const code = container.querySelector('[name="code"]');
     expect(code?.getAttribute('inputmode')).toBe('numeric');
     expect(code?.getAttribute('autocomplete')).toBe('one-time-code');
