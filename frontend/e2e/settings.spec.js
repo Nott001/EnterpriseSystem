@@ -55,16 +55,19 @@ test('a value out of range is refused next to its field', async ({ page }) => {
   await expect(field).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('keyboard: Tab reaches every security control and Save', async ({ page }) => {
+test('keyboard: Tab reaches every security control and Save', async ({ page, browserName }) => {
   await open(page, '/admin/settings/security');
   await expect(page.getByRole('spinbutton', { name: SECURITY_FIELDS[0], exact: true })).toBeVisible();
   await page.evaluate(() => {
-    const seen = new Set();
-    /** @type {any} */ (window).__seen = seen;
-    document.addEventListener('focusin', (e) => seen.add(e.target));
+    /** @type {any} */ (window).__seen = new Set();
   });
   await page.locator('main#main h1').focus();
-  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab');
+  // WebKit tabs only to text fields unless a macOS setting is on; Alt+Tab reaches every control.
+  const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press(tabKey);
+    await page.evaluate(() => /** @type {any} */ (window).__seen.add(document.activeElement));
+  }
   const targets = [
     ...SECURITY_FIELDS.map((label) => page.getByRole('spinbutton', { name: label, exact: true })),
     page.getByRole('button', { name: 'Save security settings' }),

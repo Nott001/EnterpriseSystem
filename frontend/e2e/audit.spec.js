@@ -20,6 +20,7 @@ const AUDITOR_PASSWORD = 'granite river past silver dunes';
 test('an Auditor reads settings, filters the audit log, opens an entry and verifies the chain', async ({
   page,
   playwright,
+  browserName,
 }, testInfo) => {
   test.setTimeout(240_000);
   const root = await playwright.request.newContext({
@@ -44,13 +45,15 @@ test('an Auditor reads settings, filters the audit log, opens an entry and verif
   await expect(main.locator('h1')).toHaveText('Audit log');
   await expectPageBaseline(page);
   const form = main.locator('form[data-audit-filters]');
-  const seen = await page.evaluateHandle(() => {
-    const set = new Set();
-    document.addEventListener('focusin', (e) => set.add(e.target));
-    return set;
-  });
+  // Record document.activeElement after each key press: WebKit fires focusin on a date input's inner parts.
+  const seen = await page.evaluateHandle(() => new Set());
   await main.locator('h1').focus();
-  for (let i = 0; i < 30; i++) await page.keyboard.press('Tab');
+  // WebKit tabs only to text fields unless a macOS setting is on; Alt+Tab reaches every control.
+  const tabKey = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  for (let i = 0; i < 30; i++) {
+    await page.keyboard.press(tabKey);
+    await seen.evaluate((set) => set.add(document.activeElement));
+  }
   for (const name of ['from', 'to', 'actor', 'outcome', 'module', 'action', 'subject_type', 'subject_id', 'ip']) {
     const control = form.locator(`[name="${name}"]`);
     expect(await control.evaluate((el, s) => s.has(el), seen), `Tab reaches ${name}`).toBe(true);

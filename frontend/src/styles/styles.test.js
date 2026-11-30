@@ -20,6 +20,10 @@ describe('tokens.css', () => {
     expect(tokens).toMatch(/\[data-theme=['"]dark['"]\]\s*{/);
   });
 
+  it('a .stack column never grows past its container, so wide tables scroll inside it (spec 06)', () => {
+    expect(read('base.css')).toMatch(/\.stack \{[^}]*grid-template-columns: minmax\(0, 1fr\);/);
+  });
+
   it('uses 44px as the smallest control size (ADR 008)', () => {
     expect(tokens).toMatch(/--control-md:\s*44px/);
     expect(tokens).toMatch(/--control-lg:\s*48px/);
