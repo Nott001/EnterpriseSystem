@@ -5,7 +5,8 @@
  * - `int` → number input with the schema's min and max (and a hint naming them);
  * - `bool` → a checkbox;
  * - `enum` → a select of the allowed values;
- * - `string` → an input with `maxlength`, or a textarea when the limit is over 200 characters;
+ * - `string` → an input with `maxlength`, or a textarea when the limit is over 200 characters
+ *   (except the one-line keys in `SINGLE_LINE`, such as the contact email);
  * - `json` role list (`security.mfa_extra_roles`) → a checkbox per role. Roles that always need
  *   MFA (seeded `requires_mfa`, not in the allowed list) are ticked, disabled and marked
  *   "Always required"; they carry no `name`, so they are never sent.
@@ -66,6 +67,16 @@ const ENUM_TEXT = {
 };
 
 const TEXTAREA_OVER = 200;
+
+/** Strings that stay one line whatever their limit, with the input type and autofill hint to use. */
+/** @type {Record<string, { type: string, autocomplete: string }>} */
+const SINGLE_LINE = {
+  contact_email: { type: 'email', autocomplete: 'email' },
+  contact_phone: { type: 'tel', autocomplete: 'tel' },
+};
+
+/** @param {SchemaKey} def */
+const isLong = (def) => def.type === 'string' && !SINGLE_LINE[def.key] && (def.max ?? 0) > TEXTAREA_OVER;
 
 /** @param {string} key */
 function labelOf(key) {
@@ -160,13 +171,18 @@ function fieldFor(def, roles) {
     case 'json':
       return roleChoices(def, roles);
     default: {
-      const long = (def.max ?? 0) > TEXTAREA_OVER;
-      const fragment = long
+      const single = SINGLE_LINE[def.key];
+      const fragment = isLong(def)
         ? html`<app-form-field label="${label}" hint="${hint}">
             <textarea class="textarea" name="${def.key}" rows="3"></textarea>
           </app-form-field>`
         : html`<app-form-field label="${label}" hint="${hint}">
-            <input class="input" type="text" name="${def.key}" autocomplete="off" />
+            <input
+              class="input"
+              type="${single?.type ?? 'text'}"
+              name="${def.key}"
+              autocomplete="${single?.autocomplete ?? 'off'}"
+            />
           </app-form-field>`;
       const control = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (fragment.querySelector('input, textarea'));
       if (def.max) control.maxLength = def.max;
@@ -184,7 +200,7 @@ function fieldFor(def, roles) {
  */
 export function buildSchemaFields(keys, { roles = [] } = {}) {
   return html`${keys.filter(editable).map((def) => {
-    const wide = def.type === 'json' || (def.type === 'string' && (def.max ?? 0) > TEXTAREA_OVER);
+    const wide = def.type === 'json' || isLong(def);
     return html`<div class="${wide ? 'span-2' : ''}">${fieldFor(def, roles)}</div>`;
   })}`;
 }

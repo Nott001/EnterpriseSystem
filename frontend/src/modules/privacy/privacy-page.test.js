@@ -44,7 +44,7 @@ describe('/privacy page', () => {
       true,
     );
     expect(c.querySelector('h1')?.textContent).toBe('Privacy notice');
-    expect(c.querySelector('h2')?.textContent).toBe('What we collect');
+    expect(c.querySelector('h3')?.textContent).toBe('What we collect');
     expect(c.querySelector('script')).toBeNull();
     expect(c.querySelector('[onclick]')).toBeNull();
     // 20:00 UTC on 29 Nov is 30 Nov in Manila, shown in the session's DD/MM/YYYY format.

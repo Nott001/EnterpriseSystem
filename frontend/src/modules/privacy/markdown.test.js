@@ -36,7 +36,13 @@ describe('renderNotice', () => {
       ),
     );
     expect(out).toBe(
-      '<h2>Who we are</h2><p>We keep <strong>your</strong> <em>data</em> safe.</p><ul><li>One</li></ul><ol><li>Two</li></ol><blockquote>Q</blockquote><pre><code>x</code></pre><hr><p>a<br>b</p>',
+      '<h3>Who we are</h3><p>We keep <strong>your</strong> <em>data</em> safe.</p><ul><li>One</li></ul><ol><li>Two</li></ol><blockquote>Q</blockquote><pre><code>x</code></pre><hr><p>a<br>b</p>',
+    );
+  });
+
+  it('moves every heading down one level, so the notice never adds a second h1 to the page', () => {
+    expect(markup(renderNotice('<h1>A</h1><h2>B</h2><h3>C</h3><h4>D</h4>'))).toBe(
+      '<h2>A</h2><h3>B</h3><h4>C</h4><h5>D</h5>',
     );
   });
 

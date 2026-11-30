@@ -11,6 +11,8 @@
  *   `p h1 h2 h3 h4 ul ol li strong em a code pre blockquote hr br` survive, with no attributes,
  *   except `a[href]` with an `http:`, `https:` or `mailto:` URL, which gets
  *   `rel="noopener noreferrer"`;
+ * - headings move down one level (h1 → h2 … h4 → h5): the notice sits under a page or dialog
+ *   heading, so it must never add a second h1;
  * - any other element is unwrapped (its text kept), except the ones in DROP, which are removed
  *   with their content; comments are dropped.
  */
@@ -33,6 +35,8 @@ const ALLOWED = new Set([
   'hr',
   'br',
 ]);
+/** Each allowed heading and the level it is shown at. */
+const HEADING_AS = { h1: 'h2', h2: 'h3', h3: 'h4', h4: 'h5' };
 const DROP = new Set(['script', 'style', 'template', 'noscript', 'iframe', 'object', 'embed', 'svg', 'math', 'head']);
 const LINK_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
 
@@ -99,7 +103,7 @@ function copyChildren(source, target) {
       target.appendChild(link);
       continue;
     }
-    const copy = document.createElement(tag);
+    const copy = document.createElement(/** @type {Record<string, string>} */ (HEADING_AS)[tag] ?? tag);
     copyChildren(element, copy);
     target.appendChild(copy);
   }

@@ -95,3 +95,5 @@ await privacyGate.check();
 routerStarted = true;
 await router.start();
 resetFocusToDocumentStart();
+// Start-up is over (e2e waits for this before typing, so the focus reset can't land mid-test).
+document.documentElement.setAttribute('data-app-ready', '');

@@ -46,7 +46,7 @@ describe('privacy acknowledgment modal', () => {
     expect(modal().getAttribute('heading')).toBe('Privacy notice');
     expect(dialog().querySelector('[data-modal-close]')).toBeNull();
     const body = /** @type {HTMLElement} */ (dialog().querySelector('[data-notice-body]'));
-    expect(body.querySelector('h2')?.textContent).toBe('Notice v1');
+    expect(body.querySelector('h3')?.textContent).toBe('Notice v1');
     expect(body.querySelector('script')).toBeNull();
     expect(dialog().textContent).toContain('Version 1');
     const link = /** @type {HTMLAnchorElement} */ (dialog().querySelector('a[data-full-notice]'));
@@ -97,7 +97,7 @@ describe('privacy acknowledgment modal', () => {
     await flush();
     expect(posts).toBe(1);
     expect(dialog().open).toBe(true);
-    expect(dialog().querySelector('[data-notice-body] h2')?.textContent).toBe('Notice v2');
+    expect(dialog().querySelector('[data-notice-body] h3')?.textContent).toBe('Notice v2');
     expect(dialog().querySelector('[data-ack-status]')?.textContent).toContain('A new version');
     /** @type {HTMLButtonElement} */ (dialog().querySelector('[data-ack]')).click();
     await flush();
@@ -156,7 +156,7 @@ describe('privacy acknowledgment modal', () => {
     fail = false;
     /** @type {HTMLButtonElement} */ (dialog().querySelector('[data-retry]')).click();
     await flush();
-    expect(dialog().querySelector('[data-notice-body] h2')?.textContent).toBe('Notice v1');
+    expect(dialog().querySelector('[data-notice-body] h3')?.textContent).toBe('Notice v1');
     expect(/** @type {HTMLButtonElement} */ (dialog().querySelector('[data-ack]')).disabled).toBe(false);
   });
 });

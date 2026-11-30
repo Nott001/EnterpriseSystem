@@ -82,6 +82,12 @@ describe('settings page', () => {
     expect(field(company, 'legal_name').maxLength).toBe(200);
     expect(field(company, 'legal_name').required).toBe(true);
     expect(field(company, 'logo_key')).toBeNull();
+    // An email address is one line however long it may be, typed as email for the right keyboard.
+    expect(field(company, 'contact_email').tagName).toBe('INPUT');
+    expect(field(company, 'contact_email').type).toBe('email');
+    expect(field(company, 'contact_email').maxLength).toBe(254);
+    expect(field(company, 'contact_email').autocomplete).toBe('email');
+    expect(field(company, 'contact_email').closest('.span-2')).toBeNull();
     expect(location.pathname).toBe('/admin/settings/company');
 
     /** @type {HTMLButtonElement} */ (container.querySelectorAll('[role="tab"]')[1]).click();
