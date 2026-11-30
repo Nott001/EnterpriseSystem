@@ -35,4 +35,23 @@ interface AuditLogStore
      * @return list<array<string, mixed>>
      */
     public function rowsAfter(int $afterId, int $limit): array;
+
+    /**
+     * The lowest and highest row id with occurred_at in [from, to), or null when no row is in the range.
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public function idRange(\DateTimeImmutable $from, \DateTimeImmutable $to): ?array;
+
+    /** The hash of the row with the greatest id below $id, or null when there is none. */
+    public function hashBefore(int $id): ?string;
+
+    /**
+     * Rows with $afterId < id <= $lastId in id order, shaped like rowsAfter().
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function rowsBetween(int $afterId, int $lastId, int $limit): array;
+
+    public function hasRowsAfter(int $id): bool;
 }

@@ -21,6 +21,7 @@ use Modules\Identity\Http\Middleware\EnforceAuthStage;
 use Modules\Identity\Http\Middleware\EnforceSessionTimeouts;
 use Modules\Identity\Http\Middleware\PendingLogin;
 use Modules\Identity\Http\Middleware\RequireRecentReauth;
+use Modules\Privacy\Http\Middleware\EnforcePrivacyAcknowledgment;
 use Modules\Shared\Domain\Exceptions\AppException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Identity (spec 05): idle and absolute timeouts, then the ADR 018 restricted-stage allow-list.
             EnforceSessionTimeouts::class,
             EnforceAuthStage::class,
+            EnforcePrivacyAcknowledgment::class,
             EnsureJsonApi::class,
             'throttle:api',
         ]);
