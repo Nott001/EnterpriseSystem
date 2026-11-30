@@ -19,3 +19,7 @@ The SPA and API are served from the same origin. Tokens kept in `localStorage` o
 - XSS cannot steal the session cookie; revocation and timeouts are server-side.
 - No CORS: the API is same-origin only.
 - Spec 05 must add the session driver configuration, the Sanctum CSRF route (`/sanctum/csrf-cookie`), login/MFA/password-reset endpoints and bind `ActorResolver`/`PermissionChecker`; `docs/openapi.yaml` already declares `cookieAuth` (`__Host-session`) and `xsrfHeader`.
+
+## Note (2026-11-30, Spec 05)
+
+Spec 05 §5 names the CSRF endpoint `GET /api/v1/auth/csrf`; it replaces the `/sanctum/csrf-cookie` route mentioned above. The spec wins on endpoints.
