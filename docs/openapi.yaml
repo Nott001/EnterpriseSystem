@@ -29,6 +29,8 @@ tags:
     description: Sign-in, MFA, step-up and password recovery (spec 05).
   - name: Identity
     description: My Account, user administration and roles (spec 05).
+  - name: Settings
+    description: System settings, the company logo and the privacy notice (spec 06).
 security:
   - cookieAuth: []
 paths:
@@ -1146,6 +1148,385 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  # Settings (spec 06, Task 5): schema-driven settings, the company logo and the privacy notice.
+  /settings/schema:
+    get:
+      operationId: getSettingsSchema
+      tags: [Settings]
+      summary: Describe the setting groups, their keys, types and bounds.
+      description: |
+        The Settings pages build their forms from this. `min`/`max` bound an int's value and a string's length in
+        characters; `allowed` lists the permitted values of an enum, or the permitted items of a json list.
+        `read_only` keys are shown but changed only by their own endpoint (the logo). The MFA roles that can't
+        be unticked come from `GET /roles` (`requires_mfa`).
+      x-permission: settings.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: |
+            The four groups in tab order. Example key (no inline example: Spectral reads any object with `type` and
+            `default` as a schema): `{key: idle_minutes, type: int, min: 5, max: 30, allowed: null, default: 15,
+            read_only: false}`.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [groups]
+                    properties:
+                      groups:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SettingsGroupSchema'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /settings/{group}:
+    parameters:
+    - name: group
+      in: path
+      required: true
+      description: One of `company`, `regional`, `security`, `privacy`. Any other name gives 404 `SETTINGS_GROUP_UNKNOWN`.
+      schema:
+        type: string
+        enum: [company, regional, security, privacy]
+    get:
+      operationId: getSettingsGroup
+      tags: [Settings]
+      summary: Read a settings group with its ETag.
+      description: Every key of the group with its effective value (the default when nothing valid is stored).
+      x-permission: settings.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The group.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsGroupResponse'
+              example:
+                data:
+                  group: regional
+                  values:
+                    timezone: Asia/Manila
+                    date_format: MMM D, YYYY
+                    currency_display: symbol
+                meta:
+                  etag: '"3f1c0e0c5b7d4a8e9f60e2d1c4b3a29180f7e6d5c4b3a2918f7e6d5c4b3a2918"'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateSettingsGroup
+      tags: [Settings]
+      summary: Change some settings of a group (needs re-authentication).
+      description: |
+        Partial: send only the keys to change. Strings are trimmed; `company.tin` loses spaces and dashes.
+        Every key is checked against its bounds and every string for card numbers (VAL-08); all field errors
+        come back at once in `errors.<key>`. Unknown and read-only keys give 422. All keys are saved in one
+        transaction or none is. A save that changes nothing answers 200 and is not audited. Otherwise one
+        `settings.updated` audit row holds the before and after of the changed keys, and `SettingsChanged`
+        is raised per changed key. A concurrent save answers 412
+        ("Someone else changed these settings. Reload to see them.").
+      x-permission: settings.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [values]
+              properties:
+                values:
+                  type: object
+                  minProperties: 1
+                  description: Setting key → new value, typed as `GET /settings/schema` describes.
+                  additionalProperties: true
+            example:
+              values:
+                idle_minutes: 10
+                mfa_extra_roles: [CASHIER]
+      responses:
+        '200':
+          description: The whole group after the save, with its new ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsGroupResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          description: Invalid, unknown or read-only keys. `errors` is keyed by setting key.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+              example:
+                type: https://erp.example.test/problems/validation-failed
+                title: This action breaks a business rule.
+                status: 422
+                detail: 1 field needs attention.
+                instance: /api/v1/settings/security
+                code: VALIDATION_FAILED
+                errors:
+                  idle_minutes: [Must be between 5 and 30.]
+                trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /settings/company/logo:
+    post:
+      operationId: uploadCompanyLogo
+      tags: [Settings]
+      summary: Upload the company logo (needs re-authentication).
+      description: |
+        VAL-05. multipart/form-data with one file field `logo`, at most 5 MB (5,242,880 bytes). The type is
+        detected from the content; only JPEG, PNG and WebP are accepted, anything else gives 422
+        `UPLOAD_INVALID_IMAGE`. The image is re-encoded to PNG (dropping EXIF/GPS and any hidden payload) and
+        scaled to at most 1024 × 1024 keeping its aspect ratio, stored under a random key, and set as
+        `company.logo_key` (audited as `settings.logo_updated`). The previous logo is deleted.
+      x-permission: settings.manage + reauth
+      x-rate-limit: uploads
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [logo]
+              properties:
+                logo:
+                  type: string
+                  format: binary
+                  contentMediaType: application/octet-stream
+      responses:
+        '200':
+          description: The company group with the new `logo_key`, and its new ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SettingsGroupResponse'
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          description: Missing file, too large, or not a JPEG, PNG or WebP image (`UPLOAD_INVALID_IMAGE`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+              example:
+                type: https://erp.example.test/problems/upload-invalid-image
+                title: This action breaks a business rule.
+                status: 422
+                detail: Upload a JPEG, PNG or WebP image.
+                instance: /api/v1/settings/company/logo
+                code: UPLOAD_INVALID_IMAGE
+                errors:
+                  logo: [Upload a JPEG, PNG or WebP image.]
+                trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /company/logo:
+    get:
+      operationId: getCompanyLogo
+      tags: [Settings]
+      summary: Download the company logo.
+      description: Public (sign-in page and receipts). Always a PNG, served with `nosniff` and cached for 5 minutes.
+      security: []
+      x-permission: public
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The logo.
+          headers:
+            X-Content-Type-Options:
+              schema:
+                const: nosniff
+            Content-Disposition:
+              schema:
+                const: inline
+            Cache-Control:
+              schema:
+                const: public, max-age=300
+          content:
+            image/png:
+              schema:
+                type: string
+                contentMediaType: image/png
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /privacy/notice:
+    get:
+      operationId: getPrivacyNotice
+      tags: [Settings]
+      summary: Read the current privacy notice.
+      description: |
+        Public (DATA-02). `body_html` is rendered on the server with raw HTML escaped and unsafe links
+        (`javascript:` and the like) dropped; the SPA still sanitises it before inserting it (ADR 026 item 8).
+      security: []
+      x-permission: public
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The newest published version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyNoticeResponse'
+              example:
+                data:
+                  version: 2
+                  published_at: '2026-12-02T03:15:00Z'
+                  body_md: "# Privacy notice\n\nWe collect only what we need."
+                  body_html: "<h1>Privacy notice</h1>\n<p>We collect only what we need.</p>\n"
+        '404':
+          description: No notice has been published yet (`PRIVACY_NOTICE_NOT_PUBLISHED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://erp.example.test/problems/privacy-notice-not-published
+                title: Not found.
+                status: 404
+                detail: No privacy notice has been published yet.
+                instance: /api/v1/privacy/notice
+                code: PRIVACY_NOTICE_NOT_PUBLISHED
+                trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /privacy/notices:
+    post:
+      operationId: publishPrivacyNotice
+      tags: [Settings]
+      summary: Publish a new privacy notice version (needs re-authentication).
+      description: |
+        The next version is the highest so far + 1; versions are never edited. Every signed-in user must
+        acknowledge the new version. The body is Markdown, 1–20,000 characters, and may not contain a card
+        number (VAL-08). Audited as `privacy_notice.published`. Two publishes at once: one gets 409.
+      x-permission: settings.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body_md]
+              properties:
+                body_md:
+                  type: string
+                  minLength: 1
+                  maxLength: 20000
+            example:
+              body_md: "# Privacy notice\n\nWe collect only what we need."
+      responses:
+        '201':
+          description: The published notice.
+          headers:
+            Location:
+              description: /api/v1/privacy/notice
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivacyNoticeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1246,6 +1627,92 @@ components:
               type: string
         trace_id:
           $ref: '#/components/schemas/Ulid'
+    SettingsGroupSchema:
+      type: object
+      additionalProperties: false
+      required: [group, keys]
+      properties:
+        group:
+          type: string
+          enum: [company, regional, security, privacy]
+        keys:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, type, min, max, allowed, default, read_only]
+            properties:
+              key:
+                type: string
+                pattern: '^[a-z][a-z0-9_]*$'
+              type:
+                type: string
+                enum: [int, bool, string, enum, json]
+              min:
+                type: [integer, 'null']
+              max:
+                type: [integer, 'null']
+              allowed:
+                type: [array, 'null']
+                items:
+                  type: [string, integer]
+              default:
+                description: The value used when none is stored; same type as the setting.
+                oneOf:
+                  - type: integer
+                  - type: string
+                  - type: boolean
+                  - type: array
+                    items:
+                      type: string
+              read_only:
+                type: boolean
+    SettingsGroupResponse:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [group, values]
+          properties:
+            group:
+              type: string
+              enum: [company, regional, security, privacy]
+            values:
+              type: object
+              description: Every key of the group with its effective value.
+              additionalProperties: true
+        meta:
+          type: object
+          additionalProperties: false
+          required: [etag]
+          properties:
+            etag:
+              type: string
+              description: Send it back as If-Match. Same value as the ETag header.
+    PrivacyNoticeResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [version, published_at, body_md, body_html]
+          properties:
+            version:
+              type: integer
+              minimum: 1
+            published_at:
+              type: string
+              format: date-time
+            body_md:
+              type: string
+            body_html:
+              type: string
+              description: Safe HTML (raw HTML escaped, unsafe links removed).
     PageMeta:
       type: object
       additionalProperties: false
