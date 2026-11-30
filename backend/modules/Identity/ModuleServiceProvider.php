@@ -53,6 +53,8 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     {
         parent::boot();
 
+        $this->loadViewsFrom(__DIR__.'/Resources/views', 'identity');
+
         // Session timeouts (SESS-03, ADR 021). Minutes and hours; bounds per 03.
         $schema = $this->app->make(SettingsSchema::class);
         $schema->define(new SettingDefinition('session', 'idle_minutes', SettingType::Int, 15, 5, 30));

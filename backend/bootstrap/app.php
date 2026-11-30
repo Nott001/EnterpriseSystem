@@ -17,6 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Modules\Identity\Http\Middleware\Authenticated;
+use Modules\Identity\Http\Middleware\EnforceAuthStage;
+use Modules\Identity\Http\Middleware\EnforceSessionTimeouts;
 use Modules\Identity\Http\Middleware\PendingLogin;
 use Modules\Identity\Http\Middleware\RequireRecentReauth;
 use Modules\Shared\Domain\Exceptions\AppException;
@@ -42,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // Sessions, encrypted cookies and CSRF for the SPA's own origin (ADR 004, ADR 017). Requests from
             // other origins get no session and therefore can't be signed in.
             EnsureFrontendRequestsAreStateful::class,
+            // Identity (spec 05): idle and absolute timeouts, then the ADR 018 restricted-stage allow-list.
+            EnforceSessionTimeouts::class,
+            EnforceAuthStage::class,
             EnsureJsonApi::class,
             'throttle:api',
         ]);
