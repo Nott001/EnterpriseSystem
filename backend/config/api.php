@@ -12,5 +12,10 @@ return [
     'public_routes' => [
         'GET api/v1/health',
         'GET api/v1/health/ready',
+        // Identity (spec 05): signing in and recovering a password happen before there is a user.
+        'GET api/v1/auth/csrf',
+        'POST api/v1/auth/login',
+        'POST api/v1/auth/password/forgot',
+        'POST api/v1/auth/password/reset',
     ],
 ];
