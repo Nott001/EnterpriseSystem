@@ -89,9 +89,7 @@ export function createLoginPage(overrides) {
         ${passwordField({ name: 'password', label: 'Password', autocomplete: 'current-password' })}
         <div class="auth__row"><a class="auth__link" href="/forgot-password">Forgot password?</a></div>
         <button type="submit" class="btn btn--primary btn--lg btn--block">Sign in</button>
-        <p class="auth__fine">
-          See how we use your information in the <a class="auth__link" href="/privacy">privacy notice</a>.
-        </p>
+        <p class="auth__fine">See how we use your information in the <a href="/privacy">privacy notice</a>.</p>
       </form>`;
       const formEl = /** @type {HTMLFormElement} */ (form.firstElementChild);
       formEl.prepend(error.element);

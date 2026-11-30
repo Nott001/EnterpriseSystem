@@ -1,9 +1,13 @@
 // @ts-check
 import './styles/index.css';
 import './components/app-shell.js';
+import { requestReauth } from './components/app-reauth-dialog.js';
 import { createApiClient } from './core/api-client.js';
+import { startIdleWatch } from './core/idle.js';
 import { createRouter } from './core/router.js';
 import { session } from './core/session.js';
+import { setAppContext } from './modules/auth/context.js';
+import { mountSessionControls } from './modules/auth/session-controls.js';
 import { forbiddenPage, notFoundPage, serverErrorPage, unauthorizedPage } from './modules/errors/error-pages.js';
 import { routes } from './routes.js';
 
@@ -11,6 +15,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
 
 /** @type {import('./components/app-shell.js').AppShell} */
 const shell = /** @type {any} */ (document.createElement('app-shell'));
+shell.session = session;
 document.getElementById('app')?.replaceChildren(shell);
 
 export const router = createRouter({
@@ -21,12 +26,30 @@ export const router = createRouter({
   appName,
 });
 
-/** The app's single API client (02). A 401 from any request shows the sign-in page. */
+/** @param {string} path */
+const navigate = (path) => router.navigate(path, { replace: true });
+
+/**
+ * The app's single API client (02). Every server answer restarts the idle clock; a 401
+ * `REAUTH_REQUIRED` opens the step-up dialog; a lost session (`SESSION_EXPIRED` or another 401)
+ * forgets the user and, on a page that needs sign-in, goes to the sign-in page.
+ */
 export const api = createApiClient({
-  onUnauthenticated: () => {
-    void router.navigate('/401', { replace: true });
+  onResponse: () => session.touch(),
+  onReauthRequired: () => requestReauth({ api, mfaEnrolled: Boolean(session.user()?.mfa_enrolled) }),
+  onUnauthenticated: (error) => {
+    session.clear();
+    const route = router.current?.route;
+    if (route && route.auth === false) return;
+    const here = location.pathname + location.search;
+    void navigate(
+      error.code === 'SESSION_EXPIRED' ? '/login?reason=expired' : `/login?next=${encodeURIComponent(here)}`,
+    );
   },
 });
+
+session.attach(api);
+setAppContext({ api, navigate: (path, options) => router.navigate(path, options) });
 
 /**
  * On first load leave the keyboard at the top of the document, so the first Tab reaches the
@@ -42,5 +65,8 @@ function resetFocusToDocumentStart() {
   marker.remove();
 }
 
+await session.load();
+mountSessionControls(shell, { session, navigate: (path) => router.navigate(path) });
+startIdleWatch({ session, navigate });
 await router.start();
 resetFocusToDocumentStart();
