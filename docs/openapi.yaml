@@ -25,6 +25,8 @@ servers:
 tags:
   - name: Health
     description: Liveness and readiness probes.
+  - name: Identity
+    description: My Account, user administration and roles (spec 05).
 security:
   - cookieAuth: []
 paths:
@@ -100,6 +102,545 @@ paths:
                 instance: /api/v1/health/ready
                 code: NOT_READY
                 trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+  /me/password:
+    post:
+      operationId: changeMyPassword
+      tags: [Identity]
+      summary: "Change my password."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '204':
+          description: Password changed; other sessions ended.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/mfa/setup:
+    post:
+      operationId: startMyMfaSetup
+      tags: [Identity]
+      summary: "Start MFA enrolment."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Secret and otpauth URI.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/mfa/confirm:
+    post:
+      operationId: confirmMyMfa
+      tags: [Identity]
+      summary: "Confirm MFA enrolment."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: Ten recovery codes, shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/mfa:
+    delete:
+      operationId: disableMyMfa
+      tags: [Identity]
+      summary: "Turn off my MFA (needs re-authentication)."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile + reauth
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '204':
+          description: MFA turned off.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/mfa/recovery-codes:
+    post:
+      operationId: regenerateMyRecoveryCodes
+      tags: [Identity]
+      summary: "Regenerate my recovery codes (needs re-authentication)."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile + reauth
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: New recovery codes, shown once.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/sessions:
+    get:
+      operationId: listMySessions
+      tags: [Identity]
+      summary: "List my sessions."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: My sessions.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/sessions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    delete:
+      operationId: revokeMySession
+      tags: [Identity]
+      summary: "End one of my other sessions."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '204':
+          description: Session ended.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/security-activity:
+    get:
+      operationId: listMySecurityActivity
+      tags: [Identity]
+      summary: "List my recent security events."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The newest 20 events.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users:
+    get:
+      operationId: listUsers
+      tags: [Identity]
+      summary: "List user accounts."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Q'
+      responses:
+        '200':
+          description: One page of users.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createUser
+      tags: [Identity]
+      summary: "Create a user account."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '201':
+          description: The new user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getUser
+      tags: [Identity]
+      summary: "Show a user account."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateUser
+      tags: [Identity]
+      summary: "Edit a user account."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/roles:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: setUserRoles
+      tags: [Identity]
+      summary: "Replace a user's roles (needs re-authentication)."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/disable:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: disableUser
+      tags: [Identity]
+      summary: "Disable a user account."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/enable:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: enableUser
+      tags: [Identity]
+      summary: "Enable a user account."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/unlock:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: unlockUser
+      tags: [Identity]
+      summary: "Unlock a locked user account."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/reset-mfa:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: resetUserMfa
+      tags: [Identity]
+      summary: "Reset a user's MFA (needs re-authentication)."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/force-password-reset:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: forceUserPasswordReset
+      tags: [Identity]
+      summary: "Force a password reset."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /users/{id}/revoke-sessions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: revokeUserSessions
+      tags: [Identity]
+      summary: "End all of a user's sessions."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /roles:
+    get:
+      operationId: listRoles
+      tags: [Identity]
+      summary: "List roles with their permissions."
+      description: Stub; the full request and response schemas follow in spec 05 Task 8.
+      x-permission: users.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: All roles.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     cookieAuth:
