@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Application\Account;
 
 use Illuminate\Contracts\Config\Repository as Config;
+use Modules\Identity\Application\Roles\MfaRequirement;
 use Modules\Identity\Application\Users\UserChangeRecorder;
 use Modules\Identity\Contracts\Events\MfaChanged;
 use Modules\Identity\Domain\Mfa\RecoveryCodes;
@@ -31,6 +32,7 @@ final readonly class MfaEnrollment
         private AdvancesLoginStage $stages,
         private Clock $clock,
         private Config $config,
+        private MfaRequirement $mfaRequirement,
     ) {}
 
     /** @return array{secret: string, otpauth_uri: string} */
@@ -75,7 +77,7 @@ final readonly class MfaEnrollment
 
     public function disable(UserRecord $user): void
     {
-        if (array_filter($this->roles->rolesOf($user->id), fn ($r) => $r->requiresMfa) !== []) {
+        if ($this->mfaRequirement->requiresMfa($this->roles->rolesOf($user->id))) {
             throw new DomainRuleViolation('AUTH_MFA_REQUIRED', 'One of your roles requires MFA, so it cannot be turned off.');
         }
         $this->transactions->run(function () use ($user): void {

@@ -8,6 +8,7 @@
  * - `touch()` restarts the local idle clock after a server answer (api-client `onResponse`).
  * - Subscribers hear `(me, change)` with change `load` | `logout` | `clear` | `touch`.
  */
+import { DEFAULT_REGIONAL } from './regional.js';
 
 /** @typedef {import('./router.js').SessionStageName} SessionStageName */
 
@@ -50,6 +51,8 @@
  * @property {string[]} permissions
  * @property {SessionInfo} session
  * @property {unknown} terminal
+ * @property {import('./regional.js').Regional} regional Date and money display (spec 06).
+ * @property {string} environment LOCAL, STAGING, PRODUCTION… (environment badge, spec 06).
  */
 
 /** @typedef {'load' | 'logout' | 'clear' | 'touch'} SessionChange */
@@ -104,6 +107,8 @@ function toMe(data) {
       reauth_until: info.reauth_until ?? null,
     },
     terminal: data.terminal ?? null,
+    regional: { ...DEFAULT_REGIONAL, ...(data.regional && typeof data.regional === 'object' ? data.regional : {}) },
+    environment: typeof data.environment === 'string' ? data.environment : '',
   };
 }
 

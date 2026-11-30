@@ -13,7 +13,7 @@ beforeEach(fn () => $this->setUpAuth());
 function storeSessionSetting(string $key, int $value): void
 {
     DB::table('sys_settings')->updateOrInsert(
-        ['group' => 'session', 'key' => $key],
+        ['group' => 'security', 'key' => $key],
         ['value' => (string) $value, 'version' => 1, 'updated_at' => '2026-11-30 00:00:00.000000'],
     );
 }

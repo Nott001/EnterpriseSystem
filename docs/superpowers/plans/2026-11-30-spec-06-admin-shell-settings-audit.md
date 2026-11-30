@@ -197,7 +197,7 @@ Everything in the Spec 04 and Spec 05 plans' Global Constraints still applies. I
   - `data(string $userUlid): array<string, mixed>` (a small JSON-safe DTO)
 - `Reporting/Contracts/DashboardWidgetRegistry.php`:
   - `register(DashboardWidget $w): void`
-  - `visibleTo(CurrentUser $u): list<DashboardWidget>`
+  - `visibleTo(list<string> $permissions): list<DashboardWidget>` (contracts may not depend on each other)
 - `app/Providers/AppServiceProvider.php`: binds `ActorDirectory` to `app/Adapters/IdentityActorDirectory.php`, which wraps `UserDirectory`.
 - `docs/openapi.yaml`: stub paths for every Spec 06 endpoint with `x-permission`, so `api:drift` guides wave 2.
 - `docs/adr/026-…`: addendum for ambiguities 1–5 once approved.

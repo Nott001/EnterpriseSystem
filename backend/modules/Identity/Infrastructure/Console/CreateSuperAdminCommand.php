@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Contracts\Hashing\Hasher;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditSubject;
+use Modules\Identity\Application\Auth\PasswordMinimum;
 use Modules\Identity\Application\Users\SuperAdminGuard;
 use Modules\Identity\Contracts\Events\UserCreated;
 use Modules\Identity\Domain\Passwords\PasswordContext;
@@ -52,6 +53,7 @@ final class CreateSuperAdminCommand extends Command
         EventBus $events,
         UlidGenerator $ulids,
         Clock $clock,
+        PasswordMinimum $minimum,
     ): int {
         try {
             $username = Username::fromInput($this->value('username', 'Username'))->value;
@@ -72,7 +74,7 @@ final class CreateSuperAdminCommand extends Command
                 throw new DomainRuleViolation('EMAIL_TAKEN', 'This email is already used by another account.');
             }
 
-            $password = $this->generatePassword($policy, new PasswordContext($username, $email, $displayName));
+            $password = $this->generatePassword($policy, new PasswordContext($username, $email, $displayName), $minimum->length());
             $hash = $hasher->make($password);
 
             // Same lock as the administrator actions, so the CLI cannot race them past the limit (AC-06).
@@ -119,14 +121,15 @@ final class CreateSuperAdminCommand extends Command
         return $value;
     }
 
-    private function generatePassword(PasswordPolicy $policy, PasswordContext $context): string
+    private function generatePassword(PasswordPolicy $policy, PasswordContext $context, int $minLength): string
     {
+        $length = max(self::PASSWORD_LENGTH, $minLength);
         do {
             $password = '';
-            for ($i = 0; $i < self::PASSWORD_LENGTH; $i++) {
+            for ($i = 0; $i < $length; $i++) {
                 $password .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
             }
-        } while ($policy->violations($password, $context) !== []);
+        } while ($policy->violations($password, $context, $length) !== []);
 
         return $password;
     }

@@ -17,5 +17,13 @@ return [
         'POST api/v1/auth/login',
         'POST api/v1/auth/password/forgot',
         'POST api/v1/auth/password/reset',
+        // Settings (spec 06): the logo appears on the sign-in page and receipts; the privacy notice is linked
+        // from the sign-in page (DATA-02).
+        'GET api/v1/company/logo',
+        'GET api/v1/privacy/notice',
+    ],
+    // Routes that take multipart/form-data instead of JSON (02 §2: multipart only on upload endpoints).
+    'upload_routes' => [
+        'POST api/v1/settings/company/logo',
     ],
 ];

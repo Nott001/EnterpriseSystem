@@ -24,6 +24,16 @@ it('rejects form parameters without a content type with 415', function (): void 
         ->assertJsonPath('code', 'UNSUPPORTED_MEDIA_TYPE');
 });
 
+it('accepts multipart/form-data only on an upload route (02 §2)', function (): void {
+    config(['api.upload_routes' => ['POST api/v1/_test/strict']]);
+    $this->call('POST', '/api/v1/_test/strict', ['name' => 'A'], [], [], ['CONTENT_TYPE' => 'multipart/form-data; boundary=x'])
+        ->assertOk();
+
+    config(['api.upload_routes' => []]);
+    $this->call('POST', '/api/v1/_test/strict', ['name' => 'A'], [], [], ['CONTENT_TYPE' => 'multipart/form-data; boundary=x'])
+        ->assertStatus(415);
+});
+
 it('accepts application/json with parameters', function (): void {
     $this->call('POST', '/api/v1/_test/strict', [], [], [], [
         'CONTENT_TYPE' => 'application/json; charset=utf-8',

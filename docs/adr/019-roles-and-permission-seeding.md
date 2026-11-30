@@ -1,6 +1,7 @@
 # ADR 019 — Seed the full permission matrix and the DPO role
 
 - **Status:** Accepted (2026-11-30, Spec 05 grilling)
+- **Amended by:** ADR 026 item 2 (`settings.read` gives Auditors read access to settings).
 
 ## Context
 

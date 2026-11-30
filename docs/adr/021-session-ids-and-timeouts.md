@@ -1,6 +1,7 @@
 # ADR 021 — Public session IDs and session timeout settings
 
 - **Status:** Accepted (2026-11-30, Spec 05 grilling)
+- **Amended by:** ADR 026 item 4 (the timeout keys moved from group `session` to group `security`).
 
 ## Context
 

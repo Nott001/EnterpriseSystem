@@ -12,4 +12,10 @@ interface SettingsSchema
 
     /** @throws \InvalidArgumentException When the key is not defined. */
     public function definition(string $group, string $key): SettingDefinition;
+
+    /** @return list<SettingDefinition> The group's definitions in the order they were defined (empty when unknown). */
+    public function group(string $group): array;
+
+    /** @return list<string> Every group that has at least one definition, in first-defined order. */
+    public function groups(): array;
 }

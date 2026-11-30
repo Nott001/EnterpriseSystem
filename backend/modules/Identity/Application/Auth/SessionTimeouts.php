@@ -18,14 +18,14 @@ final readonly class SessionTimeouts
     {
         $cashier = $userId !== null
             && array_filter($this->roles->rolesOf($userId), fn ($r) => $r->code === self::CASHIER_ROLE) !== [];
-        $minutes = $this->settings->get('session', $cashier ? 'cashier_idle_minutes' : 'idle_minutes');
+        $minutes = $this->settings->get('security', $cashier ? 'cashier_idle_minutes' : 'idle_minutes');
 
         return (is_int($minutes) ? $minutes : 15) * 60;
     }
 
     public function absoluteSeconds(): int
     {
-        $hours = $this->settings->get('session', 'absolute_hours');
+        $hours = $this->settings->get('security', 'absolute_hours');
 
         return (is_int($hours) ? $hours : 12) * 3600;
     }

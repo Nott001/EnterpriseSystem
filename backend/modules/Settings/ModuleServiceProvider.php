@@ -6,6 +6,7 @@ namespace Modules\Settings;
 
 use Illuminate\Support\Facades\Event;
 use Modules\Settings\Application\CachedSettingsReader;
+use Modules\Settings\Application\CoreSettings;
 use Modules\Settings\Application\InMemorySettingsSchema;
 use Modules\Settings\Application\SettingsStore;
 use Modules\Settings\Contracts\Events\SettingsChanged;
@@ -35,5 +36,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         Event::listen(SettingsChanged::class, ForgetChangedSetting::class);
+
+        CoreSettings::register($this->app->make(SettingsSchema::class));
     }
 }

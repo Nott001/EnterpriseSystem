@@ -25,7 +25,7 @@ function rolesGranted(string $permission): array
 
 it('seeds the eleven roles and the twenty-one permissions', function (): void {
     expect(DB::table('iam_roles')->orderBy('code')->pluck('code')->all())->toBe(ROLE_CODES)
-        ->and(DB::table('iam_permissions')->count())->toBe(21);
+        ->and(DB::table('iam_permissions')->count())->toBe(22);
 });
 
 it('grants permissions exactly as the matrix says', function (): void {

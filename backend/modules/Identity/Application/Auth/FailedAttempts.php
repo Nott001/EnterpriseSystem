@@ -13,6 +13,7 @@ use Modules\Identity\Infrastructure\Persistence\LoginAttemptRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Identity\ModuleServiceProvider;
+use Modules\Settings\Contracts\SettingsReader;
 use Modules\Shared\Application\EventBus;
 use Modules\Shared\Application\Exceptions\Locked;
 use Modules\Shared\Domain\Clock;
@@ -33,6 +34,7 @@ final readonly class FailedAttempts
         private UlidGenerator $ulids,
         private Clock $clock,
         private SecurityAlerts $alerts,
+        private SettingsReader $settings,
     ) {}
 
     /** Seconds the account stays locked, or null when it is not locked. */
@@ -56,7 +58,8 @@ final readonly class FailedAttempts
         $this->attempts->record($usernameHash, $ip ?? '', false, $now);
         $user->failed_attempts = $user->failed_attempts + 1;
         $window = $this->attempts->failuresSince($usernameHash, $now->modify('-'.LockoutPolicy::WINDOW_SECONDS.' seconds'));
-        $lockSeconds = LockoutPolicy::lockSecondsAfterFailure($window, $user->failed_attempts);
+        $threshold = $this->settings->get('security', 'lockout_threshold');
+        $lockSeconds = LockoutPolicy::lockSecondsAfterFailure($window, $user->failed_attempts, is_int($threshold) ? $threshold : LockoutPolicy::THRESHOLD);
         if ($lockSeconds !== null) {
             $this->lock($user, $lockSeconds, $now);
         }
