@@ -8,10 +8,10 @@ use Modules\Audit\Contracts\AuditSubject;
 use Modules\Audit\Contracts\ClassificationRegistry;
 use Modules\Audit\Contracts\FieldClassification;
 use Modules\Audit\Domain\ChangeSet;
+use Modules\Audit\Tests\Support\AuditViewerHelpers;
 use Modules\Privacy\Tests\Support\FakePrivacyNotices;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\FrozenClock;
-use Modules\Audit\Tests\Support\AuditViewerHelpers;
 use Tests\Support\SignsIn;
 
 uses(SignsIn::class, AuditViewerHelpers::class);

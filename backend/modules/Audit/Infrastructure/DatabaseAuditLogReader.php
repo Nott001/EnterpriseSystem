@@ -29,7 +29,7 @@ final readonly class DatabaseAuditLogReader implements AuditLogReader
             ->forPage($number, $size)
             ->get();
 
-        return array_values($rows->map(fn (object $r): AuditLogEntry => self::entry($r))->all());
+        return array_values($rows->map(fn (\stdClass $r): AuditLogEntry => self::entry($r))->all());
     }
 
     public function find(string $ulid): ?AuditLogEntry
@@ -42,7 +42,7 @@ final readonly class DatabaseAuditLogReader implements AuditLogReader
     public function chunk(AuditLogFilter $filter, int $chunkSize, callable $each): void
     {
         $this->filtered($filter)->chunkById($chunkSize, function ($rows) use ($each): void {
-            $each(array_values($rows->map(fn (object $r): AuditLogEntry => self::entry($r))->all()));
+            $each(array_values($rows->map(fn (\stdClass $r): AuditLogEntry => self::entry($r))->all()));
         });
     }
 
@@ -92,7 +92,7 @@ final readonly class DatabaseAuditLogReader implements AuditLogReader
         return $q;
     }
 
-    private static function entry(object $r): AuditLogEntry
+    private static function entry(\stdClass $r): AuditLogEntry
     {
         $roles = $r->actor_role === null || $r->actor_role === '' ? [] : explode(',', (string) $r->actor_role);
         /** @var array<string, mixed>|null $changes */
@@ -102,7 +102,7 @@ final readonly class DatabaseAuditLogReader implements AuditLogReader
             ulid: (string) $r->ulid,
             occurredAt: new \DateTimeImmutable((string) $r->occurred_at, new \DateTimeZone('UTC')),
             actorUlid: self::str($r->actor_user_ulid),
-            actorRoles: array_values($roles),
+            actorRoles: $roles,
             action: (string) $r->action,
             subjectType: self::str($r->subject_type),
             subjectUlid: self::str($r->subject_ulid),
