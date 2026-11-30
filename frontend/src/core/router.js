@@ -9,7 +9,8 @@
  * - a signed-out visitor on an `auth` route goes to `/login?next=<path>`;
  * - a `guest` page (`/login`, password reset) or a step page the session no longer needs sends a
  *   fully signed-in user to `safeNext(next)`;
- * - a missing permission shows the 403 page.
+ * - a missing permission shows the 403 page, or redirects to the route's `forbiddenRedirect`
+ *   (spec 06: `/` sends a user without `dashboard.view` to `/account`).
  */
 import { announce } from './a11y.js';
 import { BEFORE_NAVIGATE, emit } from './events.js';
@@ -36,6 +37,8 @@ import { BEFORE_NAVIGATE, emit } from './events.js';
  * @property {boolean} [auth] Requires a signed-in user (default true).
  * @property {boolean} [guest] A page for signed-out visitors (`/login`): a signed-in user goes to `next`.
  * @property {RestrictedStage} [step] The sign-in step this page completes (ADR 018).
+ * @property {string} [forbiddenRedirect] A signed-in user without `permission` goes here instead of
+ *   seeing the 403 page.
  * @property {() => Promise<Page | { default: Page }>} lazy
  */
 
@@ -248,6 +251,7 @@ export function createRouter({ routes, outlet, session, pages, appName, loginPat
       if (route.step && route.step !== 'pending_mfa') return withNext(loginPath, next);
     }
     if (route.permission && !session.hasPermission(route.permission)) {
+      if (route.forbiddenRedirect && route.forbiddenRedirect !== pathname) return route.forbiddenRedirect;
       return { source: pages.forbidden, title: null, route: null, params: {} };
     }
     return { source: route.lazy, title: route.title, route, params };
