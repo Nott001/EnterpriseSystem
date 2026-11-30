@@ -107,7 +107,8 @@ paths:
   /auth/csrf:
     get:
       operationId: getAuthCsrf
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Start a session and set the XSRF-TOKEN cookie.
       description: Stub; the full schema follows in spec 05 Task 8.
       security: []
@@ -122,7 +123,8 @@ paths:
   /auth/login:
     post:
       operationId: postAuthLogin
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Check a username and password.
       description: Stub; the full schema follows in spec 05 Task 8.
       security: []
@@ -136,7 +138,8 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: object
@@ -155,10 +158,29 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                username:
+                  type: string
+                  maxLength: 255
+                password:
+                  type: string
+                  maxLength: 1024
+                  format: password
+              required:
+              - username
+              - password
   /auth/mfa/verify:
     post:
       operationId: postAuthMfaVerify
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Check a TOTP or recovery code for a pending sign-in.
       description: Stub; the full schema follows in spec 05 Task 8.
       x-permission: pending sign-in
@@ -171,7 +193,8 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: object
@@ -181,10 +204,25 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  maxLength: 32
+                  description: 6-digit TOTP code or a recovery code.
+              required:
+              - code
   /auth/logout:
     post:
       operationId: postAuthLogout
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Sign out and delete the session.
       description: Stub; the full schema follows in spec 05 Task 8.
       x-permission: authenticated
@@ -200,7 +238,8 @@ paths:
   /auth/me:
     get:
       operationId: getAuthMe
-      tags: [Auth]
+      tags:
+      - Auth
       summary: The signed-in user, their permissions and the session expiry times.
       description: Stub; the full schema follows in spec 05 Task 8.
       x-permission: authenticated
@@ -213,7 +252,8 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: object
@@ -224,7 +264,8 @@ paths:
   /auth/reauth:
     post:
       operationId: postAuthReauth
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Confirm the password or a TOTP code for step-up (valid 10 minutes).
       description: Stub; the full schema follows in spec 05 Task 8.
       x-permission: authenticated
@@ -237,7 +278,8 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [data]
+                required:
+                - data
                 properties:
                   data:
                     type: object
@@ -247,10 +289,33 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                password:
+                  type: string
+                  maxLength: 1024
+                  format: password
+                  description: Send password or code, not both.
+                code:
+                  type: string
+                  maxLength: 32
+                  description: TOTP or recovery code.
+              oneOf:
+              - required:
+                - password
+              - required:
+                - code
   /auth/password/forgot:
     post:
       operationId: postAuthPasswordForgot
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Email a password reset link if the address belongs to an account.
       description: Stub; the full schema follows in spec 05 Task 8.
       security: []
@@ -262,10 +327,24 @@ paths:
           description: Accepted, whether or not the account exists.
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+              required:
+              - email
   /auth/password/reset:
     post:
       operationId: postAuthPasswordReset
-      tags: [Auth]
+      tags:
+      - Auth
       summary: Set a new password with a reset token.
       description: Stub; the full schema follows in spec 05 Task 8.
       security: []
@@ -279,11 +358,31 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  maxLength: 128
+                  description: The token from the emailed link.
+                password:
+                  type: string
+                  maxLength: 1024
+                  format: password
+              required:
+              - token
+              - password
   /me/password:
     post:
       operationId: changeMyPassword
-      tags: [Identity]
-      summary: "Change my password."
+      tags:
+      - Identity
+      summary: Change my password.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
       x-rate-limit: mfa
@@ -297,13 +396,36 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                current_password:
+                  type: string
+                  maxLength: 1024
+                  format: password
+                password:
+                  type: string
+                  maxLength: 1024
+                  format: password
+                  description: 12 to 128 characters; not breached; no username, email or name.
+              required:
+              - current_password
+              - password
   /me/mfa/setup:
     post:
       operationId: startMyMfaSetup
-      tags: [Identity]
-      summary: "Start MFA enrolment."
+      tags:
+      - Identity
+      summary: Start MFA enrolment.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
       x-rate-limit: api
@@ -321,13 +443,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /me/mfa/confirm:
     post:
       operationId: confirmMyMfa
-      tags: [Identity]
-      summary: "Confirm MFA enrolment."
+      tags:
+      - Identity
+      summary: Confirm MFA enrolment.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
       x-rate-limit: api
@@ -345,13 +470,30 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  maxLength: 32
+                  description: 6-digit TOTP code from the authenticator.
+              required:
+              - code
   /me/mfa:
     delete:
       operationId: disableMyMfa
-      tags: [Identity]
-      summary: "Turn off my MFA (needs re-authentication)."
+      tags:
+      - Identity
+      summary: Turn off my MFA (needs re-authentication).
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile + reauth
       x-rate-limit: api
@@ -365,13 +507,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /me/mfa/recovery-codes:
     post:
       operationId: regenerateMyRecoveryCodes
-      tags: [Identity]
-      summary: "Regenerate my recovery codes (needs re-authentication)."
+      tags:
+      - Identity
+      summary: Regenerate my recovery codes (needs re-authentication).
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile + reauth
       x-rate-limit: api
@@ -389,13 +534,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /me/sessions:
     get:
       operationId: listMySessions
-      tags: [Identity]
-      summary: "List my sessions."
+      tags:
+      - Identity
+      summary: List my sessions.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
       x-rate-limit: api
@@ -411,19 +559,22 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /me/sessions/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     delete:
       operationId: revokeMySession
-      tags: [Identity]
-      summary: "End one of my other sessions."
+      tags:
+      - Identity
+      summary: End one of my other sessions.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
       x-rate-limit: api
@@ -439,13 +590,16 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /me/security-activity:
     get:
       operationId: listMySecurityActivity
-      tags: [Identity]
-      summary: "List my recent security events."
+      tags:
+      - Identity
+      summary: List my recent security events.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
       x-rate-limit: api
@@ -461,22 +615,25 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /users:
     get:
       operationId: listUsers
-      tags: [Identity]
-      summary: "List user accounts."
+      tags:
+      - Identity
+      summary: List user accounts.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.read
       x-rate-limit: api
       x-audited: false
       parameters:
-        - $ref: '#/components/parameters/PageNumber'
-        - $ref: '#/components/parameters/PageSize'
-        - $ref: '#/components/parameters/Sort'
-        - $ref: '#/components/parameters/Q'
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Q'
       responses:
         '200':
           description: One page of users.
@@ -490,12 +647,15 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
     post:
       operationId: createUser
-      tags: [Identity]
-      summary: "Create a user account."
+      tags:
+      - Identity
+      summary: Create a user account.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
@@ -511,21 +671,80 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                username:
+                  type: string
+                  maxLength: 64
+                display_name:
+                  type: string
+                  maxLength: 100
+                email:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 254
+                  format: email
+                roles: &id001
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  uniqueItems: true
+                  items:
+                    type: string
+                    description: Role code from GET /roles, e.g. HR.
+                status:
+                  type: string
+                  enum:
+                  - active
+                  - disabled
+                  default: active
+                must_change_password:
+                  type: boolean
+                  default: true
+                initial_password:
+                  type: string
+                  enum:
+                  - reset_link
+                  - generated
+                  default: reset_link
+                  description: reset_link emails a link (needs an email); generated returns a one-time password once.
+                reason: &id002
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                  description: Why. Required when a privileged role is granted or removed.
+              required:
+              - username
+              - display_name
+              - roles
   /users/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     get:
       operationId: getUser
-      tags: [Identity]
-      summary: "Show a user account."
+      tags:
+      - Identity
+      summary: Show a user account.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.read
       x-rate-limit: api
@@ -543,18 +762,21 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
     patch:
       operationId: updateUser
-      tags: [Identity]
-      summary: "Edit a user account."
+      tags:
+      - Identity
+      summary: Edit a user account.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
       x-audited: true
       parameters:
-        - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IfMatch'
       responses:
         '200':
           description: The updated user.
@@ -574,19 +796,39 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '428':
           $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                display_name:
+                  type: string
+                  maxLength: 100
+                email:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 254
+                  format: email
   /users/{id}/roles:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     put:
       operationId: setUserRoles
-      tags: [Identity]
-      summary: "Replace a user's roles (needs re-authentication)."
+      tags:
+      - Identity
+      summary: Replace a user's roles (needs re-authentication).
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage + reauth
       x-rate-limit: api
@@ -604,21 +846,38 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                roles: *id001
+                reason: *id002
+              required:
+              - roles
   /users/{id}/disable:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     post:
       operationId: disableUser
-      tags: [Identity]
-      summary: "Disable a user account."
+      tags:
+      - Identity
+      summary: Disable a user account.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
@@ -636,21 +895,39 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+              required:
+              - reason
   /users/{id}/enable:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     post:
       operationId: enableUser
-      tags: [Identity]
-      summary: "Enable a user account."
+      tags:
+      - Identity
+      summary: Enable a user account.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
@@ -668,21 +945,26 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /users/{id}/unlock:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     post:
       operationId: unlockUser
-      tags: [Identity]
-      summary: "Unlock a locked user account."
+      tags:
+      - Identity
+      summary: Unlock a locked user account.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
@@ -700,19 +982,22 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /users/{id}/reset-mfa:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     post:
       operationId: resetUserMfa
-      tags: [Identity]
-      summary: "Reset a user's MFA (needs re-authentication)."
+      tags:
+      - Identity
+      summary: Reset a user's MFA (needs re-authentication).
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage + reauth
       x-rate-limit: api
@@ -732,19 +1017,35 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+              required:
+              - reason
   /users/{id}/force-password-reset:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     post:
       operationId: forceUserPasswordReset
-      tags: [Identity]
-      summary: "Force a password reset."
+      tags:
+      - Identity
+      summary: Force a password reset.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
@@ -764,19 +1065,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /users/{id}/revoke-sessions:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/Ulid'
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
     post:
       operationId: revokeUserSessions
-      tags: [Identity]
-      summary: "End all of a user's sessions."
+      tags:
+      - Identity
+      summary: End all of a user's sessions.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.manage
       x-rate-limit: api
@@ -794,13 +1098,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
   /roles:
     get:
       operationId: listRoles
-      tags: [Identity]
-      summary: "List roles with their permissions."
+      tags:
+      - Identity
+      summary: List roles with their permissions.
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: users.read
       x-rate-limit: api
@@ -816,8 +1123,11 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     cookieAuth:
