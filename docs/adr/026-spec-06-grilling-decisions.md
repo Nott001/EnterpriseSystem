@@ -27,3 +27,11 @@ Spec 06 leaves several points open or in conflict with the standards, CLAUDE.md 
 - The authorization matrix picks up `settings.read` with no new test rows.
 - ADRs 019, 020, 021 and 025 carry a note pointing here.
 - Changing a security setting takes effect on the next request for every user.
+
+## Addendum: plan decisions (approved with the plan, 2026-11-30)
+
+13. **Privacy owns acknowledgments.** The Privacy module owns `prv_acknowledgments`, `GET`/`POST /me/privacy-acknowledgment` and the `EnforcePrivacyAcknowledgment` middleware. It reads the current notice through the Settings contract `PrivacyNotices`. Settings never writes acknowledgments: 01 §2 lets Settings depend on Shared only. `NoticeAcknowledgments` stays published in `Privacy/Contracts` for later specs.
+14. **`GET /me/privacy-acknowledgment`** (authenticated) answers `{current_version, acknowledged}` so the SPA knows when to show the modal. It is an addition to the Spec 06 endpoint table.
+15. **Actor names in the audit viewer** come from the Audit contract `ActorDirectory`. The app layer binds it to an adapter over Identity's `UserDirectory`. `filter[actor]` takes a username.
+16. **`/` is the dashboard** (replaces ADR 025 item 8). It needs a sign-in and `dashboard.view`. A signed-in user without `dashboard.view` goes to `/account`.
+17. **My account is in the user menu** in the top bar. The Administration nav group holds Users, Settings and Audit log.

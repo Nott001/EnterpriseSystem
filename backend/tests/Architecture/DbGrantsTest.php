@@ -53,6 +53,7 @@ it('grants app_rw UPDATE on every table that is not append-only', function (): v
         ->reject(fn (string $t) => in_array($t, SchemaLinter::APPEND_ONLY_TABLES, true)
             || in_array($t, SchemaLinter::REFERENCE_TABLES, true)
             || in_array($t, SchemaLinter::PURGE_ONLY_TABLES, true)
+            || in_array($t, SchemaLinter::WRITE_ONCE_TABLES, true)
             || $t === 'migrations')
         ->values();
 
@@ -69,7 +70,8 @@ it('never grants app_rw UPDATE or DELETE on an append-only table', function (): 
         "SELECT TABLE_NAME AS t, PRIVILEGE_TYPE AS p FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = ? AND PRIVILEGE_TYPE IN ('UPDATE','DELETE')",
         [TestDatabase::name()],
     );
-    $bad = collect($rows)->filter(fn ($r) => in_array($r->t, SchemaLinter::APPEND_ONLY_TABLES, true))->all();
+    $bad = collect($rows)->filter(fn ($r) => in_array($r->t, SchemaLinter::APPEND_ONLY_TABLES, true)
+        || in_array($r->t, SchemaLinter::WRITE_ONCE_TABLES, true))->all();
 
     expect($bad)->toBe([]);
 });

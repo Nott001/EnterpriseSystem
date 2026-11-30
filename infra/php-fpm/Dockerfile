@@ -1,9 +1,11 @@
 # PHP 8.4 FPM for local development and CI (ADR 006).
 FROM php:8.4-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7d91ad416d993172826
 
-RUN apk add --no-cache icu-libs libzip \
- && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libzip-dev linux-headers \
- && docker-php-ext-install -j"$(nproc)" pdo_mysql intl opcache zip bcmath pcntl \
+# GD (JPEG, PNG, WebP) re-encodes uploaded images (VAL-05, ADR 027).
+RUN apk add --no-cache icu-libs libzip libpng libjpeg-turbo libwebp \
+ && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libzip-dev linux-headers libpng-dev libjpeg-turbo-dev libwebp-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-webp \
+ && docker-php-ext-install -j"$(nproc)" pdo_mysql intl opcache zip bcmath pcntl gd \
  && pecl install pcov \
  && docker-php-ext-enable pcov \
  && apk del .build-deps
