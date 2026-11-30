@@ -6,8 +6,8 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | Spec | Title | Status | Branch | Report |
 |---|---|---|---|---|
 | 00–03 | Master prompt, architecture, database, API and security standards | Read always | — | — |
-| 04 | Foundation and walking skeleton | Built and verified locally; waiting for the owner's review | `spec/04-foundation` | [spec-04-foundation](reports/spec-04-foundation.md) |
-| 05 | Identity and access | Built and verified locally; waiting for the owner's review | `spec/05-identity-access` | [spec-05-identity-access](reports/spec-05-identity-access.md) |
+| 04 | Foundation and walking skeleton | Merged into `main` (PR #1, 2026-11-30) | `spec/04-foundation` (deleted) | [spec-04-foundation](reports/spec-04-foundation.md) |
+| 05 | Identity and access | Merged into `main` (PR #1, 2026-11-30) | `spec/05-identity-access` (deleted) | [spec-05-identity-access](reports/spec-05-identity-access.md) |
 | 06 | Admin shell, settings and audit viewer | Not started | — | — |
 | 07 | Employees | Not started | — | — |
 | 08 | POS catalog and builder | Not started | — | — |

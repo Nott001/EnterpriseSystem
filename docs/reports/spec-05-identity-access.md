@@ -1,6 +1,6 @@
 # Spec 05 — Identity and access: report
 
-- **Branch:** `spec/05-identity-access`. It is local only: nothing is pushed and there is no PR.
+- **Branch:** `spec/05-identity-access`, merged into `main` by PR #1 (merge commit `0f74cd4`, 2026-11-30) after GitHub Actions passed; the branch is deleted.
 - **Plan:** `docs/superpowers/plans/2026-11-30-spec-05-identity-access.md`
 - **Decisions:** ADRs 017–025 in `docs/adr/`
 - **Date:** 2026-11-30
