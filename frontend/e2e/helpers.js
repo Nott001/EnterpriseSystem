@@ -2,7 +2,7 @@
 /**
  * Shared e2e checks (ADR 008, ADR 011). Every UI page runs these in every Playwright project.
  */
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,8 @@ export const ERROR_PAGES = [
 export async function open(page, path) {
   await page.goto(path);
   await expect(page.locator('main#main h1')).toBeVisible();
+  // main.js resets focus after the router starts; wait for that before any key press.
+  await expect(page.locator('html[data-app-ready]')).toBeAttached();
 }
 
 /**
@@ -247,4 +249,92 @@ export async function enrollMfa(page) {
   await page.getByLabel('I saved these codes').check();
   await page.getByRole('button', { name: 'Continue' }).click();
   return secret;
+}
+
+// ---------- Spec 06: step-up, privacy acknowledgment, users made through the API ----------
+
+/** Notice v1, published once by identity.setup.js; every new user acknowledges it at first sign-in. */
+export const NOTICE_V1 = '# Privacy notice\n\nWe keep the personal data in this synthetic test system safe.';
+
+/**
+ * Waits for `done`; when the step-up dialog appears first, confirms with the password.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} password
+ * @param {import('@playwright/test').Locator} done
+ */
+export async function reauthIfAsked(page, password, done) {
+  const dialog = page.getByRole('dialog', { name: "Confirm it's you" });
+  await expect(dialog.or(done).first()).toBeVisible({ timeout: 15_000 });
+  if (await dialog.isVisible()) {
+    await dialog.getByLabel('Password').fill(password);
+    await dialog.getByRole('button', { name: 'Confirm' }).click();
+  }
+  await expect(done).toBeVisible({ timeout: 15_000 });
+}
+
+/**
+ * The privacy notice modal (ADR 026 item 9): checks it, then acknowledges.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function acknowledgePrivacyNotice(page) {
+  const modal = page.getByRole('dialog', { name: 'Privacy notice' });
+  await expect(modal).toBeVisible({ timeout: 15_000 });
+  await expect(modal).toContainText('synthetic test system');
+  await expectPageBaseline(page);
+  await modal.getByRole('button', { name: 'Acknowledge' }).click();
+  await expect(modal).toBeHidden();
+}
+
+/**
+ * Creates a user with the Super Admin's saved session and returns its one-time password.
+ * @param {import('@playwright/test').APIRequestContext} request a context built with ROOT_STATE
+ * @param {{ username: string, displayName: string, roles: string[] }} user
+ */
+export async function createUser(request, { username, displayName, roles }) {
+  const state = await request.storageState();
+  // Sanctum starts the session only for first-party requests, which it knows by Origin or Referer.
+  const origin = process.env.E2E_BASE_URL ?? 'https://localhost';
+  const xsrf = state.cookies.find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+  const response = await request.post('/api/v1/users', {
+    headers: {
+      Accept: 'application/json',
+      Origin: origin,
+      Referer: `${origin}/`,
+      'X-XSRF-TOKEN': decodeURIComponent(xsrf),
+      'Idempotency-Key': randomUUID(),
+    },
+    data: {
+      username,
+      display_name: displayName,
+      roles,
+      initial_password: 'generated',
+      reason: 'Spec 06 end-to-end test account (synthetic).',
+    },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  const body = await response.json();
+  return String(body.meta.one_time_password);
+}
+
+/**
+ * A short username unique to this project and run.
+ * @param {string} prefix
+ * @param {import('@playwright/test').TestInfo} testInfo
+ */
+export function runUsername(prefix, testInfo) {
+  return `e2e.${prefix}.${testInfo.project.name}.${Date.now().toString(36).slice(-5)}`.toLowerCase().slice(0, 32);
+}
+
+/**
+ * First sign-in of a user made by createUser: forced change, MFA enrolment, privacy notice.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} username
+ * @param {string} oneTime
+ * @param {string} password
+ */
+export async function firstSignIn(page, username, oneTime, password) {
+  await signIn(page, username, oneTime);
+  await changeForcedPassword(page, oneTime, password);
+  await enrollMfa(page);
+  await acknowledgePrivacyNotice(page);
 }

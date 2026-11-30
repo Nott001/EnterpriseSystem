@@ -12,6 +12,7 @@ import {
   freshTotp,
   open,
   readRoot,
+  acknowledgePrivacyNotice,
   signIn,
   signOut,
 } from './helpers.js';
@@ -69,6 +70,8 @@ test('a Super Admin creates an HR user who completes first sign-in and sees only
   await signIn(page, hrUsername, oneTime);
   await changeForcedPassword(page, oneTime, HR_PASSWORD);
   await enrollMfa(page);
+  // Spec 06: notice v1 (published by the setup) is acknowledged before anything else.
+  await acknowledgePrivacyNotice(page);
   await expect(page.locator('main#main h1')).toHaveText('Dashboard');
 
   // 6. My Account only; user administration is refused.
