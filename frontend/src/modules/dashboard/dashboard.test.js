@@ -64,7 +64,14 @@ describe('dashboard registration', () => {
     expect(nav.groups(sessionWith(['dashboard.view']))).toEqual([
       {
         group: 'Dashboard',
-        items: [expect.objectContaining({ label: 'Dashboard', route: '/', icon: 'i-dashboard', permission: 'dashboard.view' })],
+        items: [
+          expect.objectContaining({
+            label: 'Dashboard',
+            route: '/',
+            icon: 'i-dashboard',
+            permission: 'dashboard.view',
+          }),
+        ],
       },
     ]);
     expect(nav.groups(sessionWith([]))).toEqual([]);

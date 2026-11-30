@@ -24,11 +24,12 @@ export function createSecurityWidget(session) {
           ? html`${statusTag('Required, not set up', 'red', 'i-alert')}
               <a class="dash-link" href="/account" data-mfa-setup>Set up two-step verification</a>`
           : statusTag('Off', 'gray', 'i-info');
-      const when = typeof d.previous_login_at === 'string' ? formatDateTime(d.previous_login_at, regionalOf(session)) : '';
+      const when =
+        typeof d.previous_login_at === 'string' ? formatDateTime(d.previous_login_at, regionalOf(session)) : '';
       const previous = when
-        ? html`<time datetime="${d.previous_login_at}">${when}</time>${d.previous_login_ip
-              ? html`<span class="dash-muted"> from ${String(d.previous_login_ip)}</span>`
-              : null}`
+        ? html`<time datetime="${d.previous_login_at}">${when}</time>${
+              d.previous_login_ip ? html`<span class="dash-muted"> from ${String(d.previous_login_ip)}</span>` : null
+            }`
         : 'This is your first sign-in';
       return html`<dl class="dash-facts">
           ${fact('Two-step verification', mfa)} ${fact('Previous sign-in', previous)}

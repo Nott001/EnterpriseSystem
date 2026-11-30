@@ -3,7 +3,6 @@ import { createMfaPage, MFA_INVALID } from './mfa-page.js';
 import { createChangePasswordPage } from './change-password-page.js';
 import { createForgotPasswordPage, FORGOT_CONFIRMATION } from './forgot-password-page.js';
 import { createResetPasswordPage, TOKEN_INVALID } from './reset-password-page.js';
-import privacyPage from './privacy-page.js';
 import { PASSWORD_HINT } from './layout.js';
 import { ApiError } from '../../core/errors.js';
 
@@ -276,13 +275,5 @@ describe('reset-password page', () => {
     });
     await t.submit({ password: 'short', password_confirmation: 'short' });
     expect(t.container.querySelector('[name="password"]')?.getAttribute('aria-invalid')).toBe('true');
-  });
-});
-
-describe('privacy page', () => {
-  it('renders a heading and placeholder text', () => {
-    const container = document.createElement('main');
-    privacyPage.render(container, {});
-    expect(container.querySelector('h1')?.textContent).toBe('Privacy notice');
   });
 });

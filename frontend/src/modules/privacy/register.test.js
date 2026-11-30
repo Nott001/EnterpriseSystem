@@ -18,7 +18,9 @@ function gateFor(handlers, { authenticated = true, pending = false } = {}) {
   return { gate: createPrivacyGate({ api, session, navigate: vi.fn() }), calls };
 }
 
-const notice = { body: { data: { version: 2, published_at: '2026-11-30T00:00:00Z', body_md: '', body_html: '<p>N</p>' } } };
+const notice = {
+  body: { data: { version: 2, published_at: '2026-11-30T00:00:00Z', body_md: '', body_html: '<p>N</p>' } },
+};
 
 describe('createPrivacyGate', () => {
   beforeEach(() => document.body.replaceChildren());

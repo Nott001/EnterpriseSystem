@@ -35,4 +35,5 @@ export const fact = (label, value) =>
 export const statusTag = (label, tone, iconId) => html`<span class="tag tag--${tone}">${icon(iconId)}${label}</span>`;
 
 /** @param {unknown} value */
-export const count = (value) => (typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('en-US') : '—');
+export const count = (value) =>
+  typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('en-US') : '—';

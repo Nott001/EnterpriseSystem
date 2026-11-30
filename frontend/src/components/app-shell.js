@@ -12,20 +12,32 @@
  *   From 1280px: the 248px sidebar and a 68px top bar. (Layout lives in components.css.)
  * - Theme toggle: Light / Dark / System (`aria-pressed`), stored in `localStorage.theme`
  *   and applied as `data-theme` on `<html>`, as public/theme-boot.js does before first paint.
- * - The nav starts empty; later specs call `shell.setNav(items)`. Items with a
- *   `permission` show only when the session grants it.
+ * - Navigation (spec 06): `setNav(groups)` takes `navRegistry.groups(session)`. Each group is a
+ *   `<ul>` named by its label (`aria-labelledby`); entries with a `permission` the session lacks
+ *   and groups left empty are dropped. The labels show in the drawer and the full sidebar; on
+ *   the icon rail they are visually hidden but still name the lists. `aria-current="page"` marks
+ *   the entry for the current path.
+ * - Top bar (spec 06):
+ *   - environment badge `setEnvironment(text)`: a neutral tag for LOCAL / STAGING, a danger tag
+ *     with a warning icon for PRODUCTION; the text always says which;
+ *   - session timer `setExpiry(() => ms | null)`: `mm:ss` left, `role="timer"`, `aria-live="off"`
+ *     (core/idle.js announces the 60-second warning); ticks each second while the page is visible
+ *     and a user is set; hidden below 720px;
+ *   - user menu `setUser({ name, account } | null)`: a menu button (avatar initials; the name
+ *     shows from 1280px and is always its accessible name) opening My account (when `account`)
+ *     and Sign out. Arrow keys, Home and End move between items; Esc closes it and returns focus;
+ *     Tab or a click elsewhere closes it. Sign out fires a bubbling `app-sign-out` event.
  */
 import { html } from '../core/html.js';
 import { trapFocus } from '../core/a11y.js';
 import { session as defaultSession } from '../core/session.js';
 
+/** @typedef {import('../core/nav-registry.js').NavEntry} NavEntry */
 /**
- * @typedef {object} NavItem
- * @property {string} href
- * @property {string} label
- * @property {string} icon Sprite id in /icons.svg, e.g. `i-users`.
- * @property {string | null} [permission] Permission code required to see the item.
+ * A nav group as `navRegistry.groups()` returns it (the shell reads only these fields).
+ * @typedef {{ group: string, items: Array<Pick<NavEntry, 'label' | 'icon' | 'route'> & { permission?: string | null }> }} NavGroupInput
  */
+/** @typedef {{ name: string, account: boolean }} ShellUser */
 
 /** @typedef {'light' | 'dark' | 'system'} ThemeChoice */
 
@@ -35,6 +47,7 @@ const THEMES = /** @type {const} */ ([
   { value: 'system', label: 'System', icon: 'i-monitor' },
 ]);
 const DARK_QUERY = '(prefers-color-scheme: dark)';
+const PRODUCTION = 'PRODUCTION';
 let shellCount = 0;
 
 /** @returns {ThemeChoice} */
@@ -58,6 +71,27 @@ function icon(id) {
   return html`<svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#${id}"></use></svg>`;
 }
 
+/** @param {string} name */
+export function initials(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
+  return (
+    letters
+      .map((w) => Array.from(w)[0] ?? '')
+      .join('')
+      .toUpperCase() || '?'
+  );
+}
+
+/** @param {number} ms */
+export function formatRemaining(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${String(m).padStart(2, '0')}:${sec}`;
+}
+
 function themeToggle() {
   return html`<div class="seg" role="group" aria-label="Color theme">
     ${THEMES.map(
@@ -79,8 +113,22 @@ export class AppShell extends HTMLElement {
   #drawer = null;
   /** @type {HTMLButtonElement | null} */
   #menu = null;
-  /** @type {NavItem[]} */
-  #items = [];
+  /** @type {NavGroupInput[]} */
+  #groups = [];
+  #id = 0;
+  /** @type {ShellUser | null} */
+  #user = null;
+  /** @type {(() => number | null) | null} */
+  #expiry = null;
+  /** @type {ReturnType<typeof setInterval> | null} */
+  #tick = null;
+  #onVisibility = () => this.#syncTimer();
+  /** @param {Event} event */
+  #onOutside = (event) => {
+    const wrap = this.querySelector('[data-user-menu]');
+    if (event.target instanceof Node && wrap?.contains(event.target)) return;
+    this.#closeMenu(false);
+  };
   /** @type {(() => void) | null} */
   #releaseTrap = null;
   /** @type {MediaQueryList | null} */
@@ -93,11 +141,16 @@ export class AppShell extends HTMLElement {
     this.#build();
     this.#darkQuery = window.matchMedia(DARK_QUERY);
     this.#darkQuery.addEventListener?.('change', this.#onSchemeChange);
+    document.addEventListener('visibilitychange', this.#onVisibility);
+    this.#syncTimer();
   }
 
   disconnectedCallback() {
     this.#darkQuery?.removeEventListener?.('change', this.#onSchemeChange);
     this.#darkQuery = null;
+    document.removeEventListener('visibilitychange', this.#onVisibility);
+    document.removeEventListener('pointerdown', this.#onOutside, true);
+    this.#stopTick();
   }
 
   /** The `<main id="main">` element pages render into (the router's outlet). */
@@ -108,17 +161,63 @@ export class AppShell extends HTMLElement {
 
   /**
    * Replaces the primary navigation.
-   * @param {NavItem[]} items
+   * @param {NavGroupInput[]} groups `navRegistry.groups(session)`.
    */
-  setNav(items) {
-    this.#items = [...items];
+  setNav(groups) {
+    this.#groups = groups.map((g) => ({ group: g.group, items: [...g.items] }));
     this.#renderNav();
+  }
+
+  /**
+   * Shows the user menu for a signed-in user (null hides it).
+   * @param {ShellUser | null} user `account`: offer "My account" (false during a sign-in step).
+   */
+  setUser(user) {
+    this.#build();
+    this.#user = user;
+    const wrap = /** @type {HTMLElement} */ (this.querySelector('[data-user-menu]'));
+    if (!user) this.#closeMenu(false);
+    wrap.hidden = !user;
+    if (user) {
+      /** @type {HTMLElement} */ (wrap.querySelector('.avatar')).textContent = initials(user.name);
+      /** @type {HTMLElement} */ (wrap.querySelector('.user-menu__name')).textContent = user.name;
+      /** @type {HTMLElement} */ (wrap.querySelector('[data-menu-account]')).hidden = !user.account;
+    }
+    this.#syncTimer();
+  }
+
+  /**
+   * Sets the environment badge text (LOCAL, STAGING, PRODUCTION…); empty hides it.
+   * @param {string | null | undefined} environment
+   */
+  setEnvironment(environment) {
+    this.#build();
+    const badge = /** @type {HTMLElement} */ (this.querySelector('[data-env]'));
+    const text = (environment ?? '').trim().toUpperCase();
+    badge.hidden = text === '';
+    const production = text === PRODUCTION;
+    badge.classList.toggle('tag--red', production);
+    badge.classList.toggle('tag--gray', !production);
+    /** @type {HTMLElement} */ (badge.querySelector('[data-env-icon]')).hidden = !production;
+    /** @type {HTMLElement} */ (badge.querySelector('[data-env-text]')).textContent = text;
+  }
+
+  /**
+   * Feeds the session timer: a function returning the session's end (ms since epoch) or null.
+   * @param {(() => number | null) | null} getter
+   */
+  setExpiry(getter) {
+    this.#build();
+    this.#expiry = getter;
+    this.#syncTimer();
   }
 
   #build() {
     if (this.#main) return;
     const n = ++shellCount;
     const drawerId = `app-drawer-${n}`;
+    const menuId = `app-user-menu-${n}`;
+    this.#id = n;
     const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
     const brand = (/** @type {string} */ extra) =>
       html`<a class="${`app__brand ${extra}`.trim()}" href="/">
@@ -130,7 +229,37 @@ export class AppShell extends HTMLElement {
         ${brand('')}
         <header class="app__top">
           <div class="app__top-actions">
+            <span class="tag tag--gray app__env" data-env hidden>
+              <svg class="i i--sm" aria-hidden="true" focusable="false" data-env-icon hidden>
+                <use href="/icons.svg#i-alert"></use></svg
+              ><span class="visually-hidden">Environment: </span><span data-env-text></span>
+            </span>
+            <span class="app__timer hide-below-md" role="timer" aria-live="off" data-timer hidden>
+              ${icon('i-clock')}<span class="visually-hidden">Session time left: </span><span data-timer-value></span>
+            </span>
             <div class="hide-below-md">${themeToggle()}</div>
+            <div class="user-menu" data-user-menu hidden>
+              <button
+                type="button"
+                class="btn btn--ghost user-menu__btn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="${menuId}"
+              >
+                <span class="avatar" aria-hidden="true"></span><span class="user-menu__name"></span
+                ><svg class="i i--sm user-menu__chev" aria-hidden="true" focusable="false">
+                  <use href="/icons.svg#i-chev-down"></use>
+                </svg>
+              </button>
+              <div class="user-menu__list" role="menu" id="${menuId}" aria-label="Account" hidden>
+                <a class="user-menu__item" role="menuitem" tabindex="-1" href="/account" data-menu-account
+                  >${icon('i-user')}<span>My account</span></a
+                >
+                <button type="button" class="user-menu__item" role="menuitem" tabindex="-1" data-menu-signout>
+                  ${icon('i-logout')}<span>Sign out</span>
+                </button>
+              </div>
+            </div>
             <button
               type="button"
               class="btn btn--ghost btn--icon app__menu"
@@ -142,7 +271,7 @@ export class AppShell extends HTMLElement {
             </button>
           </div>
         </header>
-        <nav class="app__side" aria-label="Primary"><ul class="sidenav" data-nav></ul></nav>
+        <nav class="app__side" aria-label="Primary"><div class="sidenav-groups" data-nav="side"></div></nav>
         <main id="main" class="app__main" tabindex="-1"></main>
       </div>
       <dialog class="app__drawer" id="${drawerId}" aria-label="Menu">
@@ -152,7 +281,7 @@ export class AppShell extends HTMLElement {
             ${icon('i-x')}
           </button>
         </div>
-        <nav aria-label="Primary"><ul class="sidenav" data-nav></ul></nav>
+        <nav aria-label="Primary"><div class="sidenav-groups" data-nav="drawer"></div></nav>
         ${themeToggle()}
       </dialog>`;
 
@@ -172,7 +301,123 @@ export class AppShell extends HTMLElement {
       if (button) this.#setTheme(/** @type {ThemeChoice} */ (button.getAttribute('data-theme-set')));
     });
     this.#syncThemeButtons(savedTheme());
+    this.#wireUserMenu();
     this.#renderNav();
+  }
+
+  #wireUserMenu() {
+    const wrap = /** @type {HTMLElement} */ (this.querySelector('[data-user-menu]'));
+    const button = /** @type {HTMLButtonElement} */ (wrap.querySelector('.user-menu__btn'));
+    const menu = /** @type {HTMLElement} */ (wrap.querySelector('[role="menu"]'));
+    button.addEventListener('click', () => {
+      if (menu.hidden) this.#openMenu('first');
+      else this.#closeMenu(true);
+    });
+    button.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      this.#openMenu(event.key === 'ArrowDown' ? 'first' : 'last');
+    });
+    menu.addEventListener('keydown', (event) => {
+      const items = this.#menuItems();
+      const index = items.indexOf(/** @type {HTMLElement} */ (document.activeElement));
+      /** @type {number} */
+      let next;
+      switch (event.key) {
+        case 'ArrowDown':
+          next = (index + 1) % items.length;
+          break;
+        case 'ArrowUp':
+          next = (index - 1 + items.length) % items.length;
+          break;
+        case 'Home':
+          next = 0;
+          break;
+        case 'End':
+          next = items.length - 1;
+          break;
+        case 'Escape':
+          event.preventDefault();
+          event.stopPropagation();
+          this.#closeMenu(true);
+          return;
+        case 'Tab':
+          this.#closeMenu(false);
+          return;
+        default:
+          return;
+      }
+      event.preventDefault();
+      items[next]?.focus();
+    });
+    menu.querySelector('[data-menu-account]')?.addEventListener('click', () => this.#closeMenu(false));
+    menu.querySelector('[data-menu-signout]')?.addEventListener('click', () => {
+      this.#closeMenu(true);
+      this.dispatchEvent(new CustomEvent('app-sign-out', { bubbles: true }));
+    });
+  }
+
+  /** @returns {HTMLElement[]} */
+  #menuItems() {
+    return Array.from(this.querySelectorAll('[data-user-menu] [role="menuitem"]')).filter(
+      /** @returns {el is HTMLElement} */ (el) => el instanceof HTMLElement && !el.hidden,
+    );
+  }
+
+  /** @param {'first' | 'last'} focus */
+  #openMenu(focus) {
+    const button = this.querySelector('.user-menu__btn');
+    const menu = /** @type {HTMLElement | null} */ (this.querySelector('[data-user-menu] [role="menu"]'));
+    if (!button || !menu) return;
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    document.addEventListener('pointerdown', this.#onOutside, true);
+    const items = this.#menuItems();
+    (focus === 'first' ? items[0] : items[items.length - 1])?.focus();
+  }
+
+  /** @param {boolean} returnFocus */
+  #closeMenu(returnFocus) {
+    const button = /** @type {HTMLElement | null} */ (this.querySelector('.user-menu__btn'));
+    const menu = /** @type {HTMLElement | null} */ (this.querySelector('[data-user-menu] [role="menu"]'));
+    document.removeEventListener('pointerdown', this.#onOutside, true);
+    if (!button || !menu || menu.hidden) return;
+    menu.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (returnFocus) button.focus();
+  }
+
+  #stopTick() {
+    if (this.#tick) clearInterval(this.#tick);
+    this.#tick = null;
+  }
+
+  // The timer ticks only while a user is set, a deadline getter exists and the page is visible.
+  #syncTimer() {
+    const timer = /** @type {HTMLElement | null} */ (this.querySelector('[data-timer]'));
+    if (!timer) return;
+    const active = Boolean(this.#user && this.#expiry && this.isConnected);
+    if (!active) {
+      this.#stopTick();
+      timer.hidden = true;
+      return;
+    }
+    this.#renderTimer();
+    if (document.visibilityState === 'hidden') {
+      this.#stopTick();
+    } else if (!this.#tick) {
+      this.#tick = setInterval(() => this.#renderTimer(), 1000);
+    }
+  }
+
+  #renderTimer() {
+    const timer = /** @type {HTMLElement} */ (this.querySelector('[data-timer]'));
+    const deadline = this.#expiry?.() ?? null;
+    timer.hidden = deadline === null;
+    if (deadline === null) return;
+    /** @type {HTMLElement} */ (timer.querySelector('[data-timer-value]')).textContent = formatRemaining(
+      deadline - Date.now(),
+    );
   }
 
   /** @param {HTMLDialogElement} drawer */
@@ -250,19 +495,33 @@ export class AppShell extends HTMLElement {
   }
 
   #renderNav() {
-    const visible = this.#items.filter((item) => !item.permission || this.session.hasPermission(item.permission));
-    for (const list of this.querySelectorAll('[data-nav]')) {
-      list.replaceChildren(
-        html`${visible.map(
-          (item) =>
-            html`<li>
-              <a class="sidenav__item" href="${item.href}"
-                >${icon(item.icon)}<span class="sidenav__text">${item.label}</span></a
-              >
-            </li>`,
-        )}`,
+    const groups = this.#groups
+      .map((g) => ({
+        group: g.group,
+        items: g.items.filter((item) => !item.permission || this.session.hasPermission(item.permission)),
+      }))
+      .filter((g) => g.items.length > 0);
+    for (const container of this.querySelectorAll('[data-nav]')) {
+      const where = container.getAttribute('data-nav');
+      container.replaceChildren(
+        html`${groups.map((g, i) => {
+          const labelId = `app-nav-${this.#id}-${where}-${i}`;
+          return html`<div class="sidenav__group">
+            <span class="sidenav__label" id="${labelId}">${g.group}</span>
+            <ul class="sidenav" aria-labelledby="${labelId}">
+              ${g.items.map(
+                (item) =>
+                  html`<li>
+                    <a class="sidenav__item" href="${item.route}"
+                      >${icon(item.icon)}<span class="sidenav__text">${item.label}</span></a
+                    >
+                  </li>`,
+              )}
+            </ul>
+          </div>`;
+        })}`,
       );
-      for (const link of list.querySelectorAll('a')) {
+      for (const link of container.querySelectorAll('a')) {
         if (link.getAttribute('href') === location.pathname) link.setAttribute('aria-current', 'page');
       }
     }

@@ -1,12 +1,28 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderNotice } from './markdown.js';
 
-/** @param {DocumentFragment} fragment */
-function markup(fragment) {
-  const div = document.createElement('div');
-  div.append(fragment);
-  return div.innerHTML;
+const VOID = new Set(['br', 'hr']);
+
+/**
+ * Serialises a node tree to HTML-like text (attributes in order; text escaped) without an HTML sink.
+ * @param {Node} node
+ * @returns {string}
+ */
+function serialise(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return (node.textContent ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  }
+  const inner = Array.from(node.childNodes).map(serialise).join('');
+  if (node.nodeType !== Node.ELEMENT_NODE) return inner;
+  const el = /** @type {Element} */ (node);
+  const attrs = Array.from(el.attributes)
+    .map((a) => ` ${a.name}="${a.value.replaceAll('"', '&quot;')}"`)
+    .join('');
+  return VOID.has(el.localName) ? `<${el.localName}${attrs}>` : `<${el.localName}${attrs}>${inner}</${el.localName}>`;
 }
+
+/** @param {DocumentFragment} fragment */
+const markup = (fragment) => serialise(fragment);
 
 describe('renderNotice', () => {
   afterEach(() => {
@@ -47,7 +63,9 @@ describe('renderNotice', () => {
 
   it('unwraps unknown elements but keeps their text, and drops comments, object, noscript and svg', () => {
     const out = markup(
-      renderNotice('<div><span>Kept</span> <h5>five</h5><table><tr><td>cell</td></tr></table></div><!-- c --><object><p>fallback</p></object><noscript><p>ns</p></noscript><svg><text>s</text></svg>'),
+      renderNotice(
+        '<div><span>Kept</span> <h5>five</h5><table><tr><td>cell</td></tr></table></div><!-- c --><object><p>fallback</p></object><noscript><p>ns</p></noscript><svg><text>s</text></svg>',
+      ),
     );
     expect(out).toBe('Kept fivecell');
   });

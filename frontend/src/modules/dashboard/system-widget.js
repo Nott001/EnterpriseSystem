@@ -21,9 +21,9 @@ export function createSystemWidget(session) {
       const d = data && typeof data === 'object' ? data : {};
       const v = d.audit_last_verified && typeof d.audit_last_verified === 'object' ? d.audit_last_verified : null;
       const audit = v
-        ? html`${v.valid === true
-              ? statusTag('Valid', 'green', 'i-check-circle')
-              : statusTag('Invalid', 'red', 'i-alert')}
+        ? html`${
+              v.valid === true ? statusTag('Valid', 'green', 'i-check-circle') : statusTag('Invalid', 'red', 'i-alert')
+            }
             <span class="dash-muted"
               >${count(v.checked)} entries checked ·
               <time datetime="${v.at}">${formatDateTime(String(v.at ?? ''), regionalOf(session))}</time></span
@@ -35,16 +35,18 @@ export function createSystemWidget(session) {
           ${fact('Audit chain', audit)}
           ${fact(
             'Failed jobs',
-            html`<span class="dash-num" data-failed-jobs>${count(failed)}</span>${failed
-                ? html` ${statusTag('Needs attention', 'amber', 'i-alert')}`
-                : null}`,
+            html`<span class="dash-num" data-failed-jobs>${count(failed)}</span>${
+                failed ? html` ${statusTag('Needs attention', 'amber', 'i-alert')}` : null
+              }`,
           )}
         </dl>
-        ${session.can('audit.read')
-          ? html`<p class="dash-actions">
-              <a class="dash-link" href="/admin/audit">${icon('i-book')}<span>Open audit log</span></a>
-            </p>`
-          : null}`;
+        ${
+          session.can('audit.read')
+            ? html`<p class="dash-actions">
+                <a class="dash-link" href="/admin/audit">${icon('i-book')}<span>Open audit log</span></a>
+              </p>`
+            : null
+        }`;
     },
   };
 }

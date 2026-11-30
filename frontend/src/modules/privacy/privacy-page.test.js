@@ -11,7 +11,10 @@ async function renderPage(handlers, signedIn = false) {
   const { api } = fakeBackend(handlers);
   const session = {
     isAuthenticated: () => signedIn,
-    me: () => (signedIn ? { regional: { timezone: 'Asia/Manila', date_format: 'DD/MM/YYYY', currency_display: 'symbol' } } : null),
+    me: () =>
+      signedIn
+        ? { regional: { timezone: 'Asia/Manila', date_format: 'DD/MM/YYYY', currency_display: 'symbol' } }
+        : null,
   };
   const page = createPrivacyPage(() => ({ api, session }));
   const container = document.createElement('main');
