@@ -5,6 +5,36 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 05: Identity and access
+
+- **Sign-in:** username and password (Argon2id, NIST 800-63B policy with an offline breached-password list),
+  TOTP MFA with single-use recovery codes, forced password change and MFA enrolment stages, generic errors
+  with equal timing, and a lockout that doubles up to 24 hours. Wrong passwords, MFA codes and step-up
+  attempts all count toward it.
+- **Sessions:** Sanctum SPA cookie mode with `__Host-session`, CSRF, regeneration at every stage, 15-minute
+  idle and 12-hour absolute timeouts (configurable within bounds), an idle warning, and list/revoke of
+  one's own sessions.
+- **Password reset:** hashed single-use 60-minute tokens, mail sent after the response, all sessions
+  revoked, and a "password changed" notice.
+- **Step-up re-authentication** (`/auth/reauth`, `reauth` middleware, `app-reauth-dialog`) for role
+  changes, MFA reset and MFA changes.
+- **Roles and permissions:** 11 seeded roles and 21 permissions as reference data, privileged-role rules,
+  segregation of duties, and a limit of one to three active Super Admins under a MySQL named lock.
+- **User administration:** list, create (reset link or one-time password), edit with ETags, roles, disable,
+  enable, unlock, reset MFA, force a password reset and revoke sessions, all audited.
+- **My Account:** password, MFA set-up and turn-off, recovery codes, sessions and recent security activity.
+- **CLI:** `iam:create-super-admin`, `iam:purge`; `make admin`.
+- **Tests:** the authorization-matrix harness (every guarded route × every role), the end-to-end identity
+  scenario in all nine Playwright projects, and keyboard-only sign-in.
+
+### Changed — Spec 05
+
+- `make e2e` resets `erp_dev` before each run (ADR 025).
+- `api:drift` also fails when a route's guard differs from its documented `x-permission`.
+- `db:grants` resets each user's table and column grants before applying `grants.sql`, so removed grants
+  disappear.
+- `app_rw` can no longer delete from `iam_users`.
+
 ### Added — Spec 04: Foundation and walking skeleton
 
 - **Local stack:** Docker Compose with nginx (TLS from a local dev CA), PHP-FPM 8.4, MySQL 8.4 LTS (TLS,

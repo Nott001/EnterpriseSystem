@@ -227,7 +227,8 @@ export async function enrollMfa(page) {
   const secret = ((await key.textContent()) ?? '').replace(/\s/g, '');
   await page.getByLabel('6-digit code').fill(await freshTotp(secret));
   await page.getByRole('button', { name: 'Verify and turn on' }).click();
-  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  // Confirming hashes ten recovery codes with Argon2id: seconds on a busy machine.
+  await expect(page.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.recovery-codes__item')).not.toHaveCount(0);
   await expectPageBaseline(page);
   await page.getByLabel('I saved these codes').check();
