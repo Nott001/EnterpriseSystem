@@ -1,0 +1,182 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSession, session as singleton } from './session.js';
+import { ApiError } from './errors.js';
+
+const NOW = Date.parse('2026-11-30T00:00:00Z');
+
+function meBody(overrides = {}) {
+  return {
+    user: { id: '01J0000000000000000000USER', type: 'user', username: 'ana.cruz', display_name: 'Ana Cruz' },
+    permissions: ['self.profile', 'users.read'],
+    session: {
+      stage: 'complete',
+      idle_expires_at: '2026-11-30T00:15:00Z',
+      absolute_expires_at: '2026-11-30T12:00:00Z',
+      reauth_until: null,
+    },
+    terminal: null,
+    ...overrides,
+  };
+}
+
+/** @param {(path: string) => any} answer */
+function fakeApi(answer) {
+  return {
+    get: vi.fn(async (/** @type {string} */ path) => answer(path)),
+    post: vi.fn(async () => ({ status: 204, data: null })),
+  };
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('session', () => {
+  it('starts signed out', () => {
+    const s = createSession();
+    expect(s.isAuthenticated()).toBe(false);
+    expect(s.stage()).toBeNull();
+    expect(s.user()).toBeNull();
+    expect(s.can('users.read')).toBe(false);
+    expect(s.mfaPending()).toBe(false);
+    expect(s.expiresAt()).toBeNull();
+  });
+
+  it('exports a singleton with the same API', () => {
+    expect(typeof singleton.load).toBe('function');
+    expect(singleton.hasPermission('x')).toBe(false);
+  });
+
+  it('load maps /auth/me', async () => {
+    const s = createSession();
+    const api = fakeApi(() => ({ status: 200, data: meBody() }));
+    s.attach(api);
+    const me = await s.load();
+    expect(api.get).toHaveBeenCalledWith('/auth/me', { skipAuthHandler: true });
+    expect(me?.user.username).toBe('ana.cruz');
+    expect(s.isAuthenticated()).toBe(true);
+    expect(s.stage()).toBe('complete');
+    expect(s.mfaPending()).toBe(false);
+    expect(s.user()?.display_name).toBe('Ana Cruz');
+  });
+
+  it('can is true only for listed permissions; hasPermission is an alias', async () => {
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: meBody() })));
+    await s.load();
+    expect(s.can('users.read')).toBe(true);
+    expect(s.hasPermission('users.read')).toBe(true);
+    expect(s.can('users.manage')).toBe(false);
+    expect(s.can('')).toBe(false);
+  });
+
+  it('a restricted stage counts as mfaPending', async () => {
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: meBody({ session: { ...meBody().session, stage: 'password_change' } }) })));
+    await s.load();
+    expect(s.isAuthenticated()).toBe(true);
+    expect(s.stage()).toBe('password_change');
+    expect(s.mfaPending()).toBe(true);
+  });
+
+  it('a 401 from load means signed out', async () => {
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: meBody() })));
+    await s.load();
+    s.attach(
+      fakeApi(() => {
+        throw new ApiError({ status: 401, code: 'UNAUTHENTICATED', title: 'Sign in.' });
+      }),
+    );
+    expect(await s.load()).toBeNull();
+    expect(s.isAuthenticated()).toBe(false);
+    expect(s.can('users.read')).toBe(false);
+  });
+
+  it('a broken answer means signed out', async () => {
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: '<html>' })));
+    expect(await s.load()).toBeNull();
+  });
+
+  it('shares one request between concurrent loads', async () => {
+    const s = createSession();
+    const api = fakeApi(() => ({ data: meBody() }));
+    s.attach(api);
+    await Promise.all([s.load(), s.load()]);
+    expect(api.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('logout posts /auth/logout, clears state and notifies subscribers', async () => {
+    const s = createSession();
+    const api = fakeApi(() => ({ data: meBody() }));
+    s.attach(api);
+    await s.load();
+    const listener = vi.fn();
+    const off = s.subscribe(listener);
+    await s.logout();
+    expect(api.post).toHaveBeenCalledWith('/auth/logout', undefined, { skipAuthHandler: true });
+    expect(s.isAuthenticated()).toBe(false);
+    expect(listener).toHaveBeenCalledWith(null, 'logout');
+    off();
+    await s.load();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('logout still clears state when the server call fails', async () => {
+    const s = createSession();
+    const api = fakeApi(() => ({ data: meBody() }));
+    api.post.mockRejectedValueOnce(new Error('offline'));
+    s.attach(api);
+    await s.load();
+    await s.logout();
+    expect(s.isAuthenticated()).toBe(false);
+  });
+
+  it('clear forgets the user and notifies once', async () => {
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: meBody() })));
+    await s.load();
+    const listener = vi.fn();
+    s.subscribe(listener);
+    s.clear();
+    s.clear();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(null, 'clear');
+  });
+
+  it('expiresAt is the earlier deadline and touch restarts the idle clock', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: meBody() })));
+    await s.load();
+    expect(s.expiresAt()).toBe(Date.parse('2026-11-30T00:15:00Z'));
+    vi.setSystemTime(NOW + 5 * 60_000);
+    const listener = vi.fn();
+    s.subscribe(listener);
+    s.touch();
+    expect(s.expiresAt()).toBe(Date.parse('2026-11-30T00:20:00Z'));
+    expect(listener).toHaveBeenCalledWith(expect.anything(), 'touch');
+  });
+
+  it('the absolute deadline caps touch', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-11-30T11:50:00Z'));
+    const s = createSession();
+    s.attach(
+      fakeApi(() => ({ data: meBody({ session: { ...meBody().session, idle_expires_at: '2026-11-30T12:05:00Z' } }) })),
+    );
+    await s.load();
+    s.touch();
+    expect(s.expiresAt()).toBe(Date.parse('2026-11-30T12:00:00Z'));
+  });
+
+  it('touch does nothing while signed out', () => {
+    const s = createSession();
+    const listener = vi.fn();
+    s.subscribe(listener);
+    s.touch();
+    expect(listener).not.toHaveBeenCalled();
+  });
+});

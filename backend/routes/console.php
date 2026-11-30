@@ -1,0 +1,8 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Schedule;
+
+// 18:00 UTC = 02:00 in Manila: nightly purge of idempotency keys past their 24-hour window (02 §5).
+Schedule::command('idempotency:purge')->dailyAt('18:00');

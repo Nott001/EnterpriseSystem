@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Http\Auth;
+
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Modules\Identity\Application\Auth\LoginService;
+use Modules\Identity\Application\Auth\LogoutService;
+use Modules\Identity\Application\Auth\MfaLoginService;
+use Modules\Identity\Application\Auth\PasswordResetService;
+use Modules\Identity\Application\Auth\ReauthService;
+use Modules\Identity\Application\Auth\SessionTimeouts;
+use Modules\Identity\Contracts\CurrentUser;
+use Modules\Identity\Http\Auth\Requests\ForgotPasswordRequest;
+use Modules\Identity\Http\Auth\Requests\LoginRequest;
+use Modules\Identity\Http\Auth\Requests\MfaVerifyRequest;
+use Modules\Identity\Http\Auth\Requests\ReauthRequest;
+use Modules\Identity\Http\Auth\Requests\ResetPasswordRequest;
+use Modules\Identity\Http\UserPresenter;
+use Modules\Identity\Infrastructure\Auth\SessionKeys;
+use Modules\Identity\Infrastructure\Persistence\UserRecord;
+use Modules\Shared\Domain\Clock;
+
+/** /api/v1/auth/* (spec 05 §5, plan Task 3 contract). */
+final class AuthController
+{
+    /** Sets the XSRF-TOKEN cookie (the CSRF middleware adds it to every response) and starts a session. */
+    public function csrf(): Response
+    {
+        return response()->noContent();
+    }
+
+    public function login(LoginRequest $request, LoginService $service): JsonResponse
+    {
+        $status = $service->attempt($request->session(), $request->string('username')->toString(), $request->string('password')->toString(), $request->ip());
+
+        return new JsonResponse(['data' => ['status' => $status->value]]);
+    }
+
+    public function verifyMfa(MfaVerifyRequest $request, MfaLoginService $service): JsonResponse
+    {
+        $status = $service->verify($request->session(), $request->string('code')->toString(), $request->ip());
+
+        return new JsonResponse(['data' => ['status' => $status->value]]);
+    }
+
+    public function logout(Request $request, LogoutService $service): Response
+    {
+        $service->logout($request->session());
+
+        return response()->noContent();
+    }
+
+    public function me(Request $request, CurrentUser $current, UserPresenter $presenter, SessionTimeouts $timeouts, Clock $clock): JsonResponse
+    {
+        $user = auth('web')->user();
+        $identity = $current->identity();
+        if (! $user instanceof UserRecord || $identity === null) {
+            throw new AuthenticationException;
+        }
+        $session = $request->session();
+        $last = $session->get(SessionKeys::LAST_ACTIVITY_AT);
+        $started = $session->get(SessionKeys::STARTED_AT);
+        $reauth = $session->get(SessionKeys::REAUTH_UNTIL);
+        $now = $clock->now()->getTimestamp();
+
+        return new JsonResponse(['data' => [
+            'user' => $presenter->present($user),
+            'permissions' => $identity->permissions,
+            'session' => [
+                'stage' => $session->get(SessionKeys::STAGE),
+                'idle_expires_at' => self::iso((is_int($last) ? $last : $now) + $timeouts->idleSeconds($user->id)),
+                'absolute_expires_at' => self::iso((is_int($started) ? $started : $now) + $timeouts->absoluteSeconds()),
+                'reauth_until' => is_int($reauth) && $reauth > $now ? self::iso($reauth) : null,
+            ],
+            'terminal' => null,
+        ]], 200, [], JSON_UNESCAPED_SLASHES);
+    }
+
+    public function reauth(ReauthRequest $request, ReauthService $service): JsonResponse
+    {
+        $password = $request->input('password');
+        $code = $request->input('code');
+        $until = $service->confirm($request->session(), is_string($password) ? $password : null, is_string($code) ? $code : null);
+
+        return new JsonResponse(['data' => ['reauth_until' => self::iso($until)]]);
+    }
+
+    public function forgotPassword(ForgotPasswordRequest $request, PasswordResetService $service): Response
+    {
+        $service->requestReset($request->string('email')->toString());
+
+        return response()->noContent(202);
+    }
+
+    public function resetPassword(ResetPasswordRequest $request, PasswordResetService $service): Response
+    {
+        $service->reset($request->session(), $request->string('token')->toString(), $request->string('password')->toString());
+
+        return response()->noContent();
+    }
+
+    private static function iso(int $unix): string
+    {
+        return gmdate('Y-m-d\TH:i:s\Z', $unix);
+    }
+}

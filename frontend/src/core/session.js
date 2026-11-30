@@ -1,0 +1,217 @@
+// @ts-check
+/**
+ * Current-user session (spec 05). Holds what `GET /auth/me` returned: the user, their
+ * permission codes and the server session's stage and expiry times (ADR 018, ADR 021).
+ *
+ * - `attach(api)` gives the session the app's API client (main.js does this once).
+ * - `load()` asks the server; any failure (401 included) means signed out.
+ * - `touch()` restarts the local idle clock after a server answer (api-client `onResponse`).
+ * - Subscribers hear `(me, change)` with change `load` | `logout` | `clear` | `touch`.
+ */
+
+/** @typedef {import('./router.js').SessionStageName} SessionStageName */
+
+/**
+ * @typedef {object} UserRole
+ * @property {string} code
+ * @property {string} name
+ */
+
+/**
+ * The `user` resource (spec 05 plan, Task 3).
+ * @typedef {object} User
+ * @property {string} id
+ * @property {'user'} type
+ * @property {string} username
+ * @property {string} display_name
+ * @property {string | null} email
+ * @property {string} status
+ * @property {UserRole[]} roles
+ * @property {boolean} mfa_enrolled
+ * @property {boolean} must_change_password
+ * @property {string | null} locked_until
+ * @property {string | null} last_login_at
+ * @property {string | null} employee_id
+ * @property {string} created_at
+ * @property {string} updated_at
+ */
+
+/**
+ * @typedef {object} SessionInfo
+ * @property {SessionStageName} stage
+ * @property {string} idle_expires_at ISO 8601 UTC
+ * @property {string} absolute_expires_at ISO 8601 UTC
+ * @property {string | null} reauth_until
+ */
+
+/**
+ * @typedef {object} Me
+ * @property {User} user
+ * @property {string[]} permissions
+ * @property {SessionInfo} session
+ * @property {unknown} terminal
+ */
+
+/** @typedef {'load' | 'logout' | 'clear' | 'touch'} SessionChange */
+/** @typedef {(me: Me | null, change: SessionChange) => void} SessionListener */
+
+/**
+ * @typedef {object} SessionApi
+ * @property {(path: string, opts?: { skipAuthHandler?: boolean }) => Promise<{ data: any }>} get
+ * @property {(path: string, body?: unknown, opts?: { skipAuthHandler?: boolean }) => Promise<{ data: any }>} post
+ */
+
+/**
+ * @typedef {object} Session
+ * @property {(api: SessionApi) => void} attach
+ * @property {() => Promise<Me | null>} load Loads the current user; null when signed out.
+ * @property {() => boolean} isAuthenticated
+ * @property {() => SessionStageName | null} stage
+ * @property {(code: string) => boolean} can
+ * @property {(code: string) => boolean} hasPermission Alias of `can` (router, app-shell).
+ * @property {() => boolean} mfaPending Signed in, but a sign-in step is still owed (stage ≠ complete).
+ * @property {() => User | null} user
+ * @property {() => Me | null} me
+ * @property {() => Promise<void>} logout Ends the server session, then clears local state.
+ * @property {() => void} clear Forgets the user locally (the server session is already gone).
+ * @property {(fn: SessionListener) => () => void} subscribe
+ * @property {() => void} touch Restarts the idle clock.
+ * @property {() => number | null} expiresAt When the session ends (ms since epoch): the earlier of
+ *   the idle and absolute deadlines; null when signed out.
+ */
+
+/** @param {unknown} value @returns {number | null} */
+function parseTime(value) {
+  if (typeof value !== 'string') return null;
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/** @param {any} data @returns {Me | null} */
+function toMe(data) {
+  if (!data || typeof data !== 'object' || !data.user || typeof data.user !== 'object') return null;
+  const permissions = Array.isArray(data.permissions)
+    ? data.permissions.filter((/** @type {unknown} */ p) => typeof p === 'string')
+    : [];
+  const info = data.session && typeof data.session === 'object' ? data.session : {};
+  return {
+    user: data.user,
+    permissions,
+    session: {
+      stage: info.stage ?? 'complete',
+      idle_expires_at: info.idle_expires_at ?? null,
+      absolute_expires_at: info.absolute_expires_at ?? null,
+      reauth_until: info.reauth_until ?? null,
+    },
+    terminal: data.terminal ?? null,
+  };
+}
+
+/** @returns {Session} */
+export function createSession() {
+  /** @type {SessionApi | null} */
+  let api = null;
+  /** @type {Me | null} */
+  let me = null;
+  /** @type {Set<string>} */
+  let granted = new Set();
+  /** @type {number | null} idle timeout length in ms, learned from /auth/me */
+  let idleMs = null;
+  /** @type {number | null} */
+  let idleDeadline = null;
+  /** @type {number | null} */
+  let absoluteDeadline = null;
+  /** @type {Promise<Me | null> | null} */
+  let inflight = null;
+  /** @type {Set<SessionListener>} */
+  const listeners = new Set();
+
+  /** @param {SessionChange} change */
+  const notify = (change) => {
+    for (const fn of [...listeners]) {
+      try {
+        fn(me, change);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+
+  /** @param {Me | null} next */
+  const setMe = (next) => {
+    me = next;
+    granted = new Set(next?.permissions ?? []);
+    const now = Date.now();
+    idleDeadline = parseTime(next?.session.idle_expires_at);
+    absoluteDeadline = parseTime(next?.session.absolute_expires_at);
+    idleMs = idleDeadline === null ? null : Math.max(0, idleDeadline - now);
+  };
+
+  /** @type {Session} */
+  const session = {
+    attach(client) {
+      api = client;
+    },
+    load() {
+      if (inflight) return inflight;
+      inflight = (async () => {
+        /** @type {Me | null} */
+        let next = null;
+        if (api) {
+          try {
+            const result = await api.get('/auth/me', { skipAuthHandler: true });
+            next = toMe(result.data);
+          } catch {
+            // 401 (signed out), a network failure or a broken answer: treat as signed out.
+            next = null;
+          }
+        }
+        setMe(next);
+        notify('load');
+        return me;
+      })().finally(() => {
+        inflight = null;
+      });
+      return inflight;
+    },
+    isAuthenticated: () => me !== null,
+    stage: () => me?.session.stage ?? null,
+    can: (code) => granted.has(code),
+    hasPermission: (code) => granted.has(code),
+    mfaPending: () => me !== null && me.session.stage !== 'complete',
+    user: () => me?.user ?? null,
+    me: () => me,
+    async logout() {
+      try {
+        await api?.post('/auth/logout', undefined, { skipAuthHandler: true });
+      } catch {
+        // Signed out locally either way; an expired server session is already gone.
+      }
+      setMe(null);
+      notify('logout');
+    },
+    clear() {
+      if (me === null) return;
+      setMe(null);
+      notify('clear');
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    touch() {
+      if (me === null || idleMs === null) return;
+      idleDeadline = Date.now() + idleMs;
+      notify('touch');
+    },
+    expiresAt() {
+      if (me === null) return null;
+      const deadlines = [idleDeadline, absoluteDeadline].filter((d) => d !== null);
+      return deadlines.length ? Math.min(...deadlines) : null;
+    },
+  };
+  return session;
+}
+
+/** The app's session. */
+export const session = createSession();

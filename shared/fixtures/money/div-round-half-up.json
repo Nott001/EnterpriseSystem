@@ -1,0 +1,12 @@
+[
+  { "name": "5/2 rounds half away from zero", "input": { "num": 5, "den": 2 }, "expected": 3 },
+  { "name": "-5/2 rounds half away from zero", "input": { "num": -5, "den": 2 }, "expected": -3 },
+  { "name": "4/2 exact", "input": { "num": 4, "den": 2 }, "expected": 2 },
+  { "name": "7/3 rounds down", "input": { "num": 7, "den": 3 }, "expected": 2 },
+  { "name": "8/3 rounds up", "input": { "num": 8, "den": 3 }, "expected": 3 },
+  { "name": "1/1000000 rounds to zero", "input": { "num": 1, "den": 1000000 }, "expected": 0 },
+  { "name": "500000/1000000 half rounds up", "input": { "num": 500000, "den": 1000000 }, "expected": 1 },
+  { "name": "-500000/1000000 half rounds away from zero", "input": { "num": -500000, "den": 1000000 }, "expected": -1 },
+  { "name": "5/-2 negative denominator", "input": { "num": 5, "den": -2 }, "expected": -3 },
+  { "name": "-7/-2 both negative", "input": { "num": -7, "den": -2 }, "expected": 4 }
+]

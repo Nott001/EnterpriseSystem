@@ -1,0 +1,101 @@
+# Local development and CI environment. Same shape as production (00 §3, ADR 014).
+# All images are pinned by digest; bump deliberately (docs/runbooks/repo-settings.md).
+name: erp
+
+x-app-env: &app-env
+  env_file: .env
+
+services:
+  nginx:
+    image: nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236
+    depends_on: [php]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MEDIA_CDN: ${MEDIA_CDN:-media.erp.example.test}
+      APP_DOMAIN: ${APP_DOMAIN:-erp.example.test}
+    volumes:
+      - ./infra/nginx/templates:/etc/nginx/templates:ro
+      - ./infra/certs/localhost.crt:/etc/nginx/certs/localhost.crt:ro
+      - ./infra/certs/localhost.key:/etc/nginx/certs/localhost.key:ro
+      - ./frontend/dist:/var/www/frontend/dist:ro
+
+  php:
+    build: ./infra/php-fpm
+    <<: *app-env
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./backend:/var/www/backend
+      - ./shared:/var/www/shared:ro
+      - ./infra/db:/var/www/infra/db:ro
+      - ./docs:/var/www/docs:ro
+      - ./infra/certs/dev-ca.crt:/etc/ssl/erp/dev-ca.crt:ro
+
+  mysql:
+    image: mysql:8.4@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infra/mysql/my.cnf:/etc/mysql/conf.d/erp.cnf:ro
+      - ./infra/mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./infra/certs/dev-ca.crt:/etc/mysql/certs/dev-ca.crt:ro
+      - ./infra/certs/mysql-server.crt:/etc/mysql/certs/mysql-server.crt:ro
+      - ./infra/certs/mysql-server.key:/etc/mysql/certs/mysql-server.key:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  minio:
+    # ADR 007: MinIO stopped publishing free images; Chainguard's patched build, pinned by digest.
+    image: cgr.dev/chainguard/minio:latest@sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "127.0.0.1:9001:9001"
+
+  # Tooling containers (not started by `make up`).
+  node:
+    image: node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+    profiles: ["tools"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /work/frontend
+    environment:
+      npm_config_cache: /tmp/npm-cache
+    volumes:
+      - ./frontend:/work/frontend
+      - ./shared:/work/shared:ro
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    profiles: ["tools"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /work/frontend
+    ipc: host
+    environment:
+      HOME: /tmp
+      E2E_BASE_URL: https://nginx
+    volumes:
+      - ./frontend:/work/frontend
+
+volumes:
+  mysql-data:
+  minio-data:

@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Infrastructure\Auth;
+
+/** Session attribute names used by Identity. Times are unix seconds from the Clock. */
+final class SessionKeys
+{
+    public const STAGE = 'auth.stage';
+
+    /** iam_users.id of a sign-in waiting for MFA (only while STAGE = pending_mfa). */
+    public const PENDING_USER_ID = 'auth.pending_user_id';
+
+    public const STARTED_AT = 'auth.started_at';
+
+    public const LAST_ACTIVITY_AT = 'auth.last_activity_at';
+
+    /** Step-up re-authentication is valid until this time (AUTH-07). */
+    public const REAUTH_UNTIL = 'auth.reauth_until';
+}

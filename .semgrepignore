@@ -1,0 +1,11 @@
+# Generated, vendored or third-party content.
+backend/vendor/
+frontend/node_modules/
+frontend/dist/
+frontend/public/fonts/
+frontend/public/icons.svg
+backend/bootstrap/cache/
+backend/storage/
+design-system/
+project-prompt-specs/
+.worktrees/

@@ -1,0 +1,7 @@
+[
+  { "name": "spec acceptance chain 19100 x 3 at 30%", "input": { "centavos": 19100, "qty": 3, "ppm": 300000 }, "expected": 17190 },
+  { "name": "12.5% of 100 rounds half up", "input": { "centavos": 100, "qty": 1, "ppm": 125000 }, "expected": 13 },
+  { "name": "12.5% of -100 rounds half away from zero", "input": { "centavos": -100, "qty": 1, "ppm": 125000 }, "expected": -13 },
+  { "name": "50% of 3 rounds half up", "input": { "centavos": 3, "qty": 1, "ppm": 500000 }, "expected": 2 },
+  { "name": "0% is zero", "input": { "centavos": 1, "qty": 1, "ppm": 0 }, "expected": 0 }
+]
