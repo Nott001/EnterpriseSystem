@@ -108,7 +108,11 @@ export function createRawRequest({
     const attemptWithCsrf = async () => {
       let response = await attempt();
       if (response.status === 419) {
-        await send(csrfCookiePath, { method: 'GET', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        await send(csrfCookiePath, {
+          method: 'GET',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        });
         response = await attempt();
       }
       return response;
@@ -117,7 +121,12 @@ export function createRawRequest({
     let response = await attemptWithCsrf();
     if (!response.ok) {
       const error = await toApiError(response);
-      if (error.status !== 401 || error.code !== 'REAUTH_REQUIRED' || !onReauthRequired || !(await onReauthRequired())) {
+      if (
+        error.status !== 401 ||
+        error.code !== 'REAUTH_REQUIRED' ||
+        !onReauthRequired ||
+        !(await onReauthRequired())
+      ) {
         if (response.status !== 401) onResponse?.();
         throw error;
       }

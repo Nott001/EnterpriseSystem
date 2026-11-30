@@ -117,7 +117,10 @@ describe('settings page', () => {
       group: 'security',
       handlers: {
         'PATCH /settings/security': (call) =>
-          groupResponse('security', '"v2"', { ...settingsHandlers()['GET /settings/security'].body.data.values, ...call.body.values }),
+          groupResponse('security', '"v2"', {
+            ...settingsHandlers()['GET /settings/security'].body.data.values,
+            ...call.body.values,
+          }),
       },
     });
     const group = panel(container, 'security');
@@ -176,7 +179,10 @@ describe('settings page', () => {
           gets++;
           return gets === 1
             ? groupResponse('security')
-            : groupResponse('security', '"v9"', { ...settingsHandlers()['GET /settings/security'].body.data.values, idle_minutes: 20 });
+            : groupResponse('security', '"v9"', {
+                ...settingsHandlers()['GET /settings/security'].body.data.values,
+                idle_minutes: 20,
+              });
         },
         'PATCH /settings/security': problem('PRECONDITION_FAILED', 'Stale', 412),
       },
@@ -271,7 +277,11 @@ describe('logo field', () => {
   it('shows the server message for 422 UPLOAD_INVALID_IMAGE', async () => {
     const rawFetch = vi.fn(async () =>
       Response.json(
-        { code: 'UPLOAD_INVALID_IMAGE', title: 'Upload a JPEG, PNG or WebP image.', detail: 'This file is not an image.' },
+        {
+          code: 'UPLOAD_INVALID_IMAGE',
+          title: 'Upload a JPEG, PNG or WebP image.',
+          detail: 'This file is not an image.',
+        },
         { status: 422, headers: { 'Content-Type': 'application/problem+json' } },
       ),
     );
@@ -297,7 +307,12 @@ describe('privacy notice editor', () => {
         'POST /privacy/notices': (call) => ({
           status: 201,
           body: {
-            data: { version: 3, published_at: '2026-11-30T02:00:00Z', body_md: call.body.body_md, body_html: '<p>x</p>' },
+            data: {
+              version: 3,
+              published_at: '2026-11-30T02:00:00Z',
+              body_md: call.body.body_md,
+              body_html: '<p>x</p>',
+            },
           },
         }),
       },
@@ -315,9 +330,7 @@ describe('privacy notice editor', () => {
     buttonNamed(privacy, 'Publish new version')?.click();
     await flush();
     const dialog = /** @type {HTMLElement} */ (document.querySelector('app-modal'));
-    expect(dialog.textContent).toContain(
-      'Everyone will be asked to acknowledge the new notice at their next request.',
-    );
+    expect(dialog.textContent).toContain('Everyone will be asked to acknowledge the new notice at their next request.');
     buttonNamed(dialog, 'Publish')?.click();
     await flush();
     const post = calls.find((c) => c.method === 'POST' && c.path === '/privacy/notices');

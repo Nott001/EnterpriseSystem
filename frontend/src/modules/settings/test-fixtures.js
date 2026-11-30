@@ -6,7 +6,15 @@ export const SCHEMA = {
     {
       group: 'company',
       keys: [
-        { key: 'legal_name', type: 'string', min: 1, max: 200, allowed: null, default: 'Company name', read_only: false },
+        {
+          key: 'legal_name',
+          type: 'string',
+          min: 1,
+          max: 200,
+          allowed: null,
+          default: 'Company name',
+          read_only: false,
+        },
         { key: 'trade_name', type: 'string', min: 0, max: 200, allowed: null, default: '', read_only: false },
         { key: 'address', type: 'string', min: 0, max: 500, allowed: null, default: '', read_only: false },
         { key: 'tin', type: 'string', min: 0, max: 12, allowed: null, default: '', read_only: false },

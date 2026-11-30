@@ -112,13 +112,13 @@ export function createSettingsPage(getDeps = adminDeps) {
       const tabs = /** @type {HTMLElement} */ (fragment.querySelector('app-tabs'));
       container.replaceChildren(fragment);
 
-      /** @type {Promise<SchemaKey[] | null> | null} */
+      /** @type {Promise<Array<{ group: string, keys: SchemaKey[] }>> | null} */
       let schemaPromise = null;
       /** @param {string} group */
       const keysFor = async (group) => {
         schemaPromise ??= deps.api.get('/settings/schema').then((r) => r.data?.groups ?? []);
         const groups = await schemaPromise;
-        return groups?.find((/** @type {any} */ g) => g.group === group)?.keys ?? null;
+        return groups.find((g) => g.group === group)?.keys ?? null;
       };
       /** @type {Promise<any[]> | null} */
       let rolesPromise = null;
@@ -183,7 +183,7 @@ async function renderGroup(deps, host, { group, label, canManage, keysFor, roles
   /** @type {string | null} */
   let etag;
   /** @type {any[]} */
-  let roleList = [];
+  let roleList;
   try {
     const needsRoles = group === 'security';
     const [schemaKeys, result, list] = await Promise.all([
@@ -268,11 +268,7 @@ async function renderGroup(deps, host, { group, label, canManage, keysFor, roles
         return;
       }
       try {
-        const result = await deps.api.patch(
-          `/settings/${group}`,
-          { values: changes },
-          { ifMatch: etag ?? undefined },
-        );
+        const result = await deps.api.patch(`/settings/${group}`, { values: changes }, { ifMatch: etag ?? undefined });
         baseline = { ...(result.data?.values ?? { ...baseline, ...changes }) };
         etag = result.etag ?? etag;
         fillSchemaFields(form, schema, baseline);
