@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Modules\Identity\Application\Auth\PasswordResetService;
+use Modules\Identity\Infrastructure\Mail\EmailChangedMail;
 use Modules\Identity\Infrastructure\Mail\PasswordChangedMail;
 use Modules\Identity\Infrastructure\Mail\PasswordResetMail;
 use Modules\Identity\Tests\Feature\Auth\Support\DrivesAuth;
@@ -123,4 +126,31 @@ it('renders both mails as HTML without inline styles and as plain text', functio
     $changed = new PasswordChangedMail;
     expect($changed->render())->toContain('every session was signed out')->not->toContain('style=');
     $changed->assertSeeInText('every session was signed out');
+
+    $email = new EmailChangedMail;
+    expect($email->render())->toContain('changed the email address')->not->toContain('style=')->not->toContain('@');
+    $email->assertSeeInText('changed the email address');
+});
+
+// Spec 05 security review, finding 5: many addresses could flood one inbox with reset mails.
+it('mails at most three reset links an hour per account and still answers 202', function (): void {
+    for ($i = 0; $i < 5; $i++) {
+        $this->send('POST', '/api/v1/auth/password/forgot', ['email' => 'ana@example.test'])->assertStatus(202);
+    }
+    Mail::assertSent(PasswordResetMail::class, 3);
+
+    $this->clock->advance('+61 minutes');
+    $this->send('POST', '/api/v1/auth/password/forgot', ['email' => 'ana@example.test'])->assertStatus(202);
+    Mail::assertSent(PasswordResetMail::class, 4);
+});
+
+it('does not cap reset links an administrator sends', function (): void {
+    $service = app(PasswordResetService::class);
+    for ($i = 0; $i < 4; $i++) {
+        $this->send('POST', '/api/v1/auth/password/forgot', ['email' => 'ana@example.test']);
+    }
+    $service->send($this->user);
+    app(DeferredCallbackCollection::class)->invoke();
+
+    Mail::assertSent(PasswordResetMail::class, 4);
 });

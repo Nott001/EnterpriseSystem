@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Modules\Identity\Contracts\UserAccountExtension;
 use Modules\Identity\Contracts\UserAccountExtensionSlot;
+use Modules\Identity\Infrastructure\Mail\EmailChangedMail;
 use Modules\Identity\Infrastructure\Persistence\PasswordResetRepository;
 use Modules\Shared\Domain\Clock;
 use Tests\Support\SignsIn;
@@ -156,4 +158,31 @@ it('invalidates pending reset links when the email changes, but not for a displa
     $this->withHeader('If-Match', '"'.$user->ulid.':2"')
         ->patchJson('/api/v1/users/'.$user->ulid, ['email' => 'new@example.test'])->assertOk();
     expect(DB::table('iam_password_resets')->where('user_id', $user->id)->count())->toBe(0);
+});
+
+// Spec 05 security review, finding 4: an email change followed by a forced reset would send the link to the
+// new address, so the old address is told about the change.
+it('tells the old address, after the response, that the email was changed', function (): void {
+    Mail::fake();
+    $this->signInAs(['IT_ADMIN']);
+    $user = $this->makeUser(['CASHIER'], ['email' => 'old@example.test']);
+
+    $this->withHeader('If-Match', '"'.$user->ulid.':1"')
+        ->patchJson('/api/v1/users/'.$user->ulid, ['email' => 'new@example.test'])->assertOk();
+
+    Mail::assertSent(EmailChangedMail::class, fn ($m) => $m->hasTo('old@example.test') && ! $m->hasTo('new@example.test'));
+});
+
+it('sends no email-change notice when the email stays the same or there was none', function (): void {
+    Mail::fake();
+    $this->signInAs(['IT_ADMIN']);
+    $same = $this->makeUser(['CASHIER'], ['email' => 'same@example.test']);
+    $none = $this->makeUser(['CASHIER'], ['email' => null]);
+
+    $this->withHeader('If-Match', '"'.$same->ulid.':1"')
+        ->patchJson('/api/v1/users/'.$same->ulid, ['email' => 'SAME@example.test', 'display_name' => 'Renamed'])->assertOk();
+    $this->withHeader('If-Match', '"'.$none->ulid.':1"')
+        ->patchJson('/api/v1/users/'.$none->ulid, ['email' => 'first@example.test'])->assertOk();
+
+    Mail::assertNotSent(EmailChangedMail::class);
 });

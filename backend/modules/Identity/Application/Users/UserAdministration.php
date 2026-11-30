@@ -6,6 +6,7 @@ namespace Modules\Identity\Application\Users;
 
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Mail;
 use Modules\Identity\Contracts\Events\MfaChanged;
 use Modules\Identity\Contracts\Events\RolesChanged;
 use Modules\Identity\Contracts\Events\UserCreated;
@@ -17,6 +18,7 @@ use Modules\Identity\Domain\Roles\RoleInfo;
 use Modules\Identity\Domain\Roles\SuperAdminRules;
 use Modules\Identity\Domain\Users\EmailAddress;
 use Modules\Identity\Domain\Users\Username;
+use Modules\Identity\Infrastructure\Mail\EmailChangedMail;
 use Modules\Identity\Infrastructure\Persistence\MfaRepository;
 use Modules\Identity\Infrastructure\Persistence\PasswordResetRepository;
 use Modules\Identity\Infrastructure\Persistence\RoleRepository;
@@ -27,6 +29,8 @@ use Modules\Shared\Application\Exceptions\PreconditionFailed;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 use Modules\Shared\Domain\Ulid;
+
+use function Illuminate\Support\defer;
 
 /**
  * User administration (spec 05 §3, AC-04 to AC-06). Every change and its audit row share one transaction.
@@ -117,7 +121,8 @@ final readonly class UserAdministration
     /** @param array{display_name?: string, email?: string|null} $input */
     public function update(UserRecord $target, int $expectedVersion, array $input, UserIdentity $actor): UserRecord
     {
-        return $this->transactions->run(function () use ($target, $expectedVersion, $input, $actor): UserRecord {
+        $previousAddress = null;
+        $updated = $this->transactions->run(function () use ($target, $expectedVersion, $input, $actor, &$previousAddress): UserRecord {
             $user = $this->lockTarget($target);
             if ($user->version !== $expectedVersion) {
                 throw new PreconditionFailed;
@@ -134,10 +139,12 @@ final readonly class UserAdministration
                 if ($email !== null && $this->users->emailTaken($email, $user->id)) {
                     throw self::emailTaken();
                 }
+                $oldAddress = $user->email();
                 $this->users->applyEmail($user, $email);
                 if ($user->isDirty('email_bidx')) {
                     // A reset link already sent to the old address must stop working.
                     $this->resets->deleteForUser($user->id);
+                    $previousAddress = $oldAddress;
                 }
             }
             if (! $user->isDirty()) {
@@ -152,6 +159,14 @@ final readonly class UserAdministration
 
             return $user;
         });
+
+        // Security review: tell the old address, so an email change cannot quietly redirect a reset link.
+        if (is_string($previousAddress)) {
+            $address = $previousAddress;
+            defer(fn () => Mail::to($address)->send(new EmailChangedMail));
+        }
+
+        return $updated;
     }
 
     /** @param list<string> $roleCodes */

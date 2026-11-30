@@ -10,6 +10,7 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Mail;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditSubject;
+use Modules\Audit\Contracts\AuditTrailQuery;
 use Modules\Identity\Application\Users\SendsPasswordResetLink;
 use Modules\Identity\Contracts\Events\PasswordChanged;
 use Modules\Identity\Infrastructure\Auth\SessionKeys;
@@ -36,6 +37,9 @@ final readonly class PasswordResetService implements SendsPasswordResetLink
 {
     public const TOKEN_MINUTES = 60;
 
+    /** Reset mails one account can trigger through forgot-password per hour (administrator links are not capped). */
+    public const MAX_REQUESTS_PER_HOUR = 3;
+
     public function __construct(
         private UserRepository $users,
         private PasswordResetRepository $resets,
@@ -48,12 +52,17 @@ final readonly class PasswordResetService implements SendsPasswordResetLink
         private UlidGenerator $ulids,
         private Clock $clock,
         private AuthFactory $auth,
+        private AuditTrailQuery $auditTrail,
     ) {}
 
     public function requestReset(string $email): void
     {
         $user = $this->users->findByEmail($email);
         if ($user === null || $user->email() === null || ! $user->isActive()) {
+            return;
+        }
+        // Per-account cap, so many addresses cannot flood one inbox. The answer stays 202 either way (AUTH-03).
+        if ($this->requestsInLastHour($user) >= self::MAX_REQUESTS_PER_HOUR) {
             return;
         }
 
@@ -123,6 +132,14 @@ final readonly class PasswordResetService implements SendsPasswordResetLink
         if ($address !== null) {
             Mail::to($address)->send(new PasswordChangedMail);
         }
+    }
+
+    private function requestsInLastHour(UserRecord $user): int
+    {
+        $since = $this->clock->now()->modify('-1 hour');
+        $recent = $this->auditTrail->recentForUser($user->ulid, ['password.reset_requested'], self::MAX_REQUESTS_PER_HOUR);
+
+        return count(array_filter($recent, fn ($entry) => $entry->occurredAt > $since));
     }
 
     public static function invalidToken(): DomainRuleViolation

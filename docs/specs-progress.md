@@ -30,4 +30,4 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Decisions:** ADRs 017–025 in `docs/adr/` (ADR 020 amended by the security review).
 - **Plan:** `docs/superpowers/plans/2026-11-30-spec-05-identity-access.md`.
 - **Acceptance criteria:** all 11 met; evidence is in the report.
-- **Open items:** two low security findings (mail the old address on an email change; a per-account limit on reset mails), Argon2id tuning on AWS, and the handovers listed under "Known limitations" and "What Spec 06 needs" in the report.
+- **Open items:** Argon2id tuning on AWS, and the handovers listed under "Known limitations" and "What Spec 06 needs" in the report.

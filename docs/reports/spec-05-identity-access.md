@@ -68,8 +68,8 @@ Fresh clone (`.worktrees/fresh-clone`, its own Compose project): `make setup`, `
 | 1 | 🟡 Medium | Wrong MFA codes at sign-in and wrong step-up attempts were limited only per IP address, so someone who knew the password (or held a stolen session) could keep guessing from many addresses. | **Fixed** (`e157e4d`): `FailedAttempts` applies the ADR 020 lockout to all three checks; ADR 020 amended. |
 | 2 | 🟡 Medium | `iam:create-super-admin` counted Super Admins without the lock the admin API uses, so it could race an admin action past the limit of three. | **Fixed** in wave 3 (`SuperAdminLockTest`). |
 | 3 | 🟡 Medium | A known email answered measurably slower than an unknown one on forgot-password (mail sent inside the request). | **Fixed** in the wave 2 merge: mail is sent after the response. |
-| 4 | 🟢 Low | An administrator with `users.manage` can change a non-privileged user's email and then force a password reset, which sends the link to the new address. It is audited, and MFA still protects the account unless the admin also resets MFA (step-up and reason required). | Open. Suggest mailing the old address when an email changes. |
-| 5 | 🟢 Low | Forgot-password is limited per IP only, so many addresses could flood one user's inbox with reset mails. | Open. A per-account limit would close it. |
+| 4 | 🟢 Low | An administrator with `users.manage` can change a non-privileged user's email and then force a password reset, which sends the link to the new address. It is audited, and MFA still protects the account unless the admin also resets MFA (step-up and reason required). | **Fixed** after the report: the old address gets an "email changed" notice after the response (`UpdateUserTest`). |
+| 5 | 🟢 Low | Forgot-password is limited per IP only, so many addresses could flood one user's inbox with reset mails. | **Fixed** after the report: at most 3 forgot-password mails per account an hour, counted from the audit trail; the answer stays 202 and administrator links are not capped (`PasswordResetTest`). |
 | 6 | 🟢 Low | A recovery-code attempt checks up to 10 Argon2id hashes, about 10× the cost of a password check. Limited by the `mfa` rate limit and now the lockout. | Accepted. |
 
 **Handled well:** no user enumeration through login, reset or timing; session fixation is prevented at every stage change; TOTP replay is blocked with an atomic conditional update; reset tokens are stored hashed and are single-use under concurrency; `next=` redirects accept same-origin relative paths only; secrets never reach logs or audit diffs.
@@ -110,7 +110,6 @@ Fresh clone (`.worktrees/fresh-clone`, its own Compose project): `make setup`, `
 - Terminal context in `CurrentUser` is null until Spec 08; `EmployeeLookup` is null until Spec 07, so the employee-link field stays hidden.
 - The privacy notice page is a placeholder until Spec 06.
 - Argon2id parameters are not yet tuned on the AWS instance (Spec 13). Confirming MFA hashes ten recovery codes, so it takes ten times one hash; check it there.
-- Security findings 4 and 5 are open (§4).
 - The GitHub workflow has not run: there is no remote yet.
 
 ## 7. Deviations from the plan or the specs

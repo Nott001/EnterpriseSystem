@@ -34,6 +34,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `db:grants` resets each user's table and column grants before applying `grants.sql`, so removed grants
   disappear.
 - `app_rw` can no longer delete from `iam_users`.
+- An email change made by an administrator is announced to the old address.
+- Forgot-password sends at most 3 mails per account an hour.
 
 ### Added — Spec 04: Foundation and walking skeleton
 
