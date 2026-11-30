@@ -50,7 +50,10 @@ it('grants app_rw UPDATE on every table that is not append-only', function (): v
         "SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE'",
         [TestDatabase::name()],
     ))->pluck('t')
-        ->reject(fn (string $t) => in_array($t, SchemaLinter::APPEND_ONLY_TABLES, true) || $t === 'migrations')
+        ->reject(fn (string $t) => in_array($t, SchemaLinter::APPEND_ONLY_TABLES, true)
+            || in_array($t, SchemaLinter::REFERENCE_TABLES, true)
+            || in_array($t, SchemaLinter::PURGE_ONLY_TABLES, true)
+            || $t === 'migrations')
         ->values();
 
     $updatable = collect(DB::select(
@@ -70,3 +73,31 @@ it('never grants app_rw UPDATE or DELETE on an append-only table', function (): 
 
     expect($bad)->toBe([]);
 });
+
+it('never grants app_rw UPDATE or DELETE on a reference table seeded by the migrator (AC-02)', function (): void {
+    $rows = DB::select(
+        "SELECT TABLE_NAME AS t FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = ? AND PRIVILEGE_TYPE IN ('UPDATE','DELETE')",
+        [TestDatabase::name()],
+    );
+
+    expect(collect($rows)->pluck('t')->intersect(SchemaLinter::REFERENCE_TABLES)->values()->all())->toBe([]);
+});
+
+it('denies app_rw UPDATE on roles and on login attempts', function (string $sql): void {
+    expect(fn () => DB::update($sql))
+        ->toThrow(fn (QueryException $e) => expect($e->errorInfo[1])->toBe(1142));
+})->with([
+    'roles' => "UPDATE iam_roles SET name = 'x' WHERE id = 0",
+    'login attempts' => 'UPDATE iam_login_attempts SET succeeded = 1 WHERE id = 0',
+]);
+
+it('hides secrets from app_readonly', function (string $sql): void {
+    expect(fn () => DB::connection('readonly')->select($sql))
+        ->toThrow(fn (QueryException $e) => expect($e->errorInfo[1])->toBeIn([1142, 1143]));
+})->with([
+    'password hash' => 'SELECT password_hash FROM iam_users',
+    'email ciphertext' => 'SELECT email_enc FROM iam_users',
+    'MFA secret' => 'SELECT secret_enc FROM iam_mfa',
+    'recovery code hash' => 'SELECT code_hash FROM iam_recovery_codes',
+    'reset token hash' => 'SELECT token_hash FROM iam_password_resets',
+]);

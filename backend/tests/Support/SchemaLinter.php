@@ -40,6 +40,12 @@ final class SchemaLinter
 
     public const MODULE_PREFIXES = ['iam_', 'aud_', 'sys_', 'hr_', 'cat_', 'pos_', 'pay_', 'rpt_', 'prv_'];
 
+    /** Reference data written only by seeders as app_migrator; app_rw may read it but never change it (AC-02). */
+    public const REFERENCE_TABLES = ['iam_roles', 'iam_permissions', 'iam_role_permissions'];
+
+    /** Rows are inserted and later purged, never edited (iam_login_attempts: 90-day retention). */
+    public const PURGE_ONLY_TABLES = ['iam_login_attempts'];
+
     public const APPEND_ONLY_TABLES = ['aud_logs', 'cat_profile_versions', 'pay_loan_ledger', 'prv_disposal_log', 'prv_dsar_events', 'prv_incident_events'];
 
     /** PCI-01: the only columns pos_payments may ever have. */
@@ -101,7 +107,7 @@ final class SchemaLinter
             if (($c === 'ulid' || str_ends_with($c, '_ulid')) && ($columnType !== 'char(26)' || $col->co !== 'ascii_bin')) {
                 $violations[] = new SchemaViolation($t, $c, self::ULID_NOT_CHAR26_ASCII_BIN, "{$columnType} {$col->co}");
             }
-            if (self::isForbiddenName($c)) {
+            if (self::isForbiddenName($c) && ! self::isPasswordFlag($c, $columnType)) {
                 $violations[] = new SchemaViolation($t, $c, self::FORBIDDEN_COLUMN_NAME);
             }
             if ($t === 'pos_payments' && ! in_array($c, self::POS_PAYMENTS_COLUMNS, true)) {
@@ -149,6 +155,15 @@ final class SchemaLinter
         }
 
         return null;
+    }
+
+    /**
+     * 01b §6.2 defines iam_users.must_change_password (BOOL). A 0/1 flag cannot hold a password, so this one
+     * name is allowed when its type is tinyint(1); any other type still fails.
+     */
+    private static function isPasswordFlag(string $column, string $columnType): bool
+    {
+        return $column === 'must_change_password' && $columnType === 'tinyint(1)';
     }
 
     /**

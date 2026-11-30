@@ -43,6 +43,8 @@ return [
     'connections' => [
         'mysql' => $mysql((string) env('DB_USERNAME', 'app_rw'), (string) env('DB_PASSWORD', '')),
         'migrator' => $mysql((string) env('DB_MIGRATOR_USERNAME', 'app_migrator'), (string) env('DB_MIGRATOR_PASSWORD', '')),
+        // Read-only investigations and reporting (01b §7); also used by tests to prove column-level grants.
+        'readonly' => $mysql((string) env('DB_READONLY_USERNAME', 'app_readonly'), (string) env('DB_READONLY_PASSWORD', '')),
     ],
 
     /*

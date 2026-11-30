@@ -10,6 +10,8 @@
 --
 -- Append-only tables (SELECT, INSERT only for app_rw): aud_logs, cat_profile_versions, pay_loan_ledger,
 -- prv_disposal_log, prv_dsar_events, prv_incident_events.
+-- Reference tables (seeded by app_migrator; no UPDATE/DELETE for app_rw, AC-02): iam_roles, iam_permissions,
+-- iam_role_permissions. The schema-level INSERT below still applies to them; nothing in the app inserts there.
 
 -- app_rw: the running application (web, queue, scheduler).
 GRANT SELECT, INSERT ON `{{DB}}`.* TO 'app_rw'@'%';
@@ -29,6 +31,15 @@ GRANT UPDATE ON `{{DB}}`.`aud_chain_head` TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`sys_settings`         TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`sys_idempotency_keys` TO 'app_rw'@'%';
 
+-- Identity (spec 05). iam_roles, iam_permissions, iam_role_permissions are reference data: no UPDATE/DELETE.
+GRANT UPDATE, DELETE ON `{{DB}}`.`iam_users`           TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`iam_user_roles`      TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`iam_mfa`             TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`iam_recovery_codes`  TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`iam_password_resets` TO 'app_rw'@'%';
+-- Login attempts are never edited, only purged after 90 days.
+GRANT DELETE ON `{{DB}}`.`iam_login_attempts` TO 'app_rw'@'%';
+
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).
 GRANT SELECT ON `{{DB}}`.`jobs`           TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`job_batches`    TO 'app_readonly'@'%';
@@ -41,3 +52,14 @@ GRANT SELECT (`id`, `ulid`, `occurred_at`, `actor_user_ulid`, `actor_role`, `act
       ON `{{DB}}`.`aud_logs` TO 'app_readonly'@'%';
 GRANT SELECT (`id`, `idem_key`, `user_ulid`, `method`, `path`, `response_status`, `created_at`)
       ON `{{DB}}`.`sys_idempotency_keys` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`iam_roles`            TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`iam_permissions`      TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`iam_role_permissions` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`iam_user_roles`       TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`iam_login_attempts`   TO 'app_readonly'@'%';
+GRANT SELECT (`id`, `ulid`, `username`, `email_bidx`, `display_name`, `status`, `must_change_password`, `failed_attempts`,
+              `locked_until`, `last_login_at`, `employee_ulid`, `created_by`, `version`, `created_at`, `updated_at`)
+      ON `{{DB}}`.`iam_users` TO 'app_readonly'@'%';
+GRANT SELECT (`user_id`, `confirmed_at`, `last_used_step`) ON `{{DB}}`.`iam_mfa` TO 'app_readonly'@'%';
+GRANT SELECT (`id`, `user_id`, `used_at`) ON `{{DB}}`.`iam_recovery_codes` TO 'app_readonly'@'%';
+GRANT SELECT (`id`, `user_id`, `expires_at`, `used_at`, `created_at`) ON `{{DB}}`.`iam_password_resets` TO 'app_readonly'@'%';

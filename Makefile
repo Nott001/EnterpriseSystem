@@ -21,7 +21,7 @@ help: ## List targets
 setup: certs ## First-time setup: TLS certs and a .env with generated secrets
 	@if [[ ! -f .env ]]; then \
 	  cp .env.example .env; \
-	  for k in DB_PASSWORD DB_MIGRATOR_PASSWORD DB_READONLY_PASSWORD MYSQL_ROOT_PASSWORD AWS_SECRET_ACCESS_KEY; do \
+	  for k in DB_PASSWORD DB_MIGRATOR_PASSWORD DB_READONLY_PASSWORD MYSQL_ROOT_PASSWORD AWS_SECRET_ACCESS_KEY BLIND_INDEX_KEY; do \
 	    sed -i "s|^$$k=.*|$$k=$$(openssl rand -hex 24)|" .env; \
 	  done; \
 	  sed -i "s|^APP_KEY=.*|APP_KEY=base64:$$(openssl rand -base64 32)|" .env; \
@@ -47,7 +47,7 @@ down: ## Stop the stack
 fresh: ## Rebuild erp_dev: migrate (as app_migrator), apply grants, seed, ensure the MinIO bucket
 	$(ARTISAN) migrate:fresh --database=migrator --force
 	$(ARTISAN) db:grants --database=erp_dev
-	$(ARTISAN) db:seed --force
+	$(ARTISAN) db:seed --database=migrator --force
 	$(ARTISAN) storage:ensure-bucket
 
 grants: ## Apply infra/db/grants.sql to erp_dev and erp_test

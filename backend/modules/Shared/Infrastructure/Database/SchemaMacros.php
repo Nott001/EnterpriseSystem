@@ -77,6 +77,24 @@ final class SchemaMacros
             return $this->string($column, 255);
         });
 
+        // ENC: Laravel encrypter payload (01b §3). Never indexed, never in WHERE.
+        Blueprint::macro('enc', function (string $column): ColumnDefinition {
+            /** @var Blueprint $this */
+            return $this->text($column);
+        });
+
+        // BIDX: hex HMAC-SHA256 blind index of the normalised value (01b §3, CRY-03).
+        Blueprint::macro('bidx', function (string $column): ColumnDefinition {
+            /** @var Blueprint $this */
+            return $this->char($column, 64)->charset('ascii')->collation('ascii_bin');
+        });
+
+        // VER: optimistic lock; the ETag is "ulid:version" (01b §3, 02 §5).
+        Blueprint::macro('ver', function (): ColumnDefinition {
+            /** @var Blueprint $this */
+            return $this->unsignedInteger('version')->default(1);
+        });
+
         Blueprint::macro('stamps', function (): void {
             /** @var Blueprint $this */
             $this->dateTime('created_at', 6);

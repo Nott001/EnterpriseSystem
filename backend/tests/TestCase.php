@@ -17,6 +17,7 @@ abstract class TestCase extends BaseTestCase
         $schema = TestDatabase::name();
         $app['config']->set('database.connections.mysql.database', $schema);
         $app['config']->set('database.connections.migrator.database', $schema);
+        $app['config']->set('database.connections.readonly.database', $schema);
 
         return $app;
     }

@@ -58,6 +58,7 @@ it('flags each rule exactly where it is broken', function (string $ddl, string $
     'pan column' => ['CREATE TABLE {s}.aud_pan (id BIGINT UNSIGNED PRIMARY KEY, pan_hash CHAR(64))', 'aud_pan.pan_hash:FORBIDDEN_COLUMN_NAME'],
     'cvv column' => ['CREATE TABLE {s}.aud_cvv (id BIGINT UNSIGNED PRIMARY KEY, cvv2 CHAR(4))', 'aud_cvv.cvv2:FORBIDDEN_COLUMN_NAME'],
     'password column' => ['CREATE TABLE {s}.aud_pw (id BIGINT UNSIGNED PRIMARY KEY, password VARCHAR(100))', 'aud_pw.password:FORBIDDEN_COLUMN_NAME'],
+    'password flag that is not boolean' => ['CREATE TABLE {s}.aud_pwf (id BIGINT UNSIGNED PRIMARY KEY, must_change_password VARCHAR(100))', 'aud_pwf.must_change_password:FORBIDDEN_COLUMN_NAME'],
     'indexed encrypted column' => ['CREATE TABLE {s}.aud_enc (id BIGINT UNSIGNED PRIMARY KEY, tin_enc TEXT, INDEX idx_enc (tin_enc(10)))', 'aud_enc.tin_enc:ENC_INDEXED'],
     'cross-module foreign key' => [
         'CREATE TABLE {s}.aud_parent (id BIGINT UNSIGNED PRIMARY KEY);'
@@ -73,7 +74,7 @@ it('flags each rule exactly where it is broken', function (string $ddl, string $
 it('accepts columns that follow the standard', function (): void {
     scratch('CREATE TABLE {s}.aud_good (id BIGINT UNSIGNED PRIMARY KEY, ulid CHAR(26) CHARACTER SET ascii COLLATE ascii_bin, '
         .'total_centavos BIGINT, vat_ppm INT UNSIGNED, company_name VARCHAR(100), password_hash VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin, '
-        .'occurred_at DATETIME(6), tin_enc TEXT)');
+        .'occurred_at DATETIME(6), tin_enc TEXT, must_change_password TINYINT(1))');
 
     expect(lintScratch())->toBe([]);
 });
