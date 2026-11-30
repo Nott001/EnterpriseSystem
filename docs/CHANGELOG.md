@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to ERP-lite. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added — Spec 04: Foundation and walking skeleton
+
+- **Local stack:** Docker Compose with nginx (TLS from a local dev CA), PHP-FPM 8.4, MySQL 8.4 LTS (TLS,
+  four least-privilege users), MinIO (S3) and Mailpit, plus Node and Playwright tool containers. Make targets: `setup`, `up`, `install`,
+  `fresh`, `build`, `test`, `fixtures`, `e2e`, `hooks`, `ci` and one target per CI job.
+- **Backend (Laravel 13):** a modular monolith with ten modules under `backend/modules`. Deptrac and Pest
+  architecture tests enforce module boundaries and Domain purity.
+- **Shared kernel:** `Math::divRoundHalfUp`, `Money` (integer centavos), `Rate` (ppm), `Hours` (×100),
+  ULIDs, `Clock`, `EventBus`, `TransactionManager`, `ListQuery` and `Paginator`.
+- **HTTP platform:**
+  - RFC 9457 Problem Details with a stable `code` and `trace_id`; no stack traces when debug is off.
+  - JSON-only requests; `StrictFormRequest` rejects unknown fields.
+  - Security headers, CORS and named rate limiters.
+  - Idempotency keys with an atomic claim, replay of the stored response, 409 while in progress and 422
+    when a key is reused with a different body.
+  - ETag and If-Match helpers.
+  - `/api/v1/health` (public) and `/api/v1/health/ready` (localhost or monitor IPs only).
+- **Audit:** `AuditLogger` writes a hash chain to `aud_logs`, serialised on `aud_chain_head`, with field
+  classification and redaction. `audit:verify` names the first broken row.
+- **Settings:** `SettingsReader` with a cached reader and a database store.
+- **Database:**
+  - The `db:grants` command applies least-privilege grants; `app_rw` cannot change `aud_logs`.
+  - A schema linter enforces the 01b rules (prefixes, types, charset, ULIDs, money and rate columns,
+    indexed foreign keys, no cross-module foreign keys, no card data).
+- **Storage:** the `storage:ensure-bucket` command creates the local MinIO bucket.
+- **Frontend (vanilla JS, Vite 8):**
+  - An `html` tagged template that escapes by default, with Trusted Types under a strict CSP. ESLint bans
+    HTML sinks outside `core/html.js`.
+  - Core modules: router, API client, session, store, events, forms, money and rate, errors,
+    idempotency and a11y.
+  - Design-system tokens and styles: light and dark themes, plus print styles.
+  - Components: app shell, data table (cards or scroll layout), toast, modal, confirm, form field,
+    money input, pagination and tabs.
+  - Error pages for 401, 403, 404, 419, 429 and 500.
+  - A component gallery, included only in builds made with `VITE_ENABLE_GALLERY=true`.
+- **Shared fixtures:** money and rounding fixtures in `shared/fixtures`, run by both the PHP and the JS
+  test suites.
+- **API contract:** `docs/openapi.yaml` (OpenAPI 3.1), linted by Spectral. `api:drift` fails when routes
+  and the document disagree, and an architecture test requires a permission on every non-public route.
+- **CI and supply chain:**
+  - A GitHub Actions workflow (php, js, e2e, security, openapi and migrations jobs) with SHA-pinned
+    actions and digest-pinned tool images.
+  - Dependabot with a seven-day cooldown.
+  - Semgrep, Gitleaks (CI and a pre-commit hook that also works in git worktrees) and `composer audit`
+    / `npm audit`.
+  - Coverage at least 80%, and an architecture canary that proves the boundary checks fail when they
+    should.
+- **UI test matrix:** Playwright with axe across nine projects: Chromium at 320, 390, 768, 1024, 1366
+  and 1920 px, WebKit at 390 and 1024 px, and Firefox at 1920 px.
+- **Docs:** ADRs 001–016, runbooks for local development and repository settings, and the README quick
+  start.
+
+### Fixed — found during Spec 04 verification
+
+- Failed-query log messages no longer include bound values or quoted literals (LOG-04).
+- The MySQL init script no longer breaks on a new data volume (escaped the `erp_test%` grant in the heredoc).
+- The Gitleaks pre-commit hook now scans commits made in git worktrees.
