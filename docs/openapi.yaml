@@ -25,6 +25,8 @@ servers:
 tags:
   - name: Health
     description: Liveness and readiness probes.
+  - name: Auth
+    description: Sign-in, MFA, step-up and password recovery (spec 05).
 security:
   - cookieAuth: []
 paths:
@@ -100,6 +102,181 @@ paths:
                 instance: /api/v1/health/ready
                 code: NOT_READY
                 trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+  /auth/csrf:
+    get:
+      operationId: getAuthCsrf
+      tags: [Auth]
+      summary: Start a session and set the XSRF-TOKEN cookie.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      security: []
+      x-permission: public
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '204':
+          description: Session started; the XSRF-TOKEN cookie is set.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/login:
+    post:
+      operationId: postAuthLogin
+      tags: [Auth]
+      summary: Check a username and password.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      security: []
+      x-permission: public
+      x-rate-limit: login
+      x-audited: true
+      responses:
+        '200':
+          description: Password accepted; `data.status` names the next step.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '423':
+          description: Locked after too many failed attempts (correct password only).
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/mfa/verify:
+    post:
+      operationId: postAuthMfaVerify
+      tags: [Auth]
+      summary: Check a TOTP or recovery code for a pending sign-in.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      x-permission: pending sign-in
+      x-rate-limit: mfa
+      x-audited: true
+      responses:
+        '200':
+          description: Code accepted; `data.status` names the next step.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/logout:
+    post:
+      operationId: postAuthLogout
+      tags: [Auth]
+      summary: Sign out and delete the session.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '204':
+          description: Signed out.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/me:
+    get:
+      operationId: getAuthMe
+      tags: [Auth]
+      summary: The signed-in user, their permissions and the session expiry times.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The current user and session.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/reauth:
+    post:
+      operationId: postAuthReauth
+      tags: [Auth]
+      summary: Confirm the password or a TOTP code for step-up (valid 10 minutes).
+      description: Stub; the full schema follows in spec 05 Task 8.
+      x-permission: authenticated
+      x-rate-limit: mfa
+      x-audited: true
+      responses:
+        '200':
+          description: Step-up granted; `data.reauth_until` says until when.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/password/forgot:
+    post:
+      operationId: postAuthPasswordForgot
+      tags: [Auth]
+      summary: Email a password reset link if the address belongs to an account.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      security: []
+      x-permission: public
+      x-rate-limit: password-reset
+      x-audited: true
+      responses:
+        '202':
+          description: Accepted, whether or not the account exists.
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/password/reset:
+    post:
+      operationId: postAuthPasswordReset
+      tags: [Auth]
+      summary: Set a new password with a reset token.
+      description: Stub; the full schema follows in spec 05 Task 8.
+      security: []
+      x-permission: public
+      x-rate-limit: password-reset
+      x-audited: true
+      responses:
+        '204':
+          description: Password changed; every session was signed out.
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 components:
   securitySchemes:
     cookieAuth:
