@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * Route table (01 §6). Spec 04 ships only public pages: the empty home page and the error
- * pages. The component gallery exists only in builds made with VITE_ENABLE_GALLERY=true
+ * Route table (01 §6). Spec 04 ships the empty home page and the error pages; spec 05 adds the
+ * sign-in pages (`guest` and `step` routes, see core/router.js) and the privacy notice. The component gallery exists only in builds made with VITE_ENABLE_GALLERY=true
  * (e2e and local development); production builds drop it and its chunk.
  */
 import { html } from './core/html.js';
@@ -46,6 +46,45 @@ export const routes = [
   { path: '/419', title: sessionExpiredPage.title ?? '', auth: false, lazy: now(sessionExpiredPage) },
   { path: '/429', title: tooManyRequestsPage.title ?? '', auth: false, lazy: now(tooManyRequestsPage) },
   { path: '/500', title: serverErrorPage.title ?? '', auth: false, lazy: now(serverErrorPage) },
+
+  // Sign-in (spec 05). Lazy chunks; the enrollment chunk pulls in `uqr` only when needed.
+  { path: '/login', title: 'Sign in', auth: false, guest: true, lazy: () => import('./modules/auth/login-page.js') },
+  {
+    path: '/login/mfa',
+    title: 'Two-step verification',
+    auth: false,
+    step: 'pending_mfa',
+    lazy: () => import('./modules/auth/mfa-page.js'),
+  },
+  {
+    path: '/login/change-password',
+    title: 'Change your password',
+    auth: false,
+    step: 'password_change',
+    lazy: () => import('./modules/auth/change-password-page.js'),
+  },
+  {
+    path: '/login/enroll-mfa',
+    title: 'Set up two-step verification',
+    auth: false,
+    step: 'mfa_enrollment',
+    lazy: () => import('./modules/auth/enroll-mfa-page.js'),
+  },
+  {
+    path: '/forgot-password',
+    title: 'Reset your password',
+    auth: false,
+    guest: true,
+    lazy: () => import('./modules/auth/forgot-password-page.js'),
+  },
+  {
+    path: '/reset-password',
+    title: 'Choose a new password',
+    // Not `guest`: a signed-in user following an emailed link still gets to use it.
+    auth: false,
+    lazy: () => import('./modules/auth/reset-password-page.js'),
+  },
+  { path: '/privacy', title: 'Privacy notice', auth: false, lazy: () => import('./modules/auth/privacy-page.js') },
 ];
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {

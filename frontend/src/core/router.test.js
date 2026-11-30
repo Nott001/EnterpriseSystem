@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRouter } from './router.js';
+import { createRouter, isSafeNext, safeNext } from './router.js';
 import { BEFORE_NAVIGATE, on } from './events.js';
 
 /**
@@ -20,13 +20,17 @@ function makePage(title) {
   };
 }
 
-/** @param {Partial<{ authenticated: boolean, mfa: boolean, permissions: string[] }>} [state] */
+/**
+ * @param {Partial<{ authenticated: boolean, mfa: boolean, permissions: string[], stage: string | null }>} [state]
+ */
 function makeSession(state = {}) {
   const { authenticated = true, mfa = false, permissions = [] } = state;
+  const stage = state.stage !== undefined ? state.stage : authenticated ? (mfa ? 'pending_mfa' : 'complete') : null;
   return {
     isAuthenticated: () => authenticated,
-    mfaPending: () => mfa,
+    mfaPending: () => mfa || (stage !== null && stage !== 'complete'),
     hasPermission: (/** @type {string} */ code) => permissions.includes(code),
+    stage: () => /** @type {any} */ (stage),
   };
 }
 
@@ -98,38 +102,6 @@ describe('createRouter', () => {
     await router.navigate('/nope');
     expect(p.notFound.render).toHaveBeenCalled();
     expect(document.title).toBe('Page not found · ERP-lite');
-  });
-
-  it('shows the 401 page for an auth route when not signed in (stub session)', async () => {
-    const p = pages();
-    const secret = makePage('Secret');
-    const router = track({
-      routes: [{ path: '/secret', title: 'Secret', lazy: async () => ({ default: secret }) }],
-      outlet,
-      session: { isAuthenticated: () => false, mfaPending: () => false, hasPermission: () => false },
-      pages: p,
-      appName: 'ERP-lite',
-    });
-    await router.start();
-    await router.navigate('/secret');
-    expect(p.unauthorized.render).toHaveBeenCalled();
-    expect(secret.render).not.toHaveBeenCalled();
-  });
-
-  it('shows the 401 page while MFA is pending', async () => {
-    const p = pages();
-    const secret = makePage('Secret');
-    const router = track({
-      routes: [{ path: '/secret', title: 'Secret', lazy: async () => ({ default: secret }) }],
-      outlet,
-      session: makeSession({ mfa: true }),
-      pages: p,
-      appName: 'ERP-lite',
-    });
-    await router.start();
-    await router.navigate('/secret');
-    expect(p.unauthorized.render).toHaveBeenCalled();
-    expect(secret.render).not.toHaveBeenCalled();
   });
 
   it('shows the 403 page when the permission is missing', async () => {
@@ -397,5 +369,182 @@ describe('createRouter', () => {
     expect(error.render).toHaveBeenCalled();
     expect(logged).toHaveBeenCalled();
     expect(document.title).toBe('Something went wrong · ERP-lite');
+  });
+});
+
+describe('safeNext / isSafeNext (Review Focus 4)', () => {
+  const hostile = [
+    '//evil.example',
+    '/\\evil.example',
+    'https://evil.example',
+    'javascript:alert(1)',
+    '/%2F%2Fevil.example',
+    '\\\\evil',
+    '',
+    '/%5Cevil.example',
+    '/\t/evil.example',
+    ' /admin',
+    'admin/users',
+    '/%E0%A4%A',
+  ];
+  for (const value of hostile) {
+    it(`sends ${JSON.stringify(value)} to /`, () => {
+      expect(isSafeNext(value)).toBe(false);
+      expect(safeNext(value)).toBe('/');
+    });
+  }
+
+  it('treats null and undefined as /', () => {
+    expect(safeNext(null)).toBe('/');
+    expect(safeNext(undefined)).toBe('/');
+  });
+
+  it('keeps a same-origin path with query and hash', () => {
+    expect(isSafeNext('/admin/users?status=active#x')).toBe(true);
+    expect(safeNext('/admin/users?status=active#x')).toBe('/admin/users?status=active#x');
+    expect(safeNext('/')).toBe('/');
+  });
+});
+
+describe('router auth guard', () => {
+  /** @param {Partial<import('./router.js').Route>[]} extra */
+  const authRoutes = (extra = []) => [
+    { path: '/', title: 'Home', auth: false, lazy: async () => makePage('Home') },
+    { path: '/login', title: 'Sign in', auth: false, guest: true, lazy: async () => makePage('Sign in') },
+    {
+      path: '/login/mfa',
+      title: 'Verify',
+      auth: false,
+      step: /** @type {const} */ ('pending_mfa'),
+      lazy: async () => makePage('Verify'),
+    },
+    {
+      path: '/login/change-password',
+      title: 'Change password',
+      auth: false,
+      step: /** @type {const} */ ('password_change'),
+      lazy: async () => makePage('Change password'),
+    },
+    {
+      path: '/login/enroll-mfa',
+      title: 'Enroll',
+      auth: false,
+      step: /** @type {const} */ ('mfa_enrollment'),
+      lazy: async () => makePage('Enroll'),
+    },
+    { path: '/privacy', title: 'Privacy', auth: false, lazy: async () => makePage('Privacy') },
+    { path: '/admin/users', title: 'Users', permission: 'users.read', lazy: async () => makePage('Users') },
+    ...extra.map((r) => /** @type {import('./router.js').Route} */ (r)),
+  ];
+
+  /** @param {ReturnType<typeof makeSession>} session */
+  const start = async (session, path = '/') => {
+    history.replaceState(null, '', path);
+    const router = track({ routes: authRoutes(), outlet, session, pages: pages(), appName: 'ERP-lite' });
+    await router.start();
+    return router;
+  };
+
+  it('redirects an unauthenticated user to /login?next=<path>', async () => {
+    const router = await start(makeSession({ authenticated: false }), '/admin/users');
+    expect(location.pathname + location.search).toBe('/login?next=%2Fadmin%2Fusers');
+    expect(outlet.querySelector('h1')?.textContent).toBe('Sign in');
+    expect(router.current?.route?.path).toBe('/login');
+  });
+
+  it('keeps the query string in next', async () => {
+    await start(makeSession({ authenticated: false }), '/admin/users?status=active');
+    expect(new URLSearchParams(location.search).get('next')).toBe('/admin/users?status=active');
+  });
+
+  it('does not load the protected page module on redirect', async () => {
+    const lazy = vi.fn(async () => makePage('Secret'));
+    history.replaceState(null, '', '/secret');
+    const router = track({
+      routes: [...authRoutes(), { path: '/secret', title: 'Secret', lazy }],
+      outlet,
+      session: makeSession({ authenticated: false }),
+      pages: pages(),
+      appName: 'ERP-lite',
+    });
+    await router.start();
+    expect(lazy).not.toHaveBeenCalled();
+    expect(location.pathname).toBe('/login');
+  });
+
+  it('sends /login to / when already signed in', async () => {
+    await start(makeSession({ permissions: ['users.read'] }), '/login');
+    expect(location.pathname).toBe('/');
+  });
+
+  it('sends /login?next= to the safe next path when already signed in', async () => {
+    await start(makeSession({ permissions: ['users.read'] }), '/login?next=%2Fadmin%2Fusers');
+    expect(location.pathname).toBe('/admin/users');
+  });
+
+  it('never follows a hostile next when already signed in', async () => {
+    await start(makeSession(), '/login?next=%2F%2Fevil.example');
+    expect(location.href).toBe(`${location.origin}/`);
+  });
+
+  it('sends a restricted session to its step page, carrying next', async () => {
+    await start(makeSession({ stage: 'password_change' }), '/admin/users');
+    expect(location.pathname).toBe('/login/change-password');
+    expect(new URLSearchParams(location.search).get('next')).toBe('/admin/users');
+    expect(outlet.querySelector('h1')?.textContent).toBe('Change password');
+  });
+
+  it('sends a restricted session away from another step page and from /login', async () => {
+    await start(makeSession({ stage: 'mfa_enrollment' }), '/login/change-password');
+    expect(location.pathname).toBe('/login/enroll-mfa');
+    await start(makeSession({ stage: 'mfa_enrollment' }), '/login');
+    expect(location.pathname).toBe('/login/enroll-mfa');
+  });
+
+  it('lets a restricted session open public pages', async () => {
+    await start(makeSession({ stage: 'password_change' }), '/privacy');
+    expect(location.pathname).toBe('/privacy');
+  });
+
+  it('treats mfaPending without stage() as the MFA step', async () => {
+    history.replaceState(null, '', '/admin/users');
+    const router = track({
+      routes: authRoutes(),
+      outlet,
+      session: { isAuthenticated: () => true, mfaPending: () => true, hasPermission: () => true },
+      pages: pages(),
+      appName: 'ERP-lite',
+    });
+    await router.start();
+    expect(location.pathname).toBe('/login/mfa');
+  });
+
+  it('lets a signed-out visitor open the MFA step (the pending login is server-side)', async () => {
+    await start(makeSession({ authenticated: false }), '/login/mfa');
+    expect(location.pathname).toBe('/login/mfa');
+  });
+
+  it('sends a signed-out visitor away from the password and enrollment steps', async () => {
+    await start(makeSession({ authenticated: false }), '/login/change-password');
+    expect(location.pathname).toBe('/login');
+  });
+
+  it('sends a fully signed-in user away from step pages', async () => {
+    await start(makeSession(), '/login/enroll-mfa?next=%2Fadmin%2Fusers');
+    expect(location.pathname).toBe('/admin/users');
+  });
+
+  it('shows 403 for a signed-in user without the permission', async () => {
+    const p = pages();
+    history.replaceState(null, '', '/admin/users');
+    const router = track({ routes: authRoutes(), outlet, session: makeSession(), pages: p, appName: 'ERP-lite' });
+    await router.start();
+    expect(p.forbidden.render).toHaveBeenCalled();
+  });
+
+  it('redirects on navigate() too', async () => {
+    const router = await start(makeSession({ authenticated: false }), '/');
+    await router.navigate('/admin/users');
+    expect(location.pathname + location.search).toBe('/login?next=%2Fadmin%2Fusers');
   });
 });
