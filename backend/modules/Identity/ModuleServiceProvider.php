@@ -14,9 +14,11 @@ use Modules\Identity\Contracts\UserAccountExtensionSlot;
 use Modules\Identity\Contracts\UserDirectory;
 use Modules\Identity\Domain\Passwords\BreachedPasswordList;
 use Modules\Identity\Infrastructure\Auth\CurrentUserAuthorizer;
+use Modules\Identity\Infrastructure\Auth\SessionCurrentUser;
 use Modules\Identity\Infrastructure\Console\CreateSuperAdminCommand;
 use Modules\Identity\Infrastructure\Console\PurgeIdentityDataCommand;
-use Modules\Identity\Infrastructure\Auth\SessionCurrentUser;
+use Modules\Identity\Infrastructure\Console\TestLoginCommand;
+use Modules\Identity\Infrastructure\Console\TestMfaCommand;
 use Modules\Identity\Infrastructure\DatabaseUserDirectory;
 use Modules\Identity\Infrastructure\InMemoryUserAccountExtensionSlot;
 use Modules\Identity\Infrastructure\NullEmployeeLookup;
@@ -60,6 +62,11 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->commands([CreateSuperAdminCommand::class, PurgeIdentityDataCommand::class]);
+
+            // Two-process race tests (Review Focus 1 and 2) only.
+            if ($this->app->environment('testing')) {
+                $this->commands([TestLoginCommand::class, TestMfaCommand::class]);
+            }
         }
         // 18:10 UTC = 02:10 in Manila, after the idempotency purge.
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
