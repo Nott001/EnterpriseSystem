@@ -67,6 +67,13 @@
 - Neither later fix touches the frontend, so the clean Playwright run (taken after the CSS changes) still covers the current UI.
 - Rerun `make ci` once the host is quiet.
 
+**Final run on `6877dc6` (after the focus fix).**
+- Pint, PHPStan, Deptrac, Pest (417 tests), Vitest (361), lint, types, build, Spectral, `api:drift`, migrations, Semgrep, Gitleaks and both audits passed.
+- In the Playwright matrix, all 6 Chromium projects (234 tests, including the new focus-outline test) passed.
+- The run then stopped at WebKit's first test, which took 3 minutes against a 30-second timeout.
+- `vmstat` showed 77% CPU steal time: this machine is a virtual machine, and its hypervisor was taking most of the CPU. Earlier clean runs passed WebKit and Firefox.
+- A full matrix run needs a host without heavy steal time, or GitHub CI.
+
 **Playwright note.**
 - The matrix runs one browser at a time by default (`E2E_WORKERS` raises it), because the Docker VM on this machine has 2.6 GiB.
 - A later full run, while other local stacks were running at a load average of about 12, had tests take 2 to 6 minutes against a 30-second timeout. Those runs failed through starvation, not assertions. The same tests pass when the host is not overloaded.
