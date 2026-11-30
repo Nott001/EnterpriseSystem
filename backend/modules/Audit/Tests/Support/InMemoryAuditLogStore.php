@@ -47,4 +47,28 @@ final class InMemoryAuditLogStore implements AuditLogStore
 
         return array_slice($rows, 0, $limit);
     }
+
+    public function idRange(\DateTimeImmutable $from, \DateTimeImmutable $to): ?array
+    {
+        $ids = array_keys(array_filter($this->rows, fn (array $r): bool => $r['occurred_at'] >= $from && $r['occurred_at'] < $to));
+
+        return $ids === [] ? null : [min($ids), max($ids)];
+    }
+
+    public function hashBefore(int $id): ?string
+    {
+        $before = array_filter($this->rows, fn (array $r): bool => $r['id'] < $id);
+
+        return $before === [] ? null : (string) $before[max(array_keys($before))]['hash'];
+    }
+
+    public function rowsBetween(int $afterId, int $lastId, int $limit): array
+    {
+        return array_values(array_filter($this->rowsAfter($afterId, $limit), fn (array $r): bool => $r['id'] <= $lastId));
+    }
+
+    public function hasRowsAfter(int $id): bool
+    {
+        return array_filter($this->rows, fn (array $r): bool => $r['id'] > $id) !== [];
+    }
 }
