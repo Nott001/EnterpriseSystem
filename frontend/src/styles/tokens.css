@@ -126,6 +126,9 @@
   --danger-text: var(--red-text);
 
   --focus-ring: 0 0 0 3px rgba(34, 97, 250, 0.35);
+  /* Solid focus outline (ADR 008 amendment, WCAG 1.4.11: 3:1 or more on every surface, both themes).
+     Defined once on :root; the dark themes redefine --text-link on the same element. */
+  --focus-outline: var(--text-link);
 
   /* ---------- Chart palette (order matters) ---------- */
   --chart-1: var(--blue-500);

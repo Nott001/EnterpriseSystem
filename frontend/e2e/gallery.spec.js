@@ -35,6 +35,24 @@ test.describe('component gallery', () => {
     await expectPageBaseline(page);
   });
 
+  test('keyboard focus shows a solid 2px outline in both themes (ADR 008, WCAG 1.4.11)', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      for (const target of [page.locator('main button').first(), page.locator('main input').first()]) {
+        await target.focus();
+        const style = await target.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { style: s.outlineStyle, width: s.outlineWidth, color: s.outlineColor };
+        });
+        expect(style.style, `${theme} outline style`).toBe('solid');
+        expect(style.width, `${theme} outline width`).toBe('2px');
+        expect(style.color, `${theme} outline colour`).toBe(
+          theme === 'light' ? 'rgb(34, 97, 250)' : 'rgb(126, 164, 255)',
+        );
+      }
+    }
+  });
+
   test('record lists are cards on phones and a table from 720px', async ({ page }) => {
     const employees = page.locator('app-data-table#gallery-employees');
     const cards = employees.locator('.record-list');

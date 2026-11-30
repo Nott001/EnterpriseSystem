@@ -131,9 +131,10 @@ Contrast check by hand:
 | Body text `--text` | #4e5864 on #fff | > 7:1 | 4.5:1 | ✅ |
 | Muted text `--text-muted` | #636e80 on #fff / #f2f6ff | 5.16 / 4.76 | 4.5:1 | ✅ |
 | Link `--text-link` | #2261fa on #fff / #f2f6ff | 5.05 / 4.67 | 4.5:1 | ✅ |
-| **Focus ring `--focus-ring`** | 3px #2261fa at 35% on #fff | **1.67** (dark mode 1.44) | 3:1 (1.4.11) | ❌ |
+| Focus ring alone (before the fix) | 3px #2261fa at 35% on #fff | 1.67 (dark mode 1.44) | 3:1 (1.4.11) | ❌, then fixed |
+| **Focus outline `--focus-outline`** (fix) | solid 2px #2261fa / #7ea4ff | 4.67 or more light / 5.9 or more dark | 3:1 | ✅ |
 
-- **A1 (major, owner decision):** the design-system focus ring is too faint for WCAG 1.4.11. ADR 008 kept the ring and only added a forced-colours outline. Fixing it changes the design system's look, so it needs the owner's decision. The proposal: a solid 2px outline in `--primary` (5.05:1 on white) with a 2px offset, using `--text-link` in dark mode (3.34:1 or more), and keeping the soft halo outside it. Record this as an ADR 008 amendment.
+- **A1 (major): fixed with the owner's approval.** The design-system ring alone failed WCAG 1.4.11. Every focusable element now gets a solid 2px outline in `--focus-outline` (the link colour), and the soft halo is kept (ADR 008 amendment). Covered by `styles.test.js` (rules plus a contrast check against every surface token) and the e2e test "keyboard focus shows a solid 2px outline in both themes".
 - Reduced motion, forced colours, focus not hidden under sticky bars, and the skip link are all in place.
 
 ## 5. STRIDE: new surface

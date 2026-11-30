@@ -46,10 +46,72 @@ describe('tokens.css', () => {
   });
 });
 
+/** WCAG relative luminance contrast of two #rrggbb colours. */
+function contrast(a, b) {
+  const lum = (hex) => {
+    const [r, g, b2] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b2;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** The value of a custom property in each block of tokens.css that sets it, in file order. */
+function tokenValues(name) {
+  return [...tokens.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))].map((m) => m[1].trim());
+}
+
+describe('focus outline contrast (WCAG 1.4.11)', () => {
+  it('derives the outline colour from the link colour', () => {
+    expect(tokens).toMatch(/--focus-outline:\s*var\(--text-link\);/);
+  });
+
+  it('reaches 3:1 against every page and surface colour in light and dark themes', () => {
+    const [lightLink, ...darkLinks] = tokenValues('--text-link');
+    expect(lightLink).toBe('var(--blue-500)');
+    const light = tokenValues('--blue-500')[0];
+    const dark = darkLinks[0];
+    expect(darkLinks.every((v) => v === dark)).toBe(true);
+
+    const lightBackgrounds = [
+      '#ffffff',
+      tokenValues('--gray-25')[0],
+      tokenValues('--bg-app-solid')[0],
+      tokenValues('--blue-50')[0],
+    ];
+    // Index 1 is the [data-theme='dark'] block; the prefers-color-scheme block repeats it.
+    const darkBackgrounds = ['--surface', '--surface-sunken', '--bg-app-solid', '--surface-hover'].map(
+      (name) => tokenValues(name)[1],
+    );
+    expect(darkBackgrounds.every((v) => /^#[0-9a-f]{6}$/i.test(v))).toBe(true);
+    for (const bg of lightBackgrounds) expect(contrast(light, bg), `light on ${bg}`).toBeGreaterThanOrEqual(3);
+    for (const bg of darkBackgrounds) expect(contrast(dark, bg), `dark on ${bg}`).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('focus outline in components', () => {
+  it('gives text inputs the same solid outline on focus', () => {
+    expect(components).toMatch(
+      /\.input:focus,\s*\.select:focus,\s*\.textarea:focus\s*{[^}]*outline:\s*2px solid var\(--focus-outline\);/,
+    );
+  });
+
+  it('draws the outline inside segmented buttons and tabs, whose containers can clip it', () => {
+    for (const selector of ['.seg__btn', '.tabs__btn']) {
+      const rule = components.match(new RegExp(`\\${selector}:focus-visible\\s*{([^}]*)}`))?.[1] ?? '';
+      expect(rule, selector).toMatch(/outline-offset:\s*-[0-9]+px/);
+      expect(rule, selector).not.toMatch(/outline:\s*(none|0)/);
+    }
+  });
+});
+
 describe('base.css', () => {
-  it('draws the focus ring with a transparent outline and a forced-colors override', () => {
+  it('draws a solid focus outline with the soft halo and a forced-colors override (ADR 008, WCAG 1.4.11)', () => {
     expect(base).toMatch(
-      /:focus-visible\s*{[^}]*outline:\s*2px solid transparent;[^}]*outline-offset:\s*2px;[^}]*box-shadow:\s*var\(--focus-ring\)/,
+      /:focus-visible\s*{[^}]*outline:\s*2px solid var\(--focus-outline\);[^}]*outline-offset:\s*2px;[^}]*box-shadow:\s*var\(--focus-ring\)/,
     );
     expect(base).toMatch(/@media \(forced-colors: active\)\s*{\s*:focus-visible\s*{\s*outline-color:\s*CanvasText/);
   });

@@ -62,3 +62,4 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Failed-query log messages no longer include bound values or quoted literals (LOG-04).
 - The MySQL init script no longer breaks on a new data volume (escaped the `erp_test%` grant in the heredoc).
 - The Gitleaks pre-commit hook now scans commits made in git worktrees.
+- Keyboard focus shows a solid 2px outline that meets 3:1 contrast in both themes (WCAG 1.4.11; ADR 008 amendment).
