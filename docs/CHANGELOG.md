@@ -5,6 +5,39 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 06: Admin shell, settings and audit viewer
+
+- **Admin shell:** navigation grouped by module (Dashboard, POS, People, Payroll, Reports, Administration)
+  from a registry later specs add to; a user menu with My account and Sign out; a session timer; an
+  environment badge (LOCAL, STAGING, PRODUCTION).
+- **Dashboard** at `/`: Security and System widgets from a server-side widget registry, each shown only
+  with its permission and cached for 60 s per user. Users without `dashboard.view` go to My account.
+- **Settings** (`/admin/settings/:group`): company, regional, security and privacy groups, with forms built
+  from the server's settings schema, If-Match on save, field errors, a stale-edit notice and a view-only
+  mode for `settings.read`. Company logo upload (JPEG, PNG or WebP up to 5 MB, re-encoded to PNG, served
+  at `GET /api/v1/company/logo`).
+- **Security settings:** idle and absolute timeouts, cashier idle timeout, lockout threshold, minimum
+  password length and extra roles that must use MFA, all read by Identity on the next request.
+- **Regional settings** (time zone, date format, currency display) on `/auth/me`, used by the frontend's
+  date and money formatters.
+- **Privacy notice:** versioned Markdown notices, a public `/privacy` page, and a server-side gate
+  (403 `PRIVACY_ACK_REQUIRED`) with an acknowledgment modal until the current version is acknowledged.
+- **Audit log viewer** (`/admin/audit`): filters, server paging, a table that becomes cards on phones, a
+  before/after drawer with redacted values, chain verification over a date range, and CSV export
+  (step-up, 10,000-row limit, CSV-injection guard). Both verify and export are audited.
+- **New permission** `settings.read` (Super Admin, Administrator, Auditor).
+- **Frontend:** `app-drawer` side sheet; the API client sends `FormData` and can return raw responses.
+- **Tests:** e2e scenarios for the admin shell, settings, audit viewer and privacy acknowledgment in all
+  nine Playwright projects.
+
+### Changed — Spec 06
+
+- Identity's session settings moved to the Settings `security` group (ADR 026 item 4).
+- `/` is the signed-in dashboard; signed-out visitors go to the sign-in page.
+- Audit subjects may have a dotted type and no ID (ADR 026 item 19).
+- nginx allows 6 MB on the logo upload route only; the PHP image includes GD (ADR 027).
+- `.stack` columns can shrink, so wide tables scroll inside their region.
+
 ### Added — Spec 05: Identity and access
 
 - **Sign-in:** username and password (Argon2id, NIST 800-63B policy with an offline breached-password list),
