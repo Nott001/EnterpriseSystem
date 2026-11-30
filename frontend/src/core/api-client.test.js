@@ -50,6 +50,35 @@ afterEach(() => {
 });
 
 describe('createApiClient', () => {
+  it('sends FormData as is, without a JSON content type, with the CSRF header (uploads, spec 06)', async () => {
+    const { fn, calls } = fakeFetch([jsonResponse(200, { data: { group: 'company' } })]);
+    const api = createApiClient({ fetch: fn });
+    const form = new FormData();
+    form.append('logo', new File(['png'], 'logo.png', { type: 'image/png' }));
+    await api.post('/settings/company/logo', form);
+    expect(calls[0].init.body).toBe(form);
+    expect(calls[0].init.headers['Content-Type']).toBeUndefined();
+    expect(calls[0].init.headers['X-XSRF-TOKEN']).toBe('abc==123');
+  });
+
+  it('hands back the raw Response for a download, with the requested Accept (spec 06)', async () => {
+    const csv = new Response('a,b\n', { status: 200, headers: { 'Content-Type': 'text/csv', ETag: '"x"' } });
+    const { fn, calls } = fakeFetch([csv]);
+    const api = createApiClient({ fetch: fn });
+    const result = await api.post('/audit-logs/export', { actor: 'ana' }, { raw: true, accept: 'text/csv' });
+    expect(calls[0].init.headers.Accept).toBe('text/csv');
+    expect(result.data).toBeNull();
+    expect(await result.response?.text()).toBe('a,b\n');
+  });
+
+  it('still turns a raw request error into an ApiError and reports a lost session', async () => {
+    const onUnauthenticated = vi.fn();
+    const { fn } = fakeFetch([jsonResponse(401, { code: 'SESSION_EXPIRED', title: 'Expired.' })]);
+    const api = createApiClient({ fetch: fn, onUnauthenticated });
+    await expect(api.post('/audit-logs/export', {}, { raw: true })).rejects.toBeInstanceOf(ApiError);
+    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
+  });
+
   it('sends JSON headers, same-origin credentials and builds the URL from baseUrl', async () => {
     const { fn, calls } = fakeFetch([jsonResponse(200, { data: { id: '1' } })]);
     const api = createApiClient({ fetch: fn });

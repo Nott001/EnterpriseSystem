@@ -10,6 +10,9 @@ import { setAppContext } from './modules/auth/context.js';
 import { mountSessionControls, registerAuthNav } from './modules/auth/session-controls.js';
 import { registerDashboard } from './modules/dashboard/register.js';
 import { createPrivacyGate } from './modules/privacy/register.js';
+import { renderNotice } from './modules/privacy/markdown.js';
+import { registerAuditNav } from './modules/audit/register.js';
+import { configureAdminPages, registerSettingsNav } from './modules/settings/register.js';
 import { forbiddenPage, notFoundPage, serverErrorPage, unauthorizedPage } from './modules/errors/error-pages.js';
 import { routes } from './routes.js';
 
@@ -18,6 +21,9 @@ const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
 // Module registrations (spec 06): nav entries and dashboard widgets. Later specs add theirs here.
 registerDashboard();
 registerAuthNav();
+registerSettingsNav();
+registerAuditNav();
+configureAdminPages({ renderHtml: renderNotice });
 
 /** @type {import('./components/app-shell.js').AppShell} */
 const shell = /** @type {any} */ (document.createElement('app-shell'));

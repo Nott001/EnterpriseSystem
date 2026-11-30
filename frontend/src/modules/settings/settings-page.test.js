@@ -9,7 +9,8 @@ import {
   submit,
   typeInto,
 } from '../account/test-support.js';
-import { createRawRequest } from './raw-request.js';
+import { createApiClient } from '../../core/api-client.js';
+import { rawRequestFrom } from './deps.js';
 import { createSettingsPage } from './settings-page.js';
 import { groupResponse, settingsHandlers } from './test-fixtures.js';
 
@@ -27,7 +28,7 @@ async function renderSettings({
 } = {}) {
   const backend = fakeBackend({ ...settingsHandlers(), ...handlers });
   const session = fakeSession({ permissions });
-  const raw = createRawRequest({ fetch: rawFetch ?? vi.fn() });
+  const raw = rawRequestFrom(createApiClient({ fetch: rawFetch ?? vi.fn() }));
   const container = document.createElement('div');
   document.body.append(container);
   const page = createSettingsPage(() => ({ api: backend.api, session, raw, renderHtml }));

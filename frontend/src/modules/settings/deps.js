@@ -4,13 +4,15 @@
  * context main.js sets up plus the session singleton; `configureAdminPages()` adds options such
  * as `renderHtml` (the privacy module's `renderNotice`). Tests pass their own `getDeps`.
  */
-import { requestReauth } from '../../components/app-reauth-dialog.js';
 import { session } from '../../core/session.js';
 import { getAppContext } from '../auth/context.js';
-import { createRawRequest } from './raw-request.js';
 
 /** @typedef {import('../../core/api-client.js').ApiClient} ApiClient */
-/** @typedef {import('./raw-request.js').RawRequest} RawRequest */
+/**
+ * Multipart uploads and file downloads: the app's API client in `raw` mode, so CSRF, step-up,
+ * privacy acknowledgment and session expiry behave as for every other request.
+ * @typedef {(method: string, path: string, opts?: { body?: FormData | Record<string, unknown>, accept?: string }) => Promise<Response>} RawRequest
+ */
 
 /**
  * @typedef {object} AdminSession
@@ -31,8 +33,6 @@ import { createRawRequest } from './raw-request.js';
 
 /** @type {{ renderHtml?: (html: string) => DocumentFragment }} */
 let options = {};
-/** @type {RawRequest | null} */
-let raw = null;
 
 /** @param {{ renderHtml?: (html: string) => DocumentFragment }} value */
 export function configureAdminPages(value) {
@@ -42,11 +42,18 @@ export function configureAdminPages(value) {
 /** @type {GetAdminDeps} */
 export function adminDeps() {
   const { api } = getAppContext();
-  raw ??= createRawRequest({
-    onResponse: () => session.touch(),
-    onReauthRequired: () => requestReauth({ api, mfaEnrolled: Boolean(session.user()?.mfa_enrolled) }),
-  });
-  return { api, session, raw, renderHtml: options.renderHtml };
+  return { api, session, raw: rawRequestFrom(api), renderHtml: options.renderHtml };
+}
+
+/**
+ * @param {ApiClient} api
+ * @returns {RawRequest}
+ */
+export function rawRequestFrom(api) {
+  return async (method, path, opts = {}) => {
+    const result = await api.request(method, path, { body: opts.body, accept: opts.accept, raw: true });
+    return /** @type {Response} */ (result.response);
+  };
 }
 
 /**

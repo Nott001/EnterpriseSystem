@@ -15,7 +15,7 @@ const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 /**
  * @typedef {object} LogoFieldOptions
- * @property {import('./raw-request.js').RawRequest} raw
+ * @property {import('./deps.js').RawRequest} raw
  * @property {boolean} canManage
  * @property {(result: { values: Record<string, unknown>, etag: string | null }) => void} onUploaded
  */

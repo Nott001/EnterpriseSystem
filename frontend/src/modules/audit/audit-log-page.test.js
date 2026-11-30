@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buttonNamed, fakeBackend, fakeSession, flush, problem, typeInto } from '../account/test-support.js';
-import { createRawRequest } from '../settings/raw-request.js';
+import { createApiClient } from '../../core/api-client.js';
+import { rawRequestFrom } from '../settings/deps.js';
 import { createAuditLogPage } from './audit-log-page.js';
 
 /** @typedef {import('../account/test-support.js').Handler} Handler */
@@ -51,7 +52,7 @@ async function renderAudit({ handlers = {}, rawFetch, onReauthRequired } = {}) {
     ...handlers,
   });
   const session = fakeSession({ permissions: ['audit.read'] });
-  const raw = createRawRequest({ fetch: rawFetch ?? vi.fn(), onReauthRequired });
+  const raw = rawRequestFrom(createApiClient({ fetch: rawFetch ?? vi.fn(), onReauthRequired }));
   const container = document.createElement('div');
   document.body.append(container);
   const page = createAuditLogPage(() => ({ api: backend.api, session, raw }));

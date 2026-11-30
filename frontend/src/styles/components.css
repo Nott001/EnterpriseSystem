@@ -1921,21 +1921,6 @@ body:has(dialog.modal[open]) {
   }
 }
 
-/* Top-bar "Sign out" (signed in only). The label hides on the narrowest phones. */
-.app__signout[hidden] {
-  display: none;
-}
-@media (max-width: 359.98px) {
-  .app__signout span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* MFA enrollment: steps, QR code, setup key and recovery codes. */
 .mfa-enroll {
   min-width: 0;

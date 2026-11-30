@@ -35,7 +35,10 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
 
 /**
  * @typedef {object} RequestOptions
- * @property {unknown} [body] Sent as JSON.
+ * @property {unknown} [body] Sent as JSON; a `FormData` is sent as is (multipart uploads).
+ * @property {string} [accept] `Accept` header; default `application/json`.
+ * @property {boolean} [raw] Resolve with the raw `Response` in `response` instead of parsing JSON
+ *   (file downloads). Errors are still thrown as `ApiError`.
  * @property {Record<string, unknown>} [query] Nested objects become `page[number]=2` style keys.
  * @property {boolean} [idempotent] Send an `Idempotency-Key` (kept across the internal retry).
  * @property {string} [idempotencyKey] Use this key instead of a new one (implies `idempotent`).
@@ -52,6 +55,7 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  * @property {any} meta
  * @property {any} links
  * @property {string | null} etag `ETag` header, else `meta.etag`.
+ * @property {Response} [response] The raw response, only for `raw` requests.
  */
 
 /**
@@ -234,11 +238,12 @@ export function createApiClient({
     const { body, query, ifMatch, signal, skipAuthHandler = false } = opts;
     const idempotencyKey = opts.idempotencyKey ?? (opts.idempotent ? newIdempotencyKey() : undefined);
     const url = `${baseUrl}${path}${queryString(query)}`;
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
 
     const attempt = () => {
       /** @type {Record<string, string>} */
-      const headers = { Accept: 'application/json' };
-      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      const headers = { Accept: opts.accept ?? 'application/json' };
+      if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
       if (!SAFE_METHODS.has(verb)) {
         const token = xsrfToken();
         if (token) headers['X-XSRF-TOKEN'] = token;
@@ -249,7 +254,7 @@ export function createApiClient({
         method: verb,
         headers,
         credentials: 'same-origin',
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? /** @type {FormData} */ (body) : JSON.stringify(body),
         signal,
       });
     };
@@ -286,6 +291,17 @@ export function createApiClient({
     if (error) {
       if (error.status === 401 && !skipAuthHandler && !CREDENTIAL_CODES.has(error.code)) onUnauthenticated?.(error);
       throw error;
+    }
+
+    if (opts.raw) {
+      return {
+        status: response.status,
+        data: null,
+        meta: null,
+        links: null,
+        etag: response.headers.get('ETag'),
+        response,
+      };
     }
 
     let parsed;

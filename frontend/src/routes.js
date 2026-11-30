@@ -14,6 +14,8 @@ import {
   unauthorizedPage,
 } from './modules/errors/error-pages.js';
 import { accountRoutes } from './routes.account.js';
+import { auditRoutes } from './modules/audit/register.js';
+import { settingsRoutes } from './modules/settings/register.js';
 
 /** @typedef {import('./core/router.js').Route} Route */
 /** @typedef {import('./core/router.js').Page} Page */
@@ -82,6 +84,9 @@ export const routes = [
 
 // My Account and user administration (spec 05).
 routes.push(...accountRoutes);
+
+// Settings and the audit log viewer (spec 06).
+routes.push(...settingsRoutes, ...auditRoutes);
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {
   routes.push({
