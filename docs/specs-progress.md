@@ -37,5 +37,5 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Decisions:** ADR 026 (items 1–24) and ADR 027 in `docs/adr/`.
 - **Plan:** `docs/superpowers/plans/2026-11-30-spec-06-admin-shell-settings-audit.md`.
 - **Acceptance criteria:** all 8 met; evidence is in the report.
-- **Open items:** confirming that the intermittent Firefox crash during local axe scans is environmental, by running it on CI; a screen reader pass; the CSP `trusted-types` allow-list; keyset paging for the audit log. See "Known limitations" and "What later specs need" in the report.
+- **Open items:** a screen reader pass; the CSP `trusted-types` allow-list; keyset paging for the audit log. See "Known limitations" and "What later specs need" in the report.
 

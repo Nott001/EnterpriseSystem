@@ -23,7 +23,10 @@ export const ROOT_PASSWORD = 'amber lantern over quiet hills';
 setup('onboard the first Super Admin', async ({ page }) => {
   setup.setTimeout(120_000);
   const root = readRoot();
-  if (root.secret) return; // already onboarded in this run
+  // `make e2e` writes a fresh root.json without a secret. A secret here means this container sees an old
+  // copy (Docker Desktop can serve stale files for a few seconds): fail clearly instead of skipping the
+  // onboarding and leaving no saved session for the other projects.
+  if (root.secret) throw new Error('frontend/e2e/.auth/root.json is from an earlier run. Run make e2e again.');
 
   await signIn(page, root.username, root.password);
   await changeForcedPassword(page, root.password, ROOT_PASSWORD);

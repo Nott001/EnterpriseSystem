@@ -30,7 +30,7 @@ export function logoUrl(key) {
  * @returns {{ element: HTMLElement, setKey: (key: unknown) => void }}
  */
 export function createLogoField({ raw, canManage, onUploaded }) {
-  const fragment = html`<section class="logo-field span-2" aria-labelledby="logo-field-title">
+  const fragment = html`<section class="logo-field span-2">
     <h2 class="form-section__title" id="logo-field-title">Logo</h2>
     <p class="form-section__desc">Shown on receipts and reports. JPEG, PNG or WebP, up to 5 MB.</p>
     <div class="logo-field__row">

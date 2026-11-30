@@ -39,7 +39,7 @@ On the final commit:
 - **JS (`make ci-js`):** ESLint, Prettier, `tsc`, Vitest 649 tests, build; initial JS 20.6 KB gzipped (budget 150 KB).
 - **OpenAPI (`make ci-openapi`):** Spectral clean; `api:drift`: 44 operations match.
 - **Migrations and security:** fresh, rollback and migrate as `app_migrator`; Semgrep, Gitleaks (full history), `composer audit` and `npm audit` clean.
-- **Playwright (`make e2e`):** 439 passed, 27 skipped (layout tests for other widths), 3 failed. All 3 failures are the Firefox page process crashing during an axe scan of a signed-in page (dashboard, settings tabs, audit drawer); see §6. Chromium (six widths) and WebKit (two) pass everything, and Firefox passes every other test, including the functional steps of those three.
+- **Playwright (`make e2e`):** 439 passed, 27 skipped (layout tests for other widths) and 3 failed in the last full local run. All 3 were the Firefox page process crashing during an axe scan (dashboard, Privacy settings tab, audit log). The first PR run on GitHub Actions crashed the same way, so the cause was in our pages, not the local VM. Bisection showed Firefox's accessibility engine crashed while axe scanned a `section` or `form` named by `aria-labelledby` in those cards. The fix removes the attribute (the cards keep their visible headings; the audit filter form is named with `aria-label`), with a regression test. Afterwards the affected Firefox specs passed 28 out of 28 repeated runs.
 - **Fresh clone:** not repeated locally this spec; GitHub Actions on the PR runs every job from a clean checkout.
 
 ## 4. Reviews
@@ -75,6 +75,7 @@ No Critical, High or Medium findings.
 | 3 | 🟢 Minor | A notice starting with `# Title` added a second h1. | **Fixed:** notice headings move down one level. |
 | 4 | 🟢 Minor | Settings jumped from h1 to h3. | **Fixed:** Logo and Privacy notice are h2. |
 | 5 | 🟢 Minor | Contact email was a multi-line text area. | **Fixed:** `type="email"`, `autocomplete="email"`; phone is `type="tel"`. |
+| 6 | 🟡 Major | Firefox crashed ("Page crashed") while axe scanned the dashboard, the Privacy settings tab and the audit log; a screen reader user in Firefox could hit the same engine fault. | **Fixed:** no `aria-labelledby` on those card sections and the filter form (regression test `firefox-axe-crash.test.js`). |
 
 **Handled well:** labelled nav groups with `aria-current`; the user menu follows the menu button pattern; the environment badge has hidden "Environment:" text and an icon for PRODUCTION; the session timer doesn't announce itself; the drawer and dialogs manage focus; verify results and export errors are announced; the privacy modal can't be dismissed by accident but always offers Sign out. Not done: a screen reader pass with VoiceOver or NVDA.
 
@@ -91,7 +92,7 @@ No Critical, High or Medium findings.
 
 ## 6. Known limitations
 
-- **Firefox in local e2e:** the Firefox page process crashed intermittently during axe scans of signed-in pages in this Docker Desktop VM (2.8 GB). Chromium and WebKit pass the same scans; Firefox passes every functional step. It needs a run on a GitHub Actions runner to confirm it is environmental. No retries were added.
+- **Firefox and `aria-labelledby`:** the crash is avoided, not explained. It needed the original card node: rebuilding the same `section` with the same attribute did not crash. Account and user pages still use `section aria-labelledby` and pass. If a new page crashes Firefox under axe, check this first.
 - No screen reader pass yet (accessibility review).
 - The CSP `trusted-types` allow-list and keyset paging for the audit log are open (reviews).
 - The audit export to S3 (LOG-02) still needs its bucket and scheduler (Spec 13).

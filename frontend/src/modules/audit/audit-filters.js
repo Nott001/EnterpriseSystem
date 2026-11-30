@@ -70,14 +70,14 @@ function fieldForKey(key) {
  * @param {{ onApply: (state: FilterState) => void }} options
  */
 export function createAuditFilters({ onApply }) {
-  const fragment = html`<section class="card" aria-labelledby="audit-filters-title">
+  const fragment = html`<section class="card">
     <div class="card__head">
       <h2 class="card__title" id="audit-filters-title">
         <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-filter"></use></svg>Filters
       </h2>
     </div>
     <div class="card__body">
-      <form class="audit-filters" data-audit-filters novalidate aria-labelledby="audit-filters-title">
+      <form class="audit-filters" data-audit-filters novalidate aria-label="Filters">
         <div class="form-grid">
           <app-form-field label="From" hint="First day, in the company time zone.">
             <input class="input" type="date" name="from" />

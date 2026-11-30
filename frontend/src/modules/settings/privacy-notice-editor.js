@@ -39,7 +39,7 @@ function messageOf(error) {
  * @returns {{ element: HTMLElement, load: () => Promise<void> }}
  */
 export function createNoticeEditor({ api, canManage, renderHtml, regional }) {
-  const fragment = html`<section class="card notice-editor span-2" aria-labelledby="notice-editor-title">
+  const fragment = html`<section class="card notice-editor span-2">
     <div class="card__head"><h2 class="card__title" id="notice-editor-title">Privacy notice</h2></div>
     <div class="card__body stack">
       <p data-notice-meta class="text-muted">Loading the current notice…</p>
