@@ -10,4 +10,7 @@ interface CurrentUser
     public function identity(): ?UserIdentity;
 
     public function can(string $permission): bool;
+
+    /** True when a user is signed in and owes no sign-in step (no password change or MFA enrolment pending). */
+    public function isFullySignedIn(): bool;
 }
