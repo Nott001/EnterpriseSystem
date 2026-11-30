@@ -20,6 +20,7 @@ final readonly class UserPresenter
     public function present(UserRecord $user): array
     {
         $names = array_column($this->roles->all(), 'name', 'code');
+        $roles = $this->roles->rolesOf($user->id);
 
         return [
             'id' => $user->ulid,
@@ -30,9 +31,11 @@ final readonly class UserPresenter
             'status' => $user->status,
             'roles' => array_map(
                 fn ($r) => ['code' => $r->code, 'name' => (string) ($names[$r->code] ?? $r->code)],
-                $this->roles->rolesOf($user->id),
+                $roles,
             ),
             'mfa_enrolled' => $this->mfa->isConfirmed($user->id),
+            // AUTH-05: true when any of the user's roles requires MFA (the UI hides "Turn off" then).
+            'mfa_required' => array_filter($roles, fn ($r) => $r->requiresMfa) !== [],
             'must_change_password' => $user->must_change_password,
             'locked_until' => self::time($user->locked_until),
             'last_login_at' => self::time($user->last_login_at),

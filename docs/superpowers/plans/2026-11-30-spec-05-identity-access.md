@@ -229,7 +229,7 @@ Before merging any worktree: run its tests plus the full suite on the merged res
 
 **API contract for Tasks 4–7.** JSON field names are exact. Every user resource has `type: "user"`.
 
-- `UserResource`: `{ id, type, username, display_name, email|null, status, roles: [{code, name}], mfa_enrolled, must_change_password, locked_until|null, last_login_at|null, employee_id|null, created_at, updated_at }`.
+- `UserResource`: `{ id, type, username, display_name, email|null, status, roles: [{code, name}], mfa_enrolled, mfa_required, must_change_password, locked_until|null, last_login_at|null, employee_id|null, created_at, updated_at }`.
   - `GET /users/{id}` adds `extensions: { <key>: {title, data} }` and the header `ETag: "<ulid>:<version>"`.
 - **Auth:**
   - `GET /auth/csrf` → 204 and sets the XSRF cookie.
