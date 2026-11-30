@@ -21,6 +21,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,
       CREATE VIEW, SHOW VIEW, LOCK TABLES ON erp_test.* TO 'app_migrator'@'%';
 -- Parallel test runs use erp_test_<suffix> schemas, and the schema-lint rule tests create and drop
 -- <test schema>_lint scratch schemas. The wildcard covers all of them (never erp_dev or production).
-GRANT ALL PRIVILEGES ON `erp\_test%`.* TO 'app_migrator'@'%';
+-- The heredoc is unquoted (it expands the passwords), so the backticks and the backslash are escaped.
+GRANT ALL PRIVILEGES ON \`erp\\_test%\`.* TO 'app_migrator'@'%';
 FLUSH PRIVILEGES;
 SQL
