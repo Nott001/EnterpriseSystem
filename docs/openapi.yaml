@@ -29,6 +29,12 @@ tags:
     description: Sign-in, MFA, step-up and password recovery (spec 05).
   - name: Identity
     description: My Account, user administration and roles (spec 05).
+  - name: Audit
+    description: The read-only audit log viewer, chain verification and CSV export (spec 06).
+  - name: Privacy
+    description: Privacy notice acknowledgment (spec 06).
+  - name: Reporting
+    description: The dashboard (spec 06).
 security:
   - cookieAuth: []
 paths:
@@ -1146,6 +1152,462 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  # --- Spec 06 (Agent B): Audit viewer, privacy acknowledgment, dashboard ---
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags:
+      - Audit
+      summary: Search the audit trail.
+      description: |
+        Read-only (LOG-03). Every filter is an exact match: `%` and `_` match literally. `filter[from]` and
+        `filter[to]` are ISO 8601 timestamps with an offset forming the half-open range [from, to); the SPA converts
+        the user's calendar days. `filter[module]` is the action prefix before the first dot. `filter[actor]` is a
+        username; an unknown username gives an empty list. Sort is `occurred_at` or `-occurred_at` (default) only.
+      x-permission: audit.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum: [occurred_at, -occurred_at]
+          default: -occurred_at
+      - name: filter[from]
+        in: query
+        schema: {type: string, format: date-time, example: '2026-11-30T00:00:00+08:00'}
+        description: Inclusive start, with an offset.
+      - name: filter[to]
+        in: query
+        schema: {type: string, format: date-time, example: '2026-12-01T00:00:00+08:00'}
+        description: Exclusive end, with an offset. Must be after `filter[from]`.
+      - name: filter[actor]
+        in: query
+        schema: {type: string, maxLength: 64}
+        description: Username of the actor.
+      - name: filter[module]
+        in: query
+        schema: {type: string, maxLength: 64, example: auth}
+      - name: filter[action]
+        in: query
+        schema: {type: string, maxLength: 64, example: user.created}
+      - name: filter[subject_type]
+        in: query
+        schema: {type: string, maxLength: 64, example: settings.company}
+      - name: filter[subject_id]
+        in: query
+        schema:
+          $ref: '#/components/schemas/Ulid'
+      - name: filter[outcome]
+        in: query
+        schema: {type: string, enum: [success, denied, failed]}
+      - name: filter[ip]
+        in: query
+        schema: {type: string, maxLength: 45, description: 'An IPv4 or IPv6 address.'}
+      responses:
+        '200':
+          description: One page of audit rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta, links]
+                properties:
+                  data:
+                    type: array
+                    items: &auditLogItem
+                      type: object
+                      required: [id, occurred_at, actor, action, module, subject_type, subject_id, outcome, ip, trace_id, reason]
+                      properties:
+                        id:
+                          $ref: '#/components/schemas/Ulid'
+                        occurred_at: {type: string, format: date-time}
+                        actor:
+                          type: object
+                          description: id is null for system events; name is null when the user is unknown.
+                          required: [id, name, roles]
+                          properties:
+                            id: {type: ['string', 'null']}
+                            name: {type: ['string', 'null']}
+                            roles: {type: array, items: {type: string}}
+                        action: {type: string, example: user.created}
+                        module: {type: string, example: user, description: 'The action prefix before the first dot.'}
+                        subject_type: {type: ['string', 'null'], example: user}
+                        subject_id: {type: ['string', 'null'], description: 'Null when the subject has no ID (e.g. a settings group).'}
+                        outcome: {type: string, enum: [success, denied, failed]}
+                        ip: {type: ['string', 'null']}
+                        trace_id: {type: ['string', 'null']}
+                        reason: {type: ['string', 'null']}
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+                  links:
+                    $ref: '#/components/schemas/PageLinks'
+              example:
+                data:
+                - id: 01KB7Q8Z1N4M6P7R8S9T0V1W2X
+                  occurred_at: '2026-11-30T02:15:04Z'
+                  actor: {id: 01KB7Q2A3B4C5D6E7F8G9H0J1K, name: Ana Cruz, roles: [ADMIN]}
+                  action: user.created
+                  module: user
+                  subject_type: user
+                  subject_id: 01KB7Q8Y0M3L5N6P7Q8R9S0T1V
+                  outcome: success
+                  ip: 203.0.113.7
+                  trace_id: 01KB7Q8Z1N4M6P7R8S9T0V1W2Y
+                  reason: null
+                meta: {page: {number: 1, size: 25, total: 1, total_pages: 1}}
+                links: {next: null, prev: null}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /audit-logs/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getAuditLog
+      tags:
+      - Audit
+      summary: Show one audit row with its changes and hashes.
+      description: '`changes` is shown as stored: PI and SPI values were already replaced by "[REDACTED]" when the row was written.'
+      x-permission: audit.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The row.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    allOf:
+                    - *auditLogItem
+                    - type: object
+                      required: [user_agent, terminal_id, changes, prev_hash, hash]
+                      properties:
+                        user_agent: {type: ['string', 'null']}
+                        terminal_id: {type: ['string', 'null']}
+                        changes:
+                          type: ['object', 'null']
+                          properties:
+                            before: {type: object}
+                            after: {type: object}
+                        prev_hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+                        hash: {type: string, pattern: '^[0-9a-f]{64}$'}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /audit-logs/verify:
+    post:
+      operationId: verifyAuditLogs
+      tags:
+      - Audit
+      summary: Verify the hash chain for a time range.
+      description: |
+        Walks the rows that occurred in [from, to) in id order (LOG-02). The first row must link to the row just
+        before it. At most 366 days. Recorded as `audit.verified` (outcome `failed` when invalid); an invalid chain
+        also raises the AUDIT_CHAIN_INVALID security alert.
+      x-permission: audit.read + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from: {type: string, format: date-time, description: 'Inclusive start, with an offset.'}
+                to: {type: string, format: date-time, description: 'Exclusive end, with an offset; after from and at most 366 days later.'}
+            example: {from: '2026-11-01T00:00:00+08:00', to: '2026-12-01T00:00:00+08:00'}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [valid, checked, first_invalid_id]
+                    properties:
+                      valid: {type: boolean}
+                      checked: {type: integer, minimum: 0, description: 'Rows checked before stopping.'}
+                      first_invalid_id: {type: ['string', 'null'], description: 'ULID of the first bad row.'}
+              example:
+                data: {valid: true, checked: 1520, first_invalid_id: null}
+        '401':
+          description: Not signed in, or step-up re-authentication is needed (REAUTH_REQUIRED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /audit-logs/export:
+    post:
+      operationId: exportAuditLogs
+      tags:
+      - Audit
+      summary: Download the filtered audit rows as CSV.
+      description: |
+        Same filters as the list, as a JSON body. More than 10,000 matching rows is refused with 422
+        EXPORT_TOO_LARGE; the file is never cut short. Columns: occurred_at, id, actor_id, actor_name, actor_roles,
+        action, subject_type, subject_id, outcome, ip, trace_id, reason (no changes, no hashes). A cell that starts
+        with = + - @, a tab or a carriage return gets a leading apostrophe (VAL-06). Recorded as `audit.exported`.
+      x-permission: audit.read + reauth
+      x-rate-limit: exports
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                from: {type: string, format: date-time}
+                to: {type: string, format: date-time}
+                actor: {type: string, maxLength: 64, description: 'Username.'}
+                module: {type: string, maxLength: 64}
+                action: {type: string, maxLength: 64}
+                subject_type: {type: string, maxLength: 64}
+                subject_id:
+                  $ref: '#/components/schemas/Ulid'
+                outcome: {type: string, enum: [success, denied, failed]}
+                ip: {type: string, maxLength: 45}
+            example: {from: '2026-11-01T00:00:00+08:00', to: '2026-12-01T00:00:00+08:00', module: auth}
+      responses:
+        '200':
+          description: 'The CSV file, sent as an attachment named audit-log-<yyyymmddThhmmssZ>.csv (UTC).'
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            text/csv:
+              schema: {type: string}
+              example: "occurred_at,id,actor_id,actor_name,actor_roles,action,subject_type,subject_id,outcome,ip,trace_id,reason\r\n"
+        '401':
+          description: Not signed in, or step-up re-authentication is needed (REAUTH_REQUIRED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: Invalid filters, or EXPORT_TOO_LARGE.
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/ValidationProblem'
+                - $ref: '#/components/schemas/Problem'
+              example:
+                type: https://erp.example.test/problems/export-too-large
+                title: This action breaks a business rule.
+                status: 422
+                detail: This export has 12,345 rows; the limit is 10,000. Narrow the date range.
+                instance: /api/v1/audit-logs/export
+                code: EXPORT_TOO_LARGE
+                trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/privacy-acknowledgment:
+    get:
+      operationId: getMyPrivacyAcknowledgment
+      tags:
+      - Privacy
+      summary: Whether I have acknowledged the current privacy notice.
+      description: '`acknowledged` is true when no notice is published. Reachable while the privacy gate is closed.'
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [current_version, acknowledged]
+                    properties:
+                      current_version: {type: ['integer', 'null'], minimum: 1}
+                      acknowledged: {type: boolean}
+              example:
+                data: {current_version: 2, acknowledged: false}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: acknowledgePrivacyNotice
+      tags:
+      - Privacy
+      summary: Acknowledge the current privacy notice.
+      description: |
+        Records user, version, time and IP (DATA-02) and lifts the privacy gate. Idempotent. Until a signed-in user
+        acknowledges the current notice, every other endpoint except GET /auth/me, POST /auth/logout,
+        POST /auth/reauth, GET /privacy/notice, this pair and the public routes answers 403 PRIVACY_ACK_REQUIRED.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: {type: integer, minimum: 1, description: 'The version the user read.'}
+            example: {version: 2}
+      responses:
+        '204':
+          description: Acknowledged.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: PRIVACY_NOTICE_NOT_PUBLISHED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: PRIVACY_NOTICE_OUTDATED; a newer notice was published. Reload it and acknowledge again.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://erp.example.test/problems/privacy-notice-outdated
+                title: This action conflicts with the current state.
+                status: 409
+                detail: A newer privacy notice has been published. Read it and acknowledge again.
+                instance: /api/v1/me/privacy-acknowledgment
+                code: PRIVACY_NOTICE_OUTDATED
+                trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags:
+      - Reporting
+      summary: The dashboard widgets I may see.
+      description: |
+        Widgets in registry order, filtered by permission: `security` (self.profile) and `system` (settings.read).
+        Each widget's data is cached for 60 seconds per user.
+      x-permission: dashboard.view
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The widgets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, data]
+                      properties:
+                        key: {type: string, example: security}
+                        data:
+                          oneOf:
+                          - title: security
+                            type: object
+                            required: [mfa_enrolled, mfa_required, previous_login_at, previous_login_ip, active_sessions]
+                            properties:
+                              mfa_enrolled: {type: boolean}
+                              mfa_required: {type: boolean}
+                              previous_login_at: {type: ['string', 'null'], format: date-time}
+                              previous_login_ip: {type: ['string', 'null']}
+                              active_sessions: {type: integer, minimum: 0}
+                          - title: system
+                            type: object
+                            required: [app_version, audit_last_verified, failed_jobs]
+                            properties:
+                              app_version: {type: string}
+                              audit_last_verified:
+                                type: ['object', 'null']
+                                required: [at, valid, checked]
+                                properties:
+                                  at: {type: string, format: date-time}
+                                  valid: {type: boolean}
+                                  checked: {type: integer, minimum: 0}
+                              failed_jobs: {type: integer, minimum: 0}
+              example:
+                data:
+                - key: security
+                  data: {mfa_enrolled: true, mfa_required: true, previous_login_at: '2026-11-29T01:02:03Z', previous_login_ip: 203.0.113.7, active_sessions: 1}
+                - key: system
+                  data: {app_version: 0.1.0, audit_last_verified: {at: '2026-11-30T00:00:00Z', valid: true, checked: 1520}, failed_jobs: 0}
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  # --- end Spec 06 (Agent B) ---
 components:
   securitySchemes:
     cookieAuth:
