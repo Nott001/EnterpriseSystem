@@ -35,3 +35,15 @@ Spec 06 leaves several points open or in conflict with the standards, CLAUDE.md 
 15. **Actor names in the audit viewer** come from the Audit contract `ActorDirectory`. The app layer binds it to an adapter over Identity's `UserDirectory`. `filter[actor]` takes a username.
 16. **`/` is the dashboard** (replaces ADR 025 item 8). It needs a sign-in and `dashboard.view`. A signed-in user without `dashboard.view` goes to `/account`.
 17. **My account is in the user menu** in the top bar. The Administration nav group holds Users, Settings and Audit log.
+
+## Addendum: build decisions (lead, 2026-12-01)
+
+These came up while building. None changes behaviour the owner approved; each keeps a boundary or makes an approved rule work.
+
+18. **Settings writes audit rows through `SettingsAuditTrail`.** Deptrac lets Settings use Shared only, so Settings declares the port in `Settings/Contracts` and the app layer binds it to `App\Adapters\AuditLoggerSettingsTrail` over `AuditLogger`. The DPO name and contact are classified as personal information in `AppServiceProvider`, because Settings can't reach `ClassificationRegistry`.
+19. **Audit subjects may have a dotted type and no ID.** `AuditSubject(string $type, ?string $ulid = null)`; a type matches `^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$`. A settings group is `settings.company` with no ID; a privacy notice acknowledgment is `privacy_notice` with no ID, because notices are numbered, not ULID-keyed.
+20. **`CurrentUser::isFullySignedIn()`** is a new Identity contract method. The privacy gate uses it, so it doesn't need to read Identity's session keys.
+21. **Audit date filters are UTC instants.** The browser turns calendar dates into the start and end of those days in the company time zone and sends ISO 8601 instants. The server compares them with `occurred_at` as given. `filter[module]` matches the action prefix (`auth` matches `auth` and `auth.*`) with a range comparison, not `LIKE`, so `%` and `_` stay literal.
+22. **Privacy notices and acknowledgments are write-once.** `app_rw` gets SELECT and INSERT but not UPDATE or DELETE on `sys_privacy_notices` and `prv_acknowledgments`; the schema linter and the grants test check this. A new notice is a new version row.
+23. **Uploads and downloads go through the shared API client.** It sends a `FormData` body as multipart and returns the raw response on request (the CSV export), so CSRF, step-up, the privacy gate and session expiry behave the same everywhere. Only routes listed in `config('api.upload_routes')` accept multipart.
+24. **The e2e setup publishes notice v1 once.** `identity.setup.js` publishes it and acknowledges it, then saves the Super Admin's session for the shell, settings and error-page specs. Each project still checks a new user meeting the gate (`privacy-ack.spec.js`). Publishing in each of the nine projects would re-gate the shared session for no extra coverage.

@@ -27,26 +27,21 @@ server {
     root /var/www/frontend/dist;
     index index.html;
 
+    # The company logo upload takes up to 5 MB (VAL-05, spec 06); 6 MB leaves room for the multipart framing.
+    location = /api/v1/settings/company/logo {
+        include /etc/nginx/conf.d/security-headers.inc;
+        client_max_body_size 6m;
+        error_page 413 = @problem413;
+        include /etc/nginx/conf.d/api-fastcgi.inc;
+    }
+
     # API: Laravel front controller only. Body limit 1 MB (02 §2).
     location /api/ {
         include /etc/nginx/conf.d/security-headers.inc;
         client_max_body_size 1m;
         error_page 413 = @problem413;
 
-        include fastcgi_params;
-        fastcgi_param SCRIPT_FILENAME /var/www/backend/public/index.php;
-        fastcgi_param SCRIPT_NAME /index.php;
-        fastcgi_param HTTPS on;
-        fastcgi_pass php:9000;
-        fastcgi_hide_header X-Powered-By;
-        # Laravel sends the same security headers (for runs without nginx). nginx's copy above also covers
-        # its own 502/504/413 responses, so hide the upstream copy to avoid duplicate headers.
-        fastcgi_hide_header Content-Security-Policy;
-        fastcgi_hide_header Strict-Transport-Security;
-        fastcgi_hide_header X-Content-Type-Options;
-        fastcgi_hide_header Referrer-Policy;
-        fastcgi_hide_header Permissions-Policy;
-        fastcgi_hide_header Cross-Origin-Opener-Policy;
+        include /etc/nginx/conf.d/api-fastcgi.inc;
     }
 
     location @problem413 {
