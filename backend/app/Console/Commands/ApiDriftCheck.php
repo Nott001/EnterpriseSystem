@@ -41,7 +41,17 @@ final class ApiDriftCheck extends Command
             $this->line("Missing from the routes: {$pair}");
         }
 
-        if ($missingFromSpec !== [] || $missingFromRoutes !== []) {
+        $documentedGuards = $this->specGuards((array) Yaml::parseFile($specPath));
+        $mismatches = [];
+        foreach ($this->routeGuards($router) as $pair => $guard) {
+            $doc = $documentedGuards[$pair] ?? null;
+            if ($doc !== null && $doc !== $guard) {
+                $mismatches[] = $pair;
+                $this->line("Permission mismatch: {$pair} guards \"{$guard}\", documents \"{$doc}\"");
+            }
+        }
+
+        if ($missingFromSpec !== [] || $missingFromRoutes !== [] || $mismatches !== []) {
             $this->error('API drift found.');
 
             return self::FAILURE;
@@ -71,6 +81,69 @@ final class ApiDriftCheck extends Command
         }
 
         return self::sorted($pairs);
+    }
+
+    /**
+     * The guard each guarded route enforces, in the x-permission wording: the permission codes (comma-separated),
+     * `authenticated` or `pending sign-in`, plus ` + reauth` when step-up is required. Unguarded routes are left
+     * to the AC-01 route audit.
+     *
+     * @return array<string, string>
+     */
+    private function routeGuards(Router $router): array
+    {
+        $guards = [];
+        foreach ($router->getRoutes()->getRoutes() as $route) {
+            $uri = trim($route->uri(), '/');
+            if (! str_starts_with($uri, self::PREFIX.'/')) {
+                continue;
+            }
+            $middleware = array_filter($route->gatherMiddleware(), 'is_string');
+            $permissions = [];
+            foreach ($middleware as $m) {
+                if (str_starts_with($m, 'permission:')) {
+                    array_push($permissions, ...explode(',', substr($m, strlen('permission:'))));
+                }
+            }
+            $guard = match (true) {
+                $permissions !== [] => implode(', ', array_unique($permissions)),
+                in_array('authenticated', $middleware, true) => 'authenticated',
+                in_array('auth.pending', $middleware, true) => 'pending sign-in',
+                default => null,
+            };
+            if ($guard === null) {
+                continue;
+            }
+            if (in_array('reauth', $middleware, true)) {
+                $guard .= ' + reauth';
+            }
+            $path = self::normalise('/'.ltrim(substr($uri, strlen(self::PREFIX)), '/'));
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $guards[strtoupper($method).' '.$path] = $guard;
+            }
+        }
+
+        return $guards;
+    }
+
+    /**
+     * Documented x-permission per operation; an operation without one documents "".
+     *
+     * @param  array<mixed>  $spec
+     * @return array<string, string>
+     */
+    private function specGuards(array $spec): array
+    {
+        $guards = [];
+        foreach ((array) ($spec['paths'] ?? []) as $path => $operations) {
+            foreach ((array) $operations as $method => $operation) {
+                if (in_array(strtolower((string) $method), self::HTTP_METHODS, true)) {
+                    $guards[strtoupper((string) $method).' '.self::normalise((string) $path)] = trim((string) (((array) $operation)['x-permission'] ?? ''));
+                }
+            }
+        }
+
+        return $guards;
     }
 
     /**

@@ -19,12 +19,17 @@ use Modules\Shared\Application\TransactionManager;
  */
 final readonly class SuperAdminGuard
 {
-    private const WAIT_SECONDS = 10;
-
     public function __construct(
         private UserRepository $users,
         private TransactionManager $transactions,
+        private int $waitSeconds = 10,
     ) {}
+
+    /** One lock per database, so test databases do not block each other. */
+    public static function lockName(): string
+    {
+        return 'iam_super_admins:'.substr(hash('sha256', (string) DB::connection()->getDatabaseName()), 0, 32);
+    }
 
     /**
      * @template T
@@ -34,8 +39,8 @@ final readonly class SuperAdminGuard
      */
     public function serialised(callable $work): mixed
     {
-        $name = 'iam_super_admins:'.substr(hash('sha256', (string) DB::connection()->getDatabaseName()), 0, 32);
-        $acquired = DB::selectOne('SELECT GET_LOCK(?, ?) AS acquired', [$name, self::WAIT_SECONDS]);
+        $name = self::lockName();
+        $acquired = DB::selectOne('SELECT GET_LOCK(?, ?) AS acquired', [$name, $this->waitSeconds]);
         if ((int) ($acquired->acquired ?? 0) !== 1) {
             throw new Conflict('CONCURRENT_UPDATE', 'Another account change is in progress. Try again in a moment.');
         }

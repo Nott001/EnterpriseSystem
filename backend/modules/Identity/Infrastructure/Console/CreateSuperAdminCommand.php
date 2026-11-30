@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Contracts\Hashing\Hasher;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditSubject;
+use Modules\Identity\Application\Users\SuperAdminGuard;
 use Modules\Identity\Contracts\Events\UserCreated;
 use Modules\Identity\Domain\Passwords\PasswordContext;
 use Modules\Identity\Domain\Passwords\PasswordPolicy;
@@ -18,8 +19,8 @@ use Modules\Identity\Infrastructure\Persistence\RoleRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Identity\ModuleServiceProvider;
 use Modules\Shared\Application\EventBus;
-use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Clock;
+use Modules\Shared\Domain\Exceptions\AppException;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 use Modules\Shared\Domain\UlidGenerator;
 
@@ -46,7 +47,7 @@ final class CreateSuperAdminCommand extends Command
         RoleRepository $roles,
         PasswordPolicy $policy,
         Hasher $hasher,
-        TransactionManager $tx,
+        SuperAdminGuard $guard,
         AuditLogger $audit,
         EventBus $events,
         UlidGenerator $ulids,
@@ -74,7 +75,8 @@ final class CreateSuperAdminCommand extends Command
             $password = $this->generatePassword($policy, new PasswordContext($username, $email, $displayName));
             $hash = $hasher->make($password);
 
-            $tx->run(function () use ($users, $roles, $audit, $events, $ulids, $clock, $username, $email, $displayName, $hash): void {
+            // Same lock as the administrator actions, so the CLI cannot race them past the limit (AC-06).
+            $guard->serialised(function () use ($users, $roles, $audit, $events, $ulids, $clock, $username, $email, $displayName, $hash): void {
                 SuperAdminRules::assertCountAfterChange($users->activeSuperAdminCount() + 1);
                 $user = $users->create($username, $displayName, $email, $hash, mustChangePassword: true);
                 $roles->setRoles($user->id, [SuperAdminRules::ROLE], null, 'Created by iam:create-super-admin');
@@ -86,7 +88,7 @@ final class CreateSuperAdminCommand extends Command
                 );
                 $events->publish(new UserCreated($ulids->generate(), $clock->now(), $user->ulid));
             });
-        } catch (DomainRuleViolation $e) {
+        } catch (AppException $e) {
             $this->error($e->errorCode().': '.$e->getMessage());
 
             return self::FAILURE;
