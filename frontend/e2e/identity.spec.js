@@ -5,7 +5,16 @@
  * password, changes it, enrols MFA, and sees My Account but not user administration.
  */
 import { expect, test } from '@playwright/test';
-import { changeForcedPassword, enrollMfa, expectPageBaseline, freshTotp, open, readRoot, signIn } from './helpers.js';
+import {
+  changeForcedPassword,
+  enrollMfa,
+  expectPageBaseline,
+  freshTotp,
+  open,
+  readRoot,
+  signIn,
+  signOut,
+} from './helpers.js';
 
 const HR_PASSWORD = 'copper meadow under evening rain';
 
@@ -24,7 +33,7 @@ test('a Super Admin creates an HR user who completes first sign-in and sees only
   await expectPageBaseline(page);
   await page.getByLabel('Authentication code').fill(await freshTotp(root.secret));
   await page.getByRole('button', { name: 'Verify', exact: true }).click();
-  await expect(page.locator('main#main h1')).toHaveText('Welcome');
+  await expect(page.locator('main#main h1')).toHaveText('Dashboard');
   await expect(page.locator('a[href="/admin/users"]')).not.toHaveCount(0);
   await expect(page.locator('a[href="/account"]')).not.toHaveCount(0);
 
@@ -53,15 +62,14 @@ test('a Super Admin creates an HR user who completes first sign-in and sees only
   await open(page, '/account');
   await expectPageBaseline(page);
 
-  // 4. Sign out.
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/login/);
+  // 4. Sign out through the user menu.
+  await signOut(page, 'E2E Root');
 
   // 5. The HR user's first sign-in: forced change, then MFA enrolment (HR requires MFA).
   await signIn(page, hrUsername, oneTime);
   await changeForcedPassword(page, oneTime, HR_PASSWORD);
   await enrollMfa(page);
-  await expect(page.locator('main#main h1')).toHaveText('Welcome');
+  await expect(page.locator('main#main h1')).toHaveText('Dashboard');
 
   // 6. My Account only; user administration is refused.
   await expect(page.locator('a[href="/account"]')).not.toHaveCount(0);

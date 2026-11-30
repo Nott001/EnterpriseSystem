@@ -5,7 +5,7 @@
  * stores the new password and MFA secret for identity.spec.js.
  */
 import { expect, test as setup } from '@playwright/test';
-import { changeForcedPassword, enrollMfa, readRoot, signIn, writeRoot } from './helpers.js';
+import { ROOT_STATE, changeForcedPassword, enrollMfa, readRoot, signIn, writeRoot } from './helpers.js';
 
 export const ROOT_PASSWORD = 'amber lantern over quiet hills';
 
@@ -17,6 +17,8 @@ setup('onboard the first Super Admin', async ({ page }) => {
   await signIn(page, root.username, root.password);
   await changeForcedPassword(page, root.password, ROOT_PASSWORD);
   const secret = await enrollMfa(page);
-  await expect(page.locator('main#main h1')).toHaveText('Welcome');
+  await expect(page.locator('main#main h1')).toHaveText('Dashboard');
   writeRoot({ username: root.username, password: ROOT_PASSWORD, secret });
+  // Spec 06: shell and error-page specs reuse this session, because `/` is the signed-in dashboard.
+  await page.context().storageState({ path: ROOT_STATE });
 });

@@ -1,12 +1,21 @@
 // @ts-check
 import { expect, test } from '@playwright/test';
-import { expectPageBaseline, open, viewportWidth } from './helpers.js';
+import { ROOT_STATE, expectPageBaseline, open, viewportWidth } from './helpers.js';
+
+test('signed out, home sends the visitor to sign in', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.locator('main#main h1')).toBeVisible();
+});
 
 test.describe('app shell', () => {
-  test('home page meets the baseline (axe, 44px targets, no horizontal overflow)', async ({ page }) => {
+  // Spec 06: `/` is the signed-in dashboard, so the shell is checked with the Super Admin's session.
+  test.use({ storageState: ROOT_STATE });
+
+  test('home is the dashboard and meets the baseline (axe, 44px targets, no horizontal overflow)', async ({ page }) => {
     await open(page, '/');
-    await expect(page.locator('h1')).toHaveText('Welcome');
-    await expect(page).toHaveTitle('Welcome · ERP-lite');
+    await expect(page.locator('main#main h1')).toHaveText('Dashboard');
+    await expect(page).toHaveTitle('Dashboard · ERP-lite');
     await expectPageBaseline(page);
   });
 

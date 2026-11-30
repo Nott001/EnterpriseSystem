@@ -127,6 +127,19 @@ export function viewportWidth(page) {
 /** Written by `make e2e` (one-time password) and by identity.setup.js (password, MFA secret). Gitignored. */
 export const AUTH_DIR = join(dirname(fileURLToPath(import.meta.url)), '.auth');
 export const ROOT_FILE = join(AUTH_DIR, 'root.json');
+/** The Super Admin's signed-in browser state, saved by identity.setup.js (spec 06: `/` needs a session). */
+export const ROOT_STATE = join(AUTH_DIR, 'root-state.json');
+
+/**
+ * Signs out through the user menu (spec 06): the menu button is named after the user.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} displayName
+ */
+export async function signOut(page, displayName) {
+  await page.getByRole('button', { name: displayName, exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login/);
+}
 
 /** @returns {{ username: string, password: string, secret?: string }} */
 export function readRoot() {

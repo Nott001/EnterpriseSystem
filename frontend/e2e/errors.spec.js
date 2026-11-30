@@ -1,6 +1,6 @@
 // @ts-check
 import { expect, test } from '@playwright/test';
-import { ERROR_PAGES, expectPageBaseline, open } from './helpers.js';
+import { ERROR_PAGES, ROOT_STATE, expectPageBaseline, open } from './helpers.js';
 
 test.describe('error pages', () => {
   for (const { path, heading, action } of ERROR_PAGES) {
@@ -26,24 +26,29 @@ test.describe('error pages', () => {
     await expect(page.locator('main b')).toHaveCount(0);
   });
 
-  test('an unknown path shows "Page not found"', async ({ page }) => {
-    await open(page, '/nope');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
-    await page.locator('main').getByRole('link', { name: 'Go to home' }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
-    // In-app navigation moves focus to the new page's heading.
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  });
+  // Spec 06: home is the signed-in dashboard, so these two run with the Super Admin's session.
+  test.describe('signed in', () => {
+    test.use({ storageState: ROOT_STATE });
 
-  test('"Try again" on an error route goes back to the previous page', async ({ page }) => {
-    await open(page, '/');
-    await page.evaluate(() => {
-      history.pushState(null, '', '/429');
-      dispatchEvent(new PopStateEvent('popstate'));
+    test('an unknown path shows "Page not found"', async ({ page }) => {
+      await open(page, '/nope');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+      await page.locator('main').getByRole('link', { name: 'Go to home' }).click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+      // In-app navigation moves focus to the new page's heading.
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     });
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Too many requests');
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome');
+
+    test('"Try again" on an error route goes back to the previous page', async ({ page }) => {
+      await open(page, '/');
+      await page.evaluate(() => {
+        history.pushState(null, '', '/429');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Too many requests');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+    });
   });
 });
