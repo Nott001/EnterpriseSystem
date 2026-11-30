@@ -163,3 +163,30 @@ it('answers 404 for an unknown user', function (): void {
 
     $this->postJson('/api/v1/users/01JD5Z8Q3N4M6P7R8S9T0V1W2X/unlock')->assertNotFound();
 });
+
+it('sends the user ETag on every action and bumps it when the user changes', function (string $action, array $body, int $version): void {
+    $this->signInAs(['IT_ADMIN']);
+    $this->satisfyReauth();
+    $user = $this->makeUser(['CASHIER'], ['email' => 'cashier@example.test']);
+    Mfa::enrol($user);
+
+    $this->postJson('/api/v1/users/'.$user->ulid.'/'.$action, $body)
+        ->assertOk()
+        ->assertHeader('ETag', '"'.$user->ulid.':'.$version.'"')
+        ->assertJsonPath('meta.etag', '"'.$user->ulid.':'.$version.'"');
+})->with([
+    'disable' => ['disable', ['reason' => 'Left'], 2],
+    'unlock' => ['unlock', [], 2],
+    'reset MFA' => ['reset-mfa', ['reason' => 'Lost phone'], 2],
+    'force password reset' => ['force-password-reset', [], 2],
+    'revoke sessions (no change to the resource)' => ['revoke-sessions', [], 1],
+]);
+
+it('sends the ETag on create and on enable', function (): void {
+    $this->signInAs(['IT_ADMIN']);
+    $disabled = $this->makeUser(['CASHIER'], ['status' => 'disabled']);
+
+    $this->postJson('/api/v1/users/'.$disabled->ulid.'/enable')->assertOk()->assertHeader('ETag', '"'.$disabled->ulid.':2"');
+    $created = $this->postJson('/api/v1/users', Fixtures::newUserBody())->assertCreated();
+    expect($created->headers->get('ETag'))->toBe('"'.$created->json('data.id').':1"');
+});

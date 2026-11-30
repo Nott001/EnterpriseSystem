@@ -83,3 +83,14 @@ it('needs users.manage', function (): void {
 
     $this->putJson('/api/v1/users/'.$user->ulid.'/roles', ['roles' => ['CASHIER']])->assertForbidden();
 });
+
+it('bumps the version and sends the new ETag', function (): void {
+    $this->signInAs(['IT_ADMIN']);
+    $this->satisfyReauth();
+    $user = $this->makeUser(['CASHIER']);
+
+    $this->putJson('/api/v1/users/'.$user->ulid.'/roles', ['roles' => ['SUPERVISOR']])
+        ->assertOk()
+        ->assertHeader('ETag', '"'.$user->ulid.':2"')
+        ->assertJsonPath('meta.etag', '"'.$user->ulid.':2"');
+});

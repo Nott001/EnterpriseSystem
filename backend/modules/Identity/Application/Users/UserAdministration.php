@@ -172,6 +172,7 @@ final readonly class UserAdministration
             $before = self::codes($oldRoles);
             $after = self::codes($newRoles);
             $this->roles->setRoles($user->id, $after, $actor->ulid, $reason);
+            $this->users->save($user); // roles are part of the resource, so the ETag changes
             // A privilege change ends the target's sessions; they sign in again with the new roles (SESS-02).
             $this->sessions->deleteAllForUser($user->id);
             $this->recorder->audit('user.roles_changed', $user, ['roles' => $before], ['roles' => $after], $reason);
@@ -253,6 +254,7 @@ final readonly class UserAdministration
             $user = $this->lockTarget($target);
             $this->assertMayManagePrivileged($user, $actor);
             $this->mfa->delete($user->id);
+            $this->users->save($user); // mfa_enrolled changes, so the ETag changes
             // Whoever holds the old authenticator or a signed-in device is cut off.
             $this->sessions->deleteAllForUser($user->id);
             $this->recorder->audit('user.mfa_reset', $user, reason: $reason);

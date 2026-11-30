@@ -137,3 +137,14 @@ it('does not regenerate recovery codes without MFA', function (): void {
 
     $this->postJson('/api/v1/me/mfa/recovery-codes')->assertStatus(422)->assertJsonPath('code', 'MFA_NOT_ENROLLED');
 });
+
+it('bumps the user version when MFA is enrolled or turned off', function (): void {
+    $user = $this->signInAs(['EMPLOYEE']);
+    $secret = $this->postJson('/api/v1/me/mfa/setup')->json('data.secret');
+    $this->postJson('/api/v1/me/mfa/confirm', ['code' => Mfa::codeNow($secret)])->assertOk();
+    expect($user->refresh()->version)->toBe(2);
+
+    $this->satisfyReauth();
+    $this->deleteJson('/api/v1/me/mfa')->assertNoContent();
+    expect($user->refresh()->version)->toBe(3);
+});

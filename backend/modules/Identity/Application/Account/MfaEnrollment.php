@@ -48,7 +48,7 @@ final readonly class MfaEnrollment
     {
         $codes = $this->transactions->run(function () use ($user, $code): array {
             // Serialises parallel confirms of the same enrolment.
-            $this->users->lockForUpdate($user->id);
+            $locked = $this->users->lockForUpdate($user->id) ?? $user;
             $state = $this->mfa->get($user->id) ?? throw self::notEnrolled();
             if ($state->isConfirmed()) {
                 throw self::alreadyEnrolled();
@@ -60,6 +60,7 @@ final readonly class MfaEnrollment
                 ]);
             }
             $this->mfa->confirm($user->id, $step);
+            $this->users->save($locked); // mfa_enrolled changes, so the user's ETag changes
             $codes = RecoveryCodes::generate();
             $this->mfa->replaceRecoveryCodes($user->id, $codes);
             $this->recorder->audit('mfa.enrolled', $user);
@@ -78,11 +79,12 @@ final readonly class MfaEnrollment
             throw new DomainRuleViolation('AUTH_MFA_REQUIRED', 'One of your roles requires MFA, so it cannot be turned off.');
         }
         $this->transactions->run(function () use ($user): void {
-            $this->users->lockForUpdate($user->id);
+            $locked = $this->users->lockForUpdate($user->id) ?? $user;
             if (! $this->mfa->isConfirmed($user->id)) {
                 throw self::notEnrolled();
             }
             $this->mfa->delete($user->id);
+            $this->users->save($locked);
             $this->recorder->audit('mfa.disabled', $user);
             $this->raise($user, 'disabled');
         });
