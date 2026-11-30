@@ -23,7 +23,8 @@ it('enforces the seeded permission matrix on every permission route', function (
         $allowed = array_diff($r['permissions'], $granted) === [];
         $response = $this->json($r['method'], AuthorizationMatrix::path($r['uri'], $target->ulid), []);
         $status = $response->getStatusCode();
-        $code = $response->json('code');
+        // Non-JSON answers (the audit CSV export streams text/csv) carry no problem code.
+        $code = str_contains((string) $response->headers->get('Content-Type'), 'json') ? $response->json('code') : null;
         $label = "{$role} {$r['method']} {$r['uri']} → {$status} {$code}";
         if (! $allowed && ($status !== 403 || $code !== 'FORBIDDEN')) {
             $problems[] = "expected 403 FORBIDDEN: {$label}";

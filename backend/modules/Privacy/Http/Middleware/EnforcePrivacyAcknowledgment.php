@@ -31,14 +31,6 @@ final readonly class EnforcePrivacyAcknowledgment
         'POST api/v1/me/privacy-acknowledgment',
     ];
 
-    /**
-     * Identity's session stage key and its "fully signed in" value (ADR 018). No contract exposes the stage, so the
-     * gate reads it directly; Identity's SessionKeys::STAGE and SessionStage::Complete must keep these values.
-     */
-    private const STAGE_KEY = 'auth.stage';
-
-    private const STAGE_COMPLETE = 'complete';
-
     public function __construct(
         private CurrentUser $current,
         private PrivacyNotices $notices,
@@ -57,7 +49,7 @@ final readonly class EnforcePrivacyAcknowledgment
 
     private function mustAcknowledge(Request $request): bool
     {
-        if (! $request->hasSession() || $request->session()->get(self::STAGE_KEY) !== self::STAGE_COMPLETE) {
+        if (! $request->hasSession() || ! $this->current->isFullySignedIn()) {
             return false;
         }
 
