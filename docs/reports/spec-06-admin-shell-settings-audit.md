@@ -36,10 +36,11 @@
 On the final commit:
 
 - **PHP (`make ci-php`):** Pint, PHPStan level 8 (no errors), Deptrac (0 violations), Pest 890 tests, coverage 97.3 % on Domain and Application (floor 80 %).
-- **JS (`make ci-js`):** ESLint, Prettier, `tsc`, Vitest 648 tests, build; initial JS 20.6 KB gzipped (budget 150 KB).
-- **OpenAPI (`make ci-openapi`):** Spectral clean; `api:drift` no drift.
+- **JS (`make ci-js`):** ESLint, Prettier, `tsc`, Vitest 649 tests, build; initial JS 20.6 KB gzipped (budget 150 KB).
+- **OpenAPI (`make ci-openapi`):** Spectral clean; `api:drift`: 44 operations match.
 - **Migrations and security:** fresh, rollback and migrate as `app_migrator`; Semgrep, Gitleaks (full history), `composer audit` and `npm audit` clean.
-- **Playwright (`make e2e`):** E2E_RESULT
+- **Playwright (`make e2e`):** 439 passed, 27 skipped (layout tests for other widths), 3 failed. All 3 failures are the Firefox page process crashing during an axe scan of a signed-in page (dashboard, settings tabs, audit drawer); see §6. Chromium (six widths) and WebKit (two) pass everything, and Firefox passes every other test, including the functional steps of those three.
+- **Fresh clone:** not repeated locally this spec; GitHub Actions on the PR runs every job from a clean checkout.
 
 ## 4. Reviews
 
