@@ -2011,4 +2011,145 @@ body:has(dialog.modal[open]) {
   .recovery-codes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+/* ---------- Identity pages (spec 05: My Account, user administration) ---------- */
+.text-muted {
+  color: var(--text-muted);
+}
+.tag-list {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+/* Key/value pairs: stacked on phones, two columns from 720px. */
+.detail-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+.detail-list dt {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.detail-list dd {
+  margin: 0 0 var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A fieldset of checkboxes or radios that looks like a .field. */
+.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice-group > legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.choice-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-4);
+}
+.check:has(input:disabled),
+.radio:has(input:disabled) {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+.form-narrow {
+  max-width: 640px;
+}
+/* One-time secrets (generated password, recovery codes). */
+.secret-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  list-style: none;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  font-family: var(--font-mono);
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.account-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.account-head__text {
+  min-width: 0;
+}
+.account-head__name {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
+  font-weight: 700;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+.account-head__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+}
+.page-head__text {
+  min-width: 0;
+}
+.page-head__sub {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.split,
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+.detail-grid {
+  gap: var(--space-4);
+}
+.split {
+  padding-top: var(--space-4);
+}
+.enroll-host {
+  margin-top: var(--space-4);
+}
+.toolbar__search {
+  flex: 1 1 240px;
+}
+
+@media (min-width: 720px) {
+  .detail-list {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  }
+  .detail-list dd {
+    margin-bottom: 0;
+  }
+  .choice-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .toolbar__filter {
+    width: auto;
+    min-width: 180px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .split,
+  .detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail-grid > [data-extensions] {
+    grid-column: 1 / -1;
+  }
 }
