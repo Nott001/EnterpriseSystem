@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Identity\Infrastructure\Persistence\MfaRepository;
 use Modules\Identity\Tests\Feature\Auth\Support\DrivesAuth;
 use Tests\Support\SignsIn;
 
@@ -51,7 +52,7 @@ it('accepts a TOTP code once per time step', function (): void {
 
 it('does not accept a recovery code for step-up', function (): void {
     $this->enrollMfa($this->user);
-    app(\Modules\Identity\Infrastructure\Persistence\MfaRepository::class)->replaceRecoveryCodes($this->user->id, ['ABCDE-FGHJK']);
+    app(MfaRepository::class)->replaceRecoveryCodes($this->user->id, ['ABCDE-FGHJK']);
 
     $this->send('POST', '/api/v1/auth/reauth', ['code' => 'ABCDE-FGHJK'])->assertStatus(401);
 });
