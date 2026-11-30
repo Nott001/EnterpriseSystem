@@ -59,6 +59,8 @@ Final `make ci` on `5b58b14` plus the e2e wait fix below: every job passed.
 
 Fresh clone (`.worktrees/fresh-clone`, its own Compose project): `make setup`, `up`, `install`, `fresh`, `build` and `iam:create-super-admin` succeeded; `/api/v1/health` returned `{"status":"ok","version":"0.1.0"}`. In a browser, the new Super Admin signed in, changed the password, enrolled MFA, and opened My Account and Users with no console errors.
 
+GitHub Actions on PR #1 (run 46416360907): all six jobs passed, including the 9-project Playwright job.
+
 ## 4. Reviews
 
 ### Security review
@@ -110,7 +112,7 @@ Fresh clone (`.worktrees/fresh-clone`, its own Compose project): `make setup`, `
 - Terminal context in `CurrentUser` is null until Spec 08; `EmployeeLookup` is null until Spec 07, so the employee-link field stays hidden.
 - The privacy notice page is a placeholder until Spec 06.
 - Argon2id parameters are not yet tuned on the AWS instance (Spec 13). Confirming MFA hashes ten recovery codes, so it takes ten times one hash; check it there.
-- The GitHub workflow has not run: there is no remote yet.
+- Branch protection on `main` (ADR 015) is not applied yet; it needs the owner's approval.
 
 ## 7. Deviations from the plan or the specs
 
