@@ -30,6 +30,10 @@ it('publishes version 1 then 2', function (): void {
         ->assertHeader('Location', '/api/v1/privacy/notice')
         ->assertJsonPath('data.version', 1)
         ->assertJsonPath('data.body_md', "# Privacy\n\nWe keep your data safe.");
+    // The publisher meets the acknowledgment gate like everyone else (ADR 026 item 9).
+    $this->postJson('/api/v1/privacy/notices', ['body_md' => 'Version two.'])->assertForbidden()
+        ->assertJsonPath('code', 'PRIVACY_ACK_REQUIRED');
+    $this->postJson('/api/v1/me/privacy-acknowledgment', ['version' => 1])->assertNoContent();
     $this->postJson('/api/v1/privacy/notices', ['body_md' => 'Version two.'])
         ->assertCreated()
         ->assertJsonPath('data.version', 2);
