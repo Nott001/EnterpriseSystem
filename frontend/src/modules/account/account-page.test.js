@@ -198,6 +198,30 @@ describe('account page', () => {
     expect(typeof options.onDone).toBe('function');
   });
 
+  it('destroys the enrollment component once when the page is left mid-enrollment', async () => {
+    const destroy = vi.fn();
+    mount.mockReturnValue({ destroy });
+    const { container, page } = await renderAccount();
+    buttonNamed(panel(container, 'Security'), 'Set up')?.click();
+    await flush();
+    page.destroy?.();
+    page.destroy?.();
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('destroys the enrollment component when enrollment finishes, and not again on leaving', async () => {
+    const destroy = vi.fn();
+    mount.mockReturnValue({ destroy });
+    const { container, page } = await renderAccount();
+    buttonNamed(panel(container, 'Security'), 'Set up')?.click();
+    await flush();
+    await mount.mock.calls[0][1].onDone();
+    await flush();
+    expect(destroy).toHaveBeenCalledTimes(1);
+    page.destroy?.();
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
   it('marks the current session with "This device" and offers Sign out on the others', async () => {
     const { container, calls } = await renderAccount({
       handlers: { [`DELETE /me/sessions/${'b'.repeat(64)}`]: { status: 204 } },

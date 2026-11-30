@@ -181,15 +181,44 @@ function renderSecurity(panel, deps) {
     },
   });
 
-  renderMfa(/** @type {HTMLElement} */ (panel.querySelector('[data-mfa]')), deps);
-  return () => binding.destroy();
+  const enrollment = createEnrollmentHolder();
+  renderMfa(/** @type {HTMLElement} */ (panel.querySelector('[data-mfa]')), deps, enrollment);
+  return () => {
+    binding.destroy();
+    enrollment.stop();
+  };
+}
+
+/**
+ * Holds the handle `mountMfaEnrollment` returns, so the component is torn down exactly once:
+ * when enrollment finishes or when the page is left part-way through.
+ */
+function createEnrollmentHolder() {
+  /** @type {{ destroy: () => void } | null} */
+  let handle = null;
+  return {
+    /** @param {unknown} mounted */
+    set(mounted) {
+      const candidate = /** @type {{ destroy?: unknown } | null} */ (mounted);
+      handle =
+        candidate && typeof candidate.destroy === 'function'
+          ? /** @type {{ destroy: () => void }} */ (candidate)
+          : null;
+    },
+    stop() {
+      const current = handle;
+      handle = null;
+      current?.destroy();
+    },
+  };
 }
 
 /**
  * @param {HTMLElement} section
  * @param {IdentityDeps} deps
+ * @param {ReturnType<typeof createEnrollmentHolder>} enrollment
  */
-function renderMfa(section, deps) {
+function renderMfa(section, deps, enrollment) {
   const user = deps.session.user() ?? {};
   const enrolled = Boolean(user.mfa_enrolled);
   const required = Boolean(user.mfa_required);
@@ -242,7 +271,7 @@ function renderMfa(section, deps) {
     } catch {
       // The page still re-renders from the last known user.
     }
-    renderMfa(section, deps);
+    renderMfa(section, deps, enrollment);
     /** @type {HTMLElement} */ (section.querySelector('h2')).focus();
   };
 
@@ -254,13 +283,16 @@ function renderMfa(section, deps) {
       button.hidden = true;
       host.hidden = false;
       host.replaceChildren();
-      await mount(host, {
+      enrollment.stop();
+      const mounted = await mount(host, {
         api: deps.api,
         onDone: () => {
+          enrollment.stop();
           toast.show({ message: 'Two-step verification is on.', tone: 'success' });
           void refresh();
         },
       });
+      enrollment.set(mounted);
     } catch (error) {
       button.hidden = false;
       host.hidden = true;
