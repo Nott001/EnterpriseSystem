@@ -13,6 +13,7 @@ import {
   tooManyRequestsPage,
   unauthorizedPage,
 } from './modules/errors/error-pages.js';
+import { accountRoutes } from './routes.account.js';
 
 /** @typedef {import('./core/router.js').Route} Route */
 /** @typedef {import('./core/router.js').Page} Page */
@@ -86,6 +87,9 @@ export const routes = [
   },
   { path: '/privacy', title: 'Privacy notice', auth: false, lazy: () => import('./modules/auth/privacy-page.js') },
 ];
+
+// My Account and user administration (spec 05).
+routes.push(...accountRoutes);
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {
   routes.push({

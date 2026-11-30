@@ -9,9 +9,9 @@ use Modules\Audit\Contracts\ClassificationRegistry;
 use Modules\Audit\Contracts\FieldClassification;
 use Modules\Identity\Application\Account\AdvancesLoginStage;
 use Modules\Identity\Application\Account\SessionLoginStageAdvancer;
+use Modules\Identity\Application\Auth\PasswordResetService;
 use Modules\Identity\Application\Users\EmployeeAccountDisabler;
 use Modules\Identity\Application\Users\SendsPasswordResetLink;
-use Modules\Identity\Application\Users\UnwiredPasswordResetLink;
 use Modules\Identity\Contracts\Authorizer;
 use Modules\Identity\Contracts\CurrentUser;
 use Modules\Identity\Contracts\EmployeeLookup;
@@ -42,14 +42,14 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public const SUBJECT_USER = 'user';
 
     /**
-     * Account and user administration seams. AdvancesLoginStage and SendsPasswordResetLink get the
-     * authentication implementations (LoginStageAdvancer, PasswordResetMail) when Task 4 merges.
+     * Account and user administration seams, served by the authentication backend: the stage advance
+     * delegates to LoginStageAdvancer, and reset links come from PasswordResetService.
      *
      * @var array<class-string, class-string>
      */
     public array $bindings = [
         AdvancesLoginStage::class => SessionLoginStageAdvancer::class,
-        SendsPasswordResetLink::class => UnwiredPasswordResetLink::class,
+        SendsPasswordResetLink::class => PasswordResetService::class,
         UserAccounts::class => EmployeeAccountDisabler::class,
     ];
 

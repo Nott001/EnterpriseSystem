@@ -2011,6 +2011,8 @@ body:has(dialog.modal[open]) {
   .recovery-codes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
 /* ---------- Identity pages (spec 05: My Account, user administration) ---------- */
 .text-muted {
   color: var(--text-muted);

@@ -7,7 +7,8 @@ use Modules\Identity\Http\Account\AccountController;
 
 // My Account (spec 05 §5). EnforceAuthStage limits restricted sessions to the password and MFA set-up routes.
 Route::prefix('me')->middleware('permission:self.profile')->name('identity.me.')->group(function (): void {
-    Route::post('password', [AccountController::class, 'changePassword'])->name('password');
+    // Checks the current password, so it gets the same tight limit as step-up re-authentication.
+    Route::post('password', [AccountController::class, 'changePassword'])->middleware('throttle:mfa')->name('password');
     Route::post('mfa/setup', [AccountController::class, 'setupMfa'])->name('mfa.setup');
     Route::post('mfa/confirm', [AccountController::class, 'confirmMfa'])->name('mfa.confirm');
     Route::delete('mfa', [AccountController::class, 'disableMfa'])->middleware('reauth')->name('mfa.disable');

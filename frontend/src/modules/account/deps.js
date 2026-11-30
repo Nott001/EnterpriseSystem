@@ -1,10 +1,13 @@
 // @ts-check
 /**
- * Services the identity pages (My Account, user administration) need, handed over once by
- * main.js through `configureIdentityPages()`. Pages read them at render time, so the order in
+ * Services the identity pages (My Account, user administration) need. By default they come from
+ * the app context main.js sets up; `configureIdentityPages()` can override them. Pages read them at render time, so the order in
  * which main.js creates the router and the API client does not matter. Tests pass their own
  * `getDeps` to the page factories instead.
  */
+
+import { session } from '../../core/session.js';
+import { getAppContext } from '../auth/context.js';
 
 /** @typedef {import('../../core/api-client.js').ApiClient} ApiClient */
 
@@ -33,10 +36,15 @@ export function configureIdentityPages(deps) {
   configured = deps;
 }
 
-/** @type {GetDeps} */
+/**
+ * The configured services, else the app context that main.js sets up (`setAppContext`) plus the
+ * session singleton.
+ * @type {GetDeps}
+ */
 export function identityDeps() {
-  if (!configured) throw new Error('configureIdentityPages() must run before the identity pages render.');
-  return configured;
+  if (configured) return configured;
+  const { api, navigate } = getAppContext();
+  return { api, session, navigate: (path) => navigate(path) };
 }
 
 /**

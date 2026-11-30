@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Account;
 
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\Mail;
 use Modules\Audit\Contracts\AuditOutcome;
+use Modules\Identity\Application\Auth\PasswordPolicyMessages;
 use Modules\Identity\Application\Users\UserChangeRecorder;
 use Modules\Identity\Contracts\Events\PasswordChanged;
-use Modules\Identity\Domain\Passwords\PasswordContext;
+use Modules\Identity\Infrastructure\Mail\PasswordChangedMail;
 use Modules\Identity\Infrastructure\Persistence\SessionRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
@@ -22,12 +25,13 @@ final readonly class ChangePassword
 {
     public function __construct(
         private Hasher $hasher,
-        private PasswordPolicyErrors $policy,
+        private PasswordPolicyMessages $policy,
         private UserRepository $users,
         private SessionRepository $sessions,
         private TransactionManager $transactions,
         private UserChangeRecorder $recorder,
         private AdvancesLoginStage $stages,
+        private AuthFactory $auth,
     ) {}
 
     public function handle(
@@ -43,7 +47,7 @@ final readonly class ChangePassword
                 'errors' => ['current_password' => ['Your current password is wrong.']],
             ]);
         }
-        $this->policy->assertAcceptable($newPassword, new PasswordContext($user->username, $user->email(), $user->display_name));
+        $this->policy->enforce($newPassword, $user);
 
         $user = $this->transactions->run(function () use ($user, $newPassword, $session): UserRecord {
             $locked = $this->users->lockForUpdate($user->id) ?? $user;
@@ -57,8 +61,18 @@ final readonly class ChangePassword
             return $locked;
         });
 
+        // The guard must hold the updated record: Sanctum's AuthenticateSession stores the password hash in the
+        // session at the end of this request, and an old hash would sign the user out on the next one.
+        $this->auth->guard('web')->setUser($user);
+
         // New session ID for the same session; the old row is destroyed (SESS-02).
         $session->migrate(true);
         $this->stages->advance($user);
+
+        // AUTH-06: tell the account holder, after the change is committed.
+        $address = $user->email();
+        if ($address !== null) {
+            Mail::to($address)->send(new PasswordChangedMail);
+        }
     }
 }

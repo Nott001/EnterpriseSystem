@@ -286,7 +286,7 @@ paths:
       summary: "Change my password."
       description: Stub; the full request and response schemas follow in spec 05 Task 8.
       x-permission: self.profile
-      x-rate-limit: api
+      x-rate-limit: mfa
       x-audited: true
       responses:
         '204':
