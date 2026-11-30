@@ -36,7 +36,10 @@ test('an Auditor reads settings, filters the audit log, opens an entry and verif
   // 1. Settings, read-only.
   await open(page, '/admin/settings/company');
   const main = page.locator('main#main');
-  await expect(main.getByRole('textbox', { name: /^Legal name/ })).toBeDisabled();
+  const legal = main.getByRole('textbox', { name: /^Legal name/ });
+  // View-only fields are readonly: readable at full contrast and reachable by Tab, but not editable.
+  await expect(legal).not.toBeEditable();
+  await expect(legal).toBeEnabled();
   await expect(main.getByRole('button', { name: /^Save / })).toHaveCount(0);
   await expectPageBaseline(page);
 

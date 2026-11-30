@@ -228,9 +228,9 @@ async function renderGroup(deps, host, { group, label, canManage, keysFor, roles
   const stale = /** @type {HTMLElement} */ (fragment.querySelector('[data-stale]'));
   const form = /** @type {HTMLFormElement} */ (fragment.querySelector('form'));
   const fieldset = /** @type {HTMLFieldSetElement} */ (fragment.querySelector('fieldset'));
-  fieldset.disabled = !canManage;
   host.replaceChildren(fragment);
   fillSchemaFields(form, schema, baseline);
+  if (!canManage) makeReadOnly(fieldset);
 
   /** @type {ReturnType<typeof createLogoField> | null} */
   let logo = null;
@@ -323,3 +323,18 @@ function keepDirty(form) {
 }
 
 export default createSettingsPage();
+
+/**
+ * View-only mode (settings.read without settings.manage). Text and number fields become
+ * `readonly`, so their values keep full contrast and stay reachable by Tab (WCAG 1.4.3, 2.1.1);
+ * checkboxes and selects have no readonly state and are disabled.
+ * @param {HTMLFieldSetElement} fieldset
+ */
+function makeReadOnly(fieldset) {
+  for (const control of fieldset.querySelectorAll('input, textarea, select')) {
+    const el = /** @type {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} */ (control);
+    const typed = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio');
+    if (el instanceof HTMLSelectElement || typed) el.disabled = true;
+    else /** @type {HTMLInputElement | HTMLTextAreaElement} */ (el).readOnly = true;
+  }
+}

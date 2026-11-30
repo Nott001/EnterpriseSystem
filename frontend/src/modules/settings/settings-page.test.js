@@ -217,9 +217,16 @@ describe('settings page', () => {
     const group = panel(container, 'security');
     expect(container.textContent).toContain('You can view these settings but not change them.');
     expect(buttonNamed(container, 'Save')).toBeNull();
+    // Text and number fields are readonly, not disabled: full-contrast values that Tab still reaches.
     const fieldset = /** @type {HTMLFieldSetElement} */ (group.querySelector('fieldset[data-fields]'));
-    expect(fieldset.disabled).toBe(true);
+    expect(fieldset.disabled).toBe(false);
     expect(field(group, 'idle_minutes').value).toBe('15');
+    expect(field(group, 'idle_minutes').readOnly).toBe(true);
+    expect(field(group, 'idle_minutes').disabled).toBe(false);
+    // Checkboxes and selects have no readonly state, so they stay disabled.
+    for (const box of group.querySelectorAll('input[type="checkbox"]')) {
+      expect(/** @type {HTMLInputElement} */ (box).disabled).toBe(true);
+    }
   });
 
   it('read-only mode hides the logo upload and the notice editor', async () => {
