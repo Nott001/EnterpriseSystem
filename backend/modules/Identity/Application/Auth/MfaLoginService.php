@@ -23,28 +23,51 @@ final readonly class MfaLoginService
         private TransactionManager $tx,
         private AuditLogger $audit,
         private SignInCompleter $completer,
+        private FailedAttempts $failures,
     ) {}
 
-    public function verify(Session $session, #[\SensitiveParameter] string $code): LoginStatus
+    public function verify(Session $session, #[\SensitiveParameter] string $code, ?string $ip = null): LoginStatus
     {
         $userId = $this->authSession->pendingUserId($session) ?? throw new AuthenticationException;
         $user = $this->users->findById($userId);
         if ($user === null || ! $user->isActive()) {
             $this->authSession->end($session);
+
             throw new AuthenticationException;
         }
         $subject = new AuditSubject(ModuleServiceProvider::SUBJECT_USER, $user->ulid);
 
-        $ok = $this->tx->run(function () use ($user, $code, $subject): bool {
-            $ok = $this->verifier->consume($user->id, $code, allowRecoveryCode: true);
-            $this->audit->record('auth.mfa_verified', $subject, outcome: $ok ? AuditOutcome::Success : AuditOutcome::Failed);
+        /** @var array{ok: bool, lockedFor: ?int} $result */
+        $result = $this->tx->run(function () use ($user, $code, $subject, $ip): array {
+            $locked = $this->users->lockForUpdate($user->id) ?? $user;
+            $lockedFor = $this->failures->lockedFor($locked);
+            if ($lockedFor !== null) {
+                $this->audit->record('auth.mfa_verified', $subject, outcome: AuditOutcome::Denied);
 
-            return $ok;
+                return ['ok' => false, 'lockedFor' => $lockedFor];
+            }
+            $ok = $this->verifier->consume($locked->id, $code, allowRecoveryCode: true);
+            $this->audit->record('auth.mfa_verified', $subject, outcome: $ok ? AuditOutcome::Success : AuditOutcome::Failed);
+            if ($ok) {
+                $this->failures->clear($locked);
+
+                return ['ok' => true, 'lockedFor' => null];
+            }
+
+            // Wrong codes count toward the ADR 020 lockout like wrong passwords.
+            return ['ok' => false, 'lockedFor' => $this->failures->register($locked, $ip)];
         });
-        if (! $ok) {
+
+        if ($result['lockedFor'] !== null) {
+            // A locked account starts again from the password once the lock ends.
+            $this->authSession->end($session);
+
+            throw FailedAttempts::lockedException($result['lockedFor']);
+        }
+        if (! $result['ok']) {
             throw MfaVerifier::invalidCode();
         }
 
-        return LoginStatus::forStage($this->completer->complete($session, $user));
+        return LoginStatus::forStage($this->completer->complete($session, $user->fresh() ?? $user));
     }
 }

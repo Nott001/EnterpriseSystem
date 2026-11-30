@@ -9,17 +9,13 @@ use Illuminate\Contracts\Session\Session;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditOutcome;
 use Modules\Audit\Contracts\AuditSubject;
-use Modules\Audit\Contracts\AuditTrailQuery;
 use Modules\Identity\Contracts\Events\LoginFailed;
-use Modules\Identity\Contracts\Events\UserLockedOut;
-use Modules\Identity\Domain\Lockout\LockoutPolicy;
 use Modules\Identity\Infrastructure\Persistence\LoginAttemptRepository;
 use Modules\Identity\Infrastructure\Persistence\MfaRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Identity\ModuleServiceProvider;
 use Modules\Shared\Application\EventBus;
-use Modules\Shared\Application\Exceptions\Locked;
 use Modules\Shared\Application\Exceptions\Unauthenticated;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Clock;
@@ -46,11 +42,10 @@ final readonly class LoginService
         private DummyPasswordHash $dummyHash,
         private TransactionManager $tx,
         private AuditLogger $audit,
-        private AuditTrailQuery $auditTrail,
         private EventBus $events,
         private UlidGenerator $ulids,
         private Clock $clock,
-        private SecurityAlerts $alerts,
+        private FailedAttempts $failures,
         private SignInCompleter $completer,
         private AuthSession $authSession,
     ) {}
@@ -103,20 +98,12 @@ final readonly class LoginService
             }
 
             if (! $ok) {
-                $this->attempts->record($usernameHash, $ip ?? '', false, $now);
-                $user->failed_attempts = $user->failed_attempts + 1;
-                $window = $this->attempts->failuresSince($usernameHash, $now->modify('-'.LockoutPolicy::WINDOW_SECONDS.' seconds'));
-                $lockSeconds = LockoutPolicy::lockSecondsAfterFailure($window, $user->failed_attempts);
                 $this->audit->record('auth.login', $subject, outcome: AuditOutcome::Failed);
                 $this->events->publish(new LoginFailed($this->ulids->generate(), $now, $user->ulid));
-                if ($lockSeconds !== null) {
-                    $this->lock($user, $subject, $lockSeconds, $now);
-                }
-                $this->users->save($user);
+                $this->failures->register($user, $ip);
 
                 return ['outcome' => 'failed', 'user' => $user];
             }
-
             $this->attempts->record($usernameHash, $ip ?? '', true, $now);
             $user->failed_attempts = 0;
             $user->locked_until = null;
@@ -127,14 +114,7 @@ final readonly class LoginService
         });
 
         if ($result['outcome'] === 'locked') {
-            $seconds = max(1, $result['lockedFor'] ?? 1);
-            $minutes = (int) ceil($seconds / 60);
-            throw new Locked(
-                'AUTH_LOCKED',
-                "This account is locked after too many failed sign-in attempts. Try again in {$minutes} minute".($minutes === 1 ? '.' : 's.'),
-                $seconds,
-                'This account is locked.',
-            );
+            throw FailedAttempts::lockedException(max(1, $result['lockedFor'] ?? 1));
         }
         if ($result['outcome'] !== 'ok') {
             throw self::invalidCredentials();
@@ -148,21 +128,5 @@ final readonly class LoginService
         }
 
         return LoginStatus::forStage($this->completer->complete($session, $user));
-    }
-
-    private function lock(UserRecord $user, AuditSubject $subject, int $seconds, \DateTimeImmutable $now): void
-    {
-        // Second or later lockout within 24 hours (ADR 022): look before this one is written.
-        $previous = $this->auditTrail->recentForUser($user->ulid, ['auth.locked'], 1);
-        $repeated = $previous !== [] && $previous[0]->occurredAt > $now->modify('-24 hours');
-
-        $until = $now->modify("+{$seconds} seconds");
-        $user->locked_until = $until;
-        $this->audit->record('auth.locked', $subject, after: ['locked_until' => $until->format('Y-m-d\TH:i:s\Z'), 'lock_seconds' => $seconds]);
-        $this->events->publish(new UserLockedOut($this->ulids->generate(), $now, $user->ulid, $until));
-        $this->alerts->raise(SecurityAlerts::ACCOUNT_LOCKED, $user->ulid);
-        if ($repeated) {
-            $this->alerts->raise(SecurityAlerts::REPEATED_LOCKOUT, $user->ulid);
-        }
     }
 }

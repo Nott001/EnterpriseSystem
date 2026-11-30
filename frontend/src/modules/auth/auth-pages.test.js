@@ -92,6 +92,17 @@ describe('MFA page', () => {
     expect(t.navigate).not.toHaveBeenCalled();
   });
 
+  it('a lock caused by wrong codes says when to try again and stays on the page', async () => {
+    const t = setup(createMfaPage, '/login/mfa', () => {
+      throw new ApiError({ status: 423, code: 'AUTH_LOCKED', title: 'x', retryAfter: 900 });
+    });
+    await t.submit({ code: '000000' });
+    expect(t.container.querySelector('[role="alert"]')?.textContent?.trim()).toBe(
+      'Your account is locked. Try again in 15 minutes.',
+    );
+    expect(t.navigate).not.toHaveBeenCalled();
+  });
+
   it('a lost pending login goes back to /login', async () => {
     const t = setup(createMfaPage, '/login/mfa', () => {
       throw new ApiError({ status: 401, code: 'UNAUTHENTICATED', title: 'x' });

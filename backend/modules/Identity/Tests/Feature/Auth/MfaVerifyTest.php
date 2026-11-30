@@ -86,3 +86,39 @@ it('ends a pending sign-in when the account was disabled meanwhile', function ()
     $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => $this->totpNow()])->assertStatus(401);
     expect($this->sessionValue('auth.stage'))->toBeNull();
 });
+
+// Security review (Spec 05): wrong codes count toward the ADR 020 lockout, so knowing the password is not
+// enough to guess the second factor from many addresses.
+it('locks the account after five wrong codes and ends the pending sign-in', function (): void {
+    $this->login('ana.cruz', self::TEST_PASSWORD);
+    for ($i = 0; $i < 4; $i++) {
+        $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => '000000'])->assertStatus(401)->assertJsonPath('code', 'AUTH_MFA_INVALID');
+    }
+
+    $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => '000000'])
+        ->assertStatus(423)->assertJsonPath('code', 'AUTH_LOCKED')->assertHeader('Retry-After', '900');
+
+    expect($this->user->fresh()->locked_until)->not->toBeNull()
+        ->and($this->sessionValue('auth.pending_user_id'))->toBeNull()
+        ->and($this->auditRows('auth.locked'))->toHaveCount(1);
+    $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => $this->totpNow()])->assertStatus(401);
+    $this->login('ana.cruz', self::TEST_PASSWORD)->assertStatus(423);
+});
+
+it('counts wrong codes and wrong passwords in the same window', function (): void {
+    for ($i = 0; $i < 3; $i++) {
+        $this->login('ana.cruz', 'wrong password!')->assertStatus(401);
+    }
+    $this->login('ana.cruz', self::TEST_PASSWORD);
+    $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => '000000'])->assertStatus(401);
+
+    $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => '111111'])->assertStatus(423);
+});
+
+it('resets the failure count after a successful second step', function (): void {
+    $this->login('ana.cruz', self::TEST_PASSWORD);
+    $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => '000000'])->assertStatus(401);
+    $this->send('POST', '/api/v1/auth/mfa/verify', ['code' => $this->totpNow()])->assertOk();
+
+    expect($this->user->fresh()->failed_attempts)->toBe(0);
+});

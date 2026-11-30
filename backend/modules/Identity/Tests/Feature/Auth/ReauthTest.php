@@ -66,3 +66,16 @@ it('answers 401 when signed out', function (): void {
     $this->send('POST', '/api/v1/auth/logout')->assertNoContent();
     $this->send('POST', '/api/v1/auth/reauth', ['password' => self::TEST_PASSWORD])->assertStatus(401);
 });
+
+// Security review (Spec 05): a stolen session cannot guess its way to step-up.
+it('locks the account after five wrong step-up attempts and refuses step-up while locked', function (): void {
+    $this->enrollMfa($this->user);
+    for ($i = 0; $i < 2; $i++) {
+        $this->send('POST', '/api/v1/auth/reauth', ['password' => 'not my password'])->assertStatus(401);
+        $this->send('POST', '/api/v1/auth/reauth', ['code' => '000000'])->assertStatus(401);
+    }
+
+    $this->send('POST', '/api/v1/auth/reauth', ['code' => '111111'])->assertStatus(423)->assertJsonPath('code', 'AUTH_LOCKED');
+    $this->send('POST', '/api/v1/auth/reauth', ['password' => self::TEST_PASSWORD])->assertStatus(423);
+    $this->send('POST', '/api/v1/_test/sensitive')->assertStatus(401)->assertJsonPath('code', 'REAUTH_REQUIRED');
+});

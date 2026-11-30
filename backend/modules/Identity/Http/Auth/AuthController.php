@@ -43,7 +43,7 @@ final class AuthController
 
     public function verifyMfa(MfaVerifyRequest $request, MfaLoginService $service): JsonResponse
     {
-        $status = $service->verify($request->session(), $request->string('code')->toString());
+        $status = $service->verify($request->session(), $request->string('code')->toString(), $request->ip());
 
         return new JsonResponse(['data' => ['status' => $status->value]]);
     }

@@ -18,3 +18,7 @@ AUTH-04: 5 failures in 15 minutes lock the account for 15 minutes; each repeat d
 
 - No deviation from 01b.
 - The escalation is computed from data already kept for 90 days.
+
+## Amendment (2026-11-30, Spec 05 security review)
+
+Wrong MFA codes at sign-in and wrong passwords or codes at step-up (`/auth/reauth`) now count as failures in the same window and level as wrong passwords at sign-in (`FailedAttempts`). Before, they were limited only by the per-address rate limit, so an attacker who knew the password could keep guessing the second factor from many addresses. When a code locks the account, the pending sign-in ends; while locked, both endpoints answer 423 `AUTH_LOCKED`. A successful second step or step-up clears the count, like a successful sign-in.
