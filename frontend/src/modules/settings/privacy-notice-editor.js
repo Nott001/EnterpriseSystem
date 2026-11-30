@@ -40,7 +40,7 @@ function messageOf(error) {
  */
 export function createNoticeEditor({ api, canManage, renderHtml, regional }) {
   const fragment = html`<section class="card notice-editor span-2" aria-labelledby="notice-editor-title">
-    <div class="card__head"><h3 class="card__title" id="notice-editor-title">Privacy notice</h3></div>
+    <div class="card__head"><h2 class="card__title" id="notice-editor-title">Privacy notice</h2></div>
     <div class="card__body stack">
       <p data-notice-meta class="text-muted">Loading the current notice…</p>
       <div data-notice-current class="notice-editor__current" hidden></div>
@@ -54,7 +54,7 @@ export function createNoticeEditor({ api, canManage, renderHtml, regional }) {
                 <textarea class="textarea notice-editor__source" name="body_md" rows="12"></textarea>
               </app-form-field>
               <div>
-                <h4 class="form-section__title" id="notice-preview-title">Preview (plain text)</h4>
+                <h3 class="form-section__title" id="notice-preview-title">Preview (plain text)</h3>
                 <pre class="notice-editor__preview" data-notice-preview></pre>
               </div>
               <div class="btn-row">
