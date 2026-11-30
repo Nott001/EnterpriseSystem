@@ -133,7 +133,16 @@ it('rejects a malformed subject', function (AuditSubject $subject): void {
 })->with([
     'type not a code' => [new AuditSubject('Employee Record', '01KB0EMP000000000000000000')],
     'ulid malformed' => [new AuditSubject('employee', 'not-a-ulid')],
+    'dot at the end' => [new AuditSubject('settings.', null)],
 ]);
+
+it('records a dotted subject type without an id (a settings group, spec 06)', function (): void {
+    app(AuditLogger::class)->record('settings.updated', new AuditSubject('settings.company'));
+
+    $row = auditRows()[0];
+    expect($row->subject_type)->toBe('settings.company')
+        ->and($row->subject_ulid)->toBeNull();
+});
 
 it('runs inside the caller\'s transaction', function (): void {
     try {
