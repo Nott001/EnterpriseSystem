@@ -424,3 +424,65 @@ describe('createApiClient — authentication (spec 05)', () => {
     expect(onResponse).not.toHaveBeenCalled();
   });
 });
+
+describe('createApiClient — privacy acknowledgment (spec 06, Review Focus 3)', () => {
+  const ackProblem = () =>
+    jsonResponse(403, { status: 403, code: 'PRIVACY_ACK_REQUIRED', title: 'Acknowledge the privacy notice.' });
+
+  it('on 403 PRIVACY_ACK_REQUIRED awaits onPrivacyAckRequired and retries once with the same key', async () => {
+    const onPrivacyAckRequired = vi.fn(async () => true);
+    const { fn, calls } = fakeFetch([ackProblem(), jsonResponse(200, { data: { ok: true } })]);
+    const api = createApiClient({ fetch: fn, onPrivacyAckRequired });
+    const result = await api.post('/users', { username: 'x' }, { idempotent: true });
+    expect(onPrivacyAckRequired).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(2);
+    expect(calls[1].init.body).toBe('{"username":"x"}');
+    expect(calls[1].init.headers['Idempotency-Key']).toBe(calls[0].init.headers['Idempotency-Key']);
+    expect(result.data).toEqual({ ok: true });
+  });
+
+  it('throws the 403 when the user did not acknowledge (signed out instead)', async () => {
+    const onPrivacyAckRequired = vi.fn(async () => false);
+    const { fn, calls } = fakeFetch([ackProblem()]);
+    const error = await createApiClient({ fetch: fn, onPrivacyAckRequired })
+      .get('/users')
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe('PRIVACY_ACK_REQUIRED');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('retries only once: a second PRIVACY_ACK_REQUIRED is thrown', async () => {
+    const onPrivacyAckRequired = vi.fn(async () => true);
+    const { fn, calls } = fakeFetch([ackProblem(), ackProblem()]);
+    const error = await createApiClient({ fetch: fn, onPrivacyAckRequired })
+      .get('/users')
+      .catch((e) => e);
+    expect(error.code).toBe('PRIVACY_ACK_REQUIRED');
+    expect(onPrivacyAckRequired).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('does not call the hook for other 403s', async () => {
+    const onPrivacyAckRequired = vi.fn(async () => true);
+    const { fn } = fakeFetch([jsonResponse(403, { status: 403, code: 'FORBIDDEN', title: 'No.' })]);
+    const error = await createApiClient({ fetch: fn, onPrivacyAckRequired })
+      .get('/users')
+      .catch((e) => e);
+    expect(error.code).toBe('FORBIDDEN');
+    expect(onPrivacyAckRequired).not.toHaveBeenCalled();
+  });
+
+  it('then handles REAUTH_REQUIRED on the retried request', async () => {
+    const onPrivacyAckRequired = vi.fn(async () => true);
+    const onReauthRequired = vi.fn(async () => true);
+    const { fn, calls } = fakeFetch([
+      ackProblem(),
+      jsonResponse(401, { status: 401, code: 'REAUTH_REQUIRED', title: 'Confirm.' }),
+      jsonResponse(200, { data: 1 }),
+    ]);
+    const result = await createApiClient({ fetch: fn, onPrivacyAckRequired, onReauthRequired }).post('/x', {});
+    expect(result.data).toBe(1);
+    expect(calls).toHaveLength(3);
+  });
+});

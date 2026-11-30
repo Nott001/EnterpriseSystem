@@ -7,6 +7,9 @@
  * Spec 05: a 401 `REAUTH_REQUIRED` opens the step-up dialog (`onReauthRequired`) and retries
  * once; other 401s, `SESSION_EXPIRED` included, go to `onUnauthenticated`, except wrong
  * credentials or codes, which only the form that sent them handles.
+ *
+ * Spec 06: a 403 `PRIVACY_ACK_REQUIRED` (a new privacy notice was published) opens the
+ * acknowledgment modal (`onPrivacyAckRequired`) and retries once (Review Focus 3).
  */
 import { ApiError } from './errors.js';
 import { newIdempotencyKey } from './idempotency.js';
@@ -69,6 +72,8 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  *   `SESSION_EXPIRED`) before the promise rejects; not for wrong credentials or codes.
  * @property {() => Promise<boolean>} [onReauthRequired] Called on 401 `REAUTH_REQUIRED`; resolving
  *   true retries the request once with the same body and idempotency key.
+ * @property {() => Promise<boolean>} [onPrivacyAckRequired] Called on 403 `PRIVACY_ACK_REQUIRED`;
+ *   resolving true (the user acknowledged) retries the request once with the same body and key.
  * @property {() => void} [onResponse] Called whenever the server answered (anything but a 401);
  *   the app uses it to restart the idle timer.
  * @property {string} [csrfCookiePath] Default `/api/v1/auth/csrf` (ADR 004).
@@ -193,6 +198,7 @@ export function createApiClient({
   fetch = globalThis.fetch,
   onUnauthenticated,
   onReauthRequired,
+  onPrivacyAckRequired,
   onResponse,
   csrfCookiePath = '/api/v1/auth/csrf',
 } = {}) {
@@ -261,6 +267,13 @@ export function createApiClient({
     let response = await attemptWithCsrf();
     /** @type {ApiError | null} */
     let error = response.ok ? null : await toApiError(response);
+    if (error?.status === 403 && error.code === 'PRIVACY_ACK_REQUIRED' && onPrivacyAckRequired) {
+      // Acknowledge once, then retry exactly once; a second PRIVACY_ACK_REQUIRED is thrown.
+      if (await onPrivacyAckRequired()) {
+        response = await attemptWithCsrf();
+        error = response.ok ? null : await toApiError(response);
+      }
+    }
     if (error?.status === 401 && error.code === 'REAUTH_REQUIRED' && onReauthRequired) {
       // Step-up (AUTH-07): once confirmed, retry exactly once; a second REAUTH_REQUIRED is thrown.
       if (await onReauthRequired()) {
