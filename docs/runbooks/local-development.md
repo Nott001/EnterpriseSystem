@@ -24,9 +24,18 @@ All images are pinned by digest. Secrets live only in the untracked root `.env` 
 | `make lint` / `make analyse` | Pint, ESLint, Prettier / PHPStan level 8, Deptrac, `tsc` |
 | `make fixtures` | Shared calculation fixtures in PHP and JS |
 | `make dev` | Rebuild the SPA on every change; nginx serves the result (no HMR, ADR 013) |
-| `make e2e` | Build with the component gallery and run the 9-project Playwright matrix |
+| `make admin` | Create a Super Admin interactively; prints a one-time password once |
+| `make e2e` | **Resets `erp_dev`**, creates `e2e.root`, builds with the component gallery and runs the 9-project Playwright matrix |
 | `make ci` | Every CI job locally (`ci-php`, `ci-js`, `ci-openapi`, `ci-migrations`, `ci-security`, `ci-e2e`) |
 | `make arch-canary` | Prove the architecture checks catch a forbidden import |
+
+## First Super Admin
+
+There are no default accounts (AUTH-08). After `make fresh`, run `make admin` (or `php artisan iam:create-super-admin --username=… --email=… --display-name=…` in the php container). It prints a one-time password once. Sign in at https://localhost/login: you must change the password, then set up two-step verification with an authenticator app and save the recovery codes. At most three active Super Admins can exist (ADR 024).
+
+## e2e resets erp_dev
+
+`make e2e` runs `make fresh` first, so anything you created in `erp_dev` is gone afterwards (ADR 025). It then creates `e2e.root` and writes its one-time password to `frontend/e2e/.auth/root.json` (gitignored); the `identity-setup` Playwright project signs it in, changes the password and enrols MFA, and stores the new password and MFA secret there for the other projects. Run `make admin` again afterwards to get your own account back.
 
 ## Adding things
 
@@ -44,4 +53,5 @@ All images are pinned by digest. Secrets live only in the untracked root `.env` 
 - **Edits not picked up in a container:** Docker Desktop bind mounts can lag a few seconds; retry.
 - **MySQL "Authentication requires secure connection" (error 2061):** expected for non-TLS clients; connect with `--ssl-mode=VERIFY_IDENTITY --ssl-ca=infra/certs/dev-ca.crt`.
 - **`/health/ready` returns 404 through nginx:** by design, it only answers localhost or `HEALTH_MONITOR_IPS`; call it from inside the php container.
+- **`BLIND_INDEX_KEY is missing`:** the php container was created before `make setup` added the key to `.env`; run `docker compose up -d --force-recreate php`.
 - **Browser certificate warning:** import `infra/certs/dev-ca.crt` as a trusted authority (local development only).
