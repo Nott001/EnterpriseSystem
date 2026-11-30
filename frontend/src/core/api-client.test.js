@@ -131,7 +131,7 @@ describe('createApiClient', () => {
     const api = createApiClient({ fetch: fn });
     const result = await api.post('/sales', { total_centavos: 100 }, { idempotent: true });
     expect(calls).toHaveLength(3);
-    expect(calls[1].url).toBe('/sanctum/csrf-cookie');
+    expect(calls[1].url).toBe('/api/v1/auth/csrf');
     expect(calls[1].init.method).toBe('GET');
     expect(calls[1].init.credentials).toBe('same-origin');
     expect(calls[2].url).toBe('/api/v1/sales');
@@ -306,5 +306,121 @@ describe('createApiClient', () => {
     });
     expect(calls.map((c) => c.url)).toEqual(['/api/v2/x', '/csrf', '/api/v2/x']);
     expect(calls[0].init.method).toBe('POST');
+  });
+});
+
+describe('createApiClient — authentication (spec 05)', () => {
+  const reauthProblem = () =>
+    jsonResponse(401, { status: 401, code: 'REAUTH_REQUIRED', title: 'Confirm your identity to continue.' });
+
+  it('uses /api/v1/auth/csrf as the default CSRF path', async () => {
+    const { fn, calls } = fakeFetch([
+      jsonResponse(419, { code: 'CSRF_TOKEN_MISMATCH' }),
+      new Response(null, { status: 204 }),
+      jsonResponse(200, { data: null }),
+    ]);
+    await createApiClient({ fetch: fn }).post('/x', {});
+    expect(calls[1].url).toBe('/api/v1/auth/csrf');
+  });
+
+  it('on REAUTH_REQUIRED awaits onReauthRequired and retries once with the same body and Idempotency-Key', async () => {
+    const onReauthRequired = vi.fn(async () => true);
+    const onUnauthenticated = vi.fn();
+    const { fn, calls } = fakeFetch([reauthProblem(), jsonResponse(200, { data: { ok: true } })]);
+    const api = createApiClient({ fetch: fn, onReauthRequired, onUnauthenticated });
+    const result = await api.put('/users/1/roles', { roles: ['HR'] }, { idempotent: true });
+    expect(onReauthRequired).toHaveBeenCalledTimes(1);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(2);
+    expect(calls[1].init.method).toBe('PUT');
+    expect(calls[1].init.body).toBe('{"roles":["HR"]}');
+    expect(calls[1].init.headers['Idempotency-Key']).toBeTruthy();
+    expect(calls[1].init.headers['Idempotency-Key']).toBe(calls[0].init.headers['Idempotency-Key']);
+    expect(result.data).toEqual({ ok: true });
+  });
+
+  it('throws the original error when the reauth dialog is cancelled', async () => {
+    const onReauthRequired = vi.fn(async () => false);
+    const { fn, calls } = fakeFetch([reauthProblem()]);
+    const error = await createApiClient({ fetch: fn, onReauthRequired })
+      .del('/me/mfa')
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.code).toBe('REAUTH_REQUIRED');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('throws a second REAUTH_REQUIRED after the retry instead of looping', async () => {
+    const onReauthRequired = vi.fn(async () => true);
+    const { fn, calls } = fakeFetch([reauthProblem(), reauthProblem()]);
+    const error = await createApiClient({ fetch: fn, onReauthRequired })
+      .post('/me/mfa/recovery-codes')
+      .catch((e) => e);
+    expect(error.code).toBe('REAUTH_REQUIRED');
+    expect(onReauthRequired).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('throws REAUTH_REQUIRED unchanged without an onReauthRequired option', async () => {
+    const { fn } = fakeFetch([reauthProblem()]);
+    const error = await createApiClient({ fetch: fn })
+      .post('/x')
+      .catch((e) => e);
+    expect(error.code).toBe('REAUTH_REQUIRED');
+  });
+
+  it('passes SESSION_EXPIRED to onUnauthenticated', async () => {
+    const onUnauthenticated = vi.fn();
+    const { fn } = fakeFetch([jsonResponse(401, { code: 'SESSION_EXPIRED', title: 'Your session expired.' })]);
+    await createApiClient({ fetch: fn, onUnauthenticated })
+      .get('/users')
+      .catch(() => {});
+    expect(onUnauthenticated).toHaveBeenCalledTimes(1);
+    expect(onUnauthenticated.mock.calls[0][0].code).toBe('SESSION_EXPIRED');
+  });
+
+  it('does not treat wrong credentials or a wrong code as a lost session', async () => {
+    const onUnauthenticated = vi.fn();
+    const { fn } = fakeFetch([
+      jsonResponse(401, { code: 'AUTH_INVALID_CREDENTIALS', title: 'Invalid username or password.' }),
+      jsonResponse(401, { code: 'AUTH_MFA_INVALID', title: 'Invalid code.' }),
+    ]);
+    const api = createApiClient({ fetch: fn, onUnauthenticated });
+    await api.post('/auth/login', {}).catch(() => {});
+    await api.post('/auth/mfa/verify', {}).catch(() => {});
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+  });
+
+  it('skips onUnauthenticated for a request made with skipAuthHandler', async () => {
+    const onUnauthenticated = vi.fn();
+    const { fn } = fakeFetch([jsonResponse(401, { code: 'UNAUTHENTICATED' })]);
+    const error = await createApiClient({ fetch: fn, onUnauthenticated })
+      .get('/auth/me', { skipAuthHandler: true })
+      .catch((e) => e);
+    expect(error.status).toBe(401);
+    expect(onUnauthenticated).not.toHaveBeenCalled();
+  });
+
+  it('calls onResponse for every answer except a 401', async () => {
+    const onResponse = vi.fn();
+    const { fn } = fakeFetch([
+      jsonResponse(200, { data: null }),
+      jsonResponse(422, { code: 'VALIDATION' }),
+      jsonResponse(401, { code: 'UNAUTHENTICATED' }),
+    ]);
+    const api = createApiClient({ fetch: fn, onResponse });
+    await api.get('/a');
+    await api.post('/b', {}).catch(() => {});
+    await api.get('/c').catch(() => {});
+    expect(onResponse).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not call onResponse when the server is unreachable', async () => {
+    const onResponse = vi.fn();
+    const { fn } = fakeFetch([new TypeError('Failed to fetch')]);
+    await createApiClient({ fetch: fn, onResponse })
+      .get('/a')
+      .catch(() => {});
+    expect(onResponse).not.toHaveBeenCalled();
   });
 });

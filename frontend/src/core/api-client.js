@@ -3,11 +3,17 @@
  * The only place in the app that calls `fetch` (01 §6). Implements the 02 API standard:
  * same-origin session cookie, `X-XSRF-TOKEN` on unsafe methods, `Idempotency-Key`,
  * `If-Match`/ETag, Problem Details → `ApiError`, and 401 / 419 / 429 handling.
+ *
+ * Spec 05: a 401 `REAUTH_REQUIRED` opens the step-up dialog (`onReauthRequired`) and retries
+ * once; other 401s, `SESSION_EXPIRED` included, go to `onUnauthenticated`, except wrong
+ * credentials or codes, which only the form that sent them handles.
  */
 import { ApiError } from './errors.js';
 import { newIdempotencyKey } from './idempotency.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** 401 codes that mean "that password or code was wrong", not "you are signed out". */
+const CREDENTIAL_CODES = new Set(['AUTH_INVALID_CREDENTIALS', 'AUTH_MFA_INVALID', 'REAUTH_REQUIRED']);
 
 /** Plain, user-safe fallback titles when a response carries no Problem Details body. */
 /** @type {Record<number, string>} */
@@ -32,6 +38,8 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  * @property {string} [idempotencyKey] Use this key instead of a new one (implies `idempotent`).
  * @property {string} [ifMatch] Sent as `If-Match`.
  * @property {AbortSignal} [signal]
+ * @property {boolean} [skipAuthHandler] A 401 rejects without calling `onUnauthenticated`
+ *   (e.g. `session.load()`, which treats 401 as "signed out").
  */
 
 /**
@@ -57,8 +65,13 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  * @typedef {object} ApiClientOptions
  * @property {string} [baseUrl]
  * @property {typeof globalThis.fetch} [fetch]
- * @property {(error: ApiError) => void} [onUnauthenticated] Called on 401 before the promise rejects.
- * @property {string} [csrfCookiePath]
+ * @property {(error: ApiError) => void} [onUnauthenticated] Called on a 401 (for example
+ *   `SESSION_EXPIRED`) before the promise rejects; not for wrong credentials or codes.
+ * @property {() => Promise<boolean>} [onReauthRequired] Called on 401 `REAUTH_REQUIRED`; resolving
+ *   true retries the request once with the same body and idempotency key.
+ * @property {() => void} [onResponse] Called whenever the server answered (anything but a 401);
+ *   the app uses it to restart the idle timer.
+ * @property {string} [csrfCookiePath] Default `/api/v1/auth/csrf` (ADR 004).
  */
 
 /**
@@ -179,7 +192,9 @@ export function createApiClient({
   baseUrl = '/api/v1',
   fetch = globalThis.fetch,
   onUnauthenticated,
-  csrfCookiePath = '/sanctum/csrf-cookie',
+  onReauthRequired,
+  onResponse,
+  csrfCookiePath = '/api/v1/auth/csrf',
 } = {}) {
   // Called as a plain function: browsers reject `fetch` invoked with a non-window `this`.
   const doFetch = fetch;
@@ -210,7 +225,7 @@ export function createApiClient({
   /** @type {ApiClient['request']} */
   async function request(method, path, opts = {}) {
     const verb = method.toUpperCase();
-    const { body, query, ifMatch, signal } = opts;
+    const { body, query, ifMatch, signal, skipAuthHandler = false } = opts;
     const idempotencyKey = opts.idempotencyKey ?? (opts.idempotent ? newIdempotencyKey() : undefined);
     const url = `${baseUrl}${path}${queryString(query)}`;
 
@@ -233,16 +248,30 @@ export function createApiClient({
       });
     };
 
-    let response = await attempt();
-    if (response.status === 419) {
-      // CSRF token expired: fetch a fresh XSRF-TOKEN cookie and retry once with the same key.
-      await refreshCsrfCookie(signal);
-      response = await attempt();
-    }
+    const attemptWithCsrf = async () => {
+      let res = await attempt();
+      if (res.status === 419) {
+        // CSRF token expired: fetch a fresh XSRF-TOKEN cookie and retry once with the same key.
+        await refreshCsrfCookie(signal);
+        res = await attempt();
+      }
+      return res;
+    };
 
-    if (!response.ok) {
-      const error = await toApiError(response);
-      if (response.status === 401) onUnauthenticated?.(error);
+    let response = await attemptWithCsrf();
+    /** @type {ApiError | null} */
+    let error = response.ok ? null : await toApiError(response);
+    if (error?.status === 401 && error.code === 'REAUTH_REQUIRED' && onReauthRequired) {
+      // Step-up (AUTH-07): once confirmed, retry exactly once; a second REAUTH_REQUIRED is thrown.
+      if (await onReauthRequired()) {
+        response = await attemptWithCsrf();
+        error = response.ok ? null : await toApiError(response);
+      }
+    }
+    if (response.status !== 401) onResponse?.();
+
+    if (error) {
+      if (error.status === 401 && !skipAuthHandler && !CREDENTIAL_CODES.has(error.code)) onUnauthenticated?.(error);
       throw error;
     }
 

@@ -1,7 +1,15 @@
 // @ts-check
 /**
- * History API router (01 §6): route table with lazy page modules, guards (auth → MFA →
- * permission), 401/403/404 pages, link interception, and accessible page changes.
+ * History API router (01 §6): route table with lazy page modules, guards, 403/404 pages, link
+ * interception, and accessible page changes.
+ *
+ * Guards (spec 05), in order:
+ * - a session in a restricted sign-in stage (ADR 018) goes to that stage's step page, except on
+ *   public pages;
+ * - a signed-out visitor on an `auth` route goes to `/login?next=<path>`;
+ * - a `guest` page (`/login`, password reset) or a step page the session no longer needs sends a
+ *   fully signed-in user to `safeNext(next)`;
+ * - a missing permission shows the 403 page.
  */
 import { announce } from './a11y.js';
 import { BEFORE_NAVIGATE, emit } from './events.js';
@@ -26,20 +34,26 @@ import { BEFORE_NAVIGATE, emit } from './events.js';
  * @property {string} title
  * @property {string | null} [permission] Permission code required, e.g. `employees.read`.
  * @property {boolean} [auth] Requires a signed-in user (default true).
+ * @property {boolean} [guest] A page for signed-out visitors (`/login`): a signed-in user goes to `next`.
+ * @property {RestrictedStage} [step] The sign-in step this page completes (ADR 018).
  * @property {() => Promise<Page | { default: Page }>} lazy
  */
+
+/** @typedef {'pending_mfa' | 'password_change' | 'mfa_enrollment'} RestrictedStage */
+/** @typedef {RestrictedStage | 'complete'} SessionStageName */
 
 /**
  * @typedef {object} RouterSession
  * @property {() => boolean} isAuthenticated
  * @property {() => boolean} mfaPending
  * @property {(code: string) => boolean} hasPermission
+ * @property {() => SessionStageName | null} [stage]
  */
 
 /**
  * @typedef {object} RouterPages
  * @property {PageSource} notFound
- * @property {PageSource} unauthorized
+ * @property {PageSource} [unauthorized] Kept for the `/401` route; guards redirect to `/login` instead.
  * @property {PageSource} forbidden
  * @property {PageSource} [error] Shown when a page fails to load or render; without it the error propagates.
  */
@@ -59,6 +73,52 @@ import { BEFORE_NAVIGATE, emit } from './events.js';
  * @property {CurrentRoute | null} current
  * @property {() => void} stop Removes the router's listeners.
  */
+
+const SAFE_NEXT_BASE = 'https://app.invalid';
+// eslint-disable-next-line no-control-regex
+const UNSAFE_CHARS = /[\u0000-\u001f\u007f\\]/;
+
+/**
+ * True when `next` is a same-origin relative path that is safe to redirect to after sign-in
+ * (Review Focus 4): it starts with a single `/`, has no backslash or control character, even
+ * once percent-decoded, and resolves to the app's own origin.
+ * @param {unknown} next
+ * @returns {next is string}
+ */
+export function isSafeNext(next) {
+  if (typeof next !== 'string' || !next.startsWith('/')) return false;
+  let decoded;
+  try {
+    decoded = decodeURIComponent(next);
+  } catch {
+    return false;
+  }
+  for (const candidate of [next, decoded]) {
+    if (candidate.startsWith('//') || UNSAFE_CHARS.test(candidate)) return false;
+  }
+  try {
+    return new URL(next, SAFE_NEXT_BASE).origin === SAFE_NEXT_BASE;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * `next` when it is safe (see `isSafeNext`), otherwise `/`.
+ * @param {string | null | undefined} next
+ * @returns {string}
+ */
+export function safeNext(next) {
+  return isSafeNext(next) ? next : '/';
+}
+
+/** @type {Record<RestrictedStage, string>} */
+const DEFAULT_STEP_PATHS = {
+  pending_mfa: '/login/mfa',
+  password_change: '/login/change-password',
+  mfa_enrollment: '/login/enroll-mfa',
+};
+const MAX_REDIRECTS = 5;
 
 /** @param {string} path */
 function segmentsOf(path) {
@@ -111,10 +171,14 @@ function currentUrl() {
 }
 
 /**
- * @param {{ routes: Route[], outlet: HTMLElement, session: RouterSession, pages: RouterPages, appName: string }} options
+ * @typedef {{ source: PageSource, title: string | null, route: Route | null, params: Record<string, string> }} Resolved
+ */
+
+/**
+ * @param {{ routes: Route[], outlet: HTMLElement, session: RouterSession, pages: RouterPages, appName: string, loginPath?: string }} options
  * @returns {Router}
  */
-export function createRouter({ routes, outlet, session, pages, appName }) {
+export function createRouter({ routes, outlet, session, pages, appName, loginPath = '/login' }) {
   const table = routes.map((route) => ({
     route: { permission: null, auth: true, ...route },
     pattern: segmentsOf(route.path),
@@ -137,22 +201,66 @@ export function createRouter({ routes, outlet, session, pages, appName }) {
     return null;
   }
 
+  /** @returns {SessionStageName | null} */
+  function currentStage() {
+    if (!session.isAuthenticated()) return null;
+    const stage = session.stage?.();
+    if (stage) return stage;
+    return session.mfaPending() ? 'pending_mfa' : 'complete';
+  }
+
+  /** @param {RestrictedStage} stage */
+  function stepPath(stage) {
+    return table.find((entry) => entry.route.step === stage)?.route.path ?? DEFAULT_STEP_PATHS[stage];
+  }
+
   /**
-   * Decides what to show for a pathname, applying guards in order.
-   * @param {string} pathname
-   * @returns {{ source: PageSource, title: string | null, route: Route | null, params: Record<string, string> }}
+   * @param {string} path
+   * @param {string | null} next
    */
-  function resolve(pathname) {
+  function withNext(path, next) {
+    return next && next !== '/' && isSafeNext(next) ? `${path}?next=${encodeURIComponent(next)}` : path;
+  }
+
+  /**
+   * Decides what to show for the current URL, applying guards in order. A string is a redirect.
+   * @param {string} pathname
+   * @param {string} search
+   * @returns {Resolved | string}
+   */
+  function resolve(pathname, search) {
     const found = match(pathname);
     if (!found) return { source: pages.notFound, title: null, route: null, params: {} };
     const { route, params } = found;
-    if (route.auth && (!session.isAuthenticated() || session.mfaPending())) {
-      return { source: pages.unauthorized, title: null, route: null, params: {} };
+    const stage = currentStage();
+    const flowPage = Boolean(route.guest || route.step);
+    // Where to go after sign-in: a flow page passes its own `next` along; any other page is itself the target.
+    const next = flowPage ? new URLSearchParams(search).get('next') : pathname + search;
+
+    if (stage && stage !== 'complete') {
+      if (route.step === stage) return { source: route.lazy, title: route.title, route, params };
+      if (route.auth || flowPage) return withNext(stepPath(stage), next);
+    } else if (stage === 'complete') {
+      if (flowPage) return safeNext(next);
+    } else {
+      if (route.auth) return withNext(loginPath, next);
+      // A pending MFA login is not a signed-in session yet (ADR 018), so its step page stays open.
+      if (route.step && route.step !== 'pending_mfa') return withNext(loginPath, next);
     }
     if (route.permission && !session.hasPermission(route.permission)) {
       return { source: pages.forbidden, title: null, route: null, params: {} };
     }
     return { source: route.lazy, title: route.title, route, params };
+  }
+
+  /** Resolves the current URL, following guard redirects with `history.replaceState`. */
+  function resolveLocation() {
+    for (let hops = 0; hops < MAX_REDIRECTS; hops++) {
+      const target = resolve(location.pathname, location.search);
+      if (typeof target !== 'string') return target;
+      history.replaceState(null, '', target);
+    }
+    throw new Error('Too many guard redirects');
   }
 
   /**
@@ -175,8 +283,9 @@ export function createRouter({ routes, outlet, session, pages, appName }) {
 
   async function renderLocation() {
     const ticket = ++generation;
+    // Guard redirects rewrite the address bar first, so `path` is the page actually shown.
+    let target = resolveLocation();
     const path = location.pathname + location.search;
-    let target = resolve(location.pathname);
     let page;
     try {
       page = await resolvePage(target.source);
