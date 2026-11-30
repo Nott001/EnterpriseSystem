@@ -38,6 +38,9 @@
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <env name="ARGON_MEMORY_KIB" value="1024" force="true"/>
+        <env name="ARGON_TIME" value="1" force="true"/>
+        <env name="BLIND_INDEX_KEY" value="test-only-blind-index-key-0123456789abcdef" force="true"/>
         <server name="APP_ENV" value="testing" force="true"/>
         <server name="APP_DEBUG" value="false" force="true"/>
         <server name="DB_DATABASE" value="erp_test" force="true"/>

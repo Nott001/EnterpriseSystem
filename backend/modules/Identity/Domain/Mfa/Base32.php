@@ -13,16 +13,10 @@ final class Base32
     {
         $bits = '';
         foreach (str_split($bytes) as $char) {
-            if ($char === '') {
-                continue;
-            }
             $bits .= str_pad(decbin(ord($char)), 8, '0', STR_PAD_LEFT);
         }
         $out = '';
         foreach (str_split($bits, 5) as $chunk) {
-            if ($chunk === '') {
-                continue;
-            }
             $out .= substr(self::ALPHABET, (int) bindec(str_pad($chunk, 5, '0')), 1);
         }
 
@@ -34,9 +28,6 @@ final class Base32
         $text = rtrim(strtoupper($text), '=');
         $bits = '';
         foreach (str_split($text) as $char) {
-            if ($char === '') {
-                continue;
-            }
             $value = strpos(self::ALPHABET, $char);
             if ($value === false) {
                 throw new \InvalidArgumentException('Not a base32 string.');

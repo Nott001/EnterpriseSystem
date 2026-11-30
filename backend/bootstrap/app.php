@@ -15,6 +15,10 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Modules\Identity\Http\Middleware\Authenticated;
+use Modules\Identity\Http\Middleware\PendingLogin;
+use Modules\Identity\Http\Middleware\RequireRecentReauth;
 use Modules\Shared\Domain\Exceptions\AppException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -35,6 +39,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('api.v1', [
             AssignTraceId::class,
             SecurityHeaders::class,
+            // Sessions, encrypted cookies and CSRF for the SPA's own origin (ADR 004, ADR 017). Requests from
+            // other origins get no session and therefore can't be signed in.
+            EnsureFrontendRequestsAreStateful::class,
             EnsureJsonApi::class,
             'throttle:api',
         ]);
@@ -42,6 +49,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'permission' => RequirePermission::class,
             'idempotent' => EnforceIdempotency::class,
+            // Identity route markers (spec 05). RoutePermissionAuditor accepts these instead of `permission:`.
+            'authenticated' => Authenticated::class,
+            'auth.pending' => PendingLogin::class,
+            'reauth' => RequireRecentReauth::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

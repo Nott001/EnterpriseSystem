@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Modules\Identity\Infrastructure\Persistence\UserRecord;
 
 return [
 
@@ -62,10 +63,10 @@ return [
     */
 
     'providers' => [
-        // Placeholder until spec 05 (Identity) binds its own user provider over iam_users.
+        // iam_users through the Identity module's Eloquent model (spec 05).
         'users' => [
-            'driver' => 'database',
-            'table' => 'iam_users',
+            'driver' => 'eloquent',
+            'model' => UserRecord::class,
         ],
     ],
 

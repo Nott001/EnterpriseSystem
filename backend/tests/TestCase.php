@@ -10,6 +10,14 @@ use Tests\Support\TestDatabase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Requests come from the SPA's own origin, so Sanctum starts a session (ADR 004).
+        $this->withServerVariables(['HTTP_REFERER' => 'https://localhost/', 'HTTPS' => 'on']);
+    }
+
     /** Points every connection at the run's own test schema (see TestDatabase). */
     public function createApplication(): Application
     {

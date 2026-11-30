@@ -21,6 +21,18 @@ abstract class AppException extends \RuntimeException
         parent::__construct($message);
     }
 
+    /** A specific problem title; null uses the generic title for the status. */
+    public function title(): ?string
+    {
+        return null;
+    }
+
+    /** @return array<string, string> Extra response headers, e.g. Retry-After. */
+    public function headers(): array
+    {
+        return [];
+    }
+
     public function errorCode(): string
     {
         return $this->errorCode;

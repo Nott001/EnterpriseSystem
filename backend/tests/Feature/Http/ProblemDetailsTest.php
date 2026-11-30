@@ -14,9 +14,11 @@ use Modules\Shared\Application\ActorResolver;
 use Modules\Shared\Application\Exceptions\Conflict;
 use Modules\Shared\Application\Exceptions\Forbidden;
 use Modules\Shared\Application\Exceptions\InvalidQueryParameter;
+use Modules\Shared\Application\Exceptions\Locked;
 use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\Exceptions\PreconditionFailed;
 use Modules\Shared\Application\Exceptions\PreconditionRequired;
+use Modules\Shared\Application\Exceptions\Unauthenticated;
 use Modules\Shared\Application\PermissionChecker;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 use Modules\Shared\Domain\Ulid;
@@ -181,3 +183,28 @@ it('pluralises the validation detail', function (int $count, string $detail): vo
         ->and($body['errors'])->toHaveCount($count)
         ->and($body['trace_id'])->toBeString();
 })->with([[1, '1 field needs attention.'], [2, '2 fields need attention.']]);
+
+it('renders Unauthenticated and Locked with their own code, title and headers', function (): void {
+    $request = Request::create('/api/v1/auth/login', 'POST');
+    $renderer = app(ProblemDetailsRenderer::class);
+
+    $invalid = $renderer->render(new Unauthenticated('AUTH_INVALID_CREDENTIALS', 'Check your username and password and try again.', 'Invalid username or password.'), $request);
+    $locked = $renderer->render(new Locked('AUTH_LOCKED', 'Try again in 15 minutes.', 900, 'Your account is locked.'), $request);
+    $invalidBody = json_decode((string) $invalid->getContent(), true);
+    $lockedBody = json_decode((string) $locked->getContent(), true);
+
+    expect($invalid->getStatusCode())->toBe(401)
+        ->and($invalidBody['code'])->toBe('AUTH_INVALID_CREDENTIALS')
+        ->and($invalidBody['title'])->toBe('Invalid username or password.')
+        ->and($locked->getStatusCode())->toBe(423)
+        ->and($locked->headers->get('Retry-After'))->toBe('900')
+        ->and($lockedBody['title'])->toBe('Your account is locked.');
+});
+
+it('passes field errors from a business-rule violation through', function (): void {
+    $e = new DomainRuleViolation('PASSWORD_POLICY', 'Choose a different password.', ['errors' => ['password' => ['Use at least 12 characters.']]]);
+    $body = json_decode((string) app(ProblemDetailsRenderer::class)->render($e, Request::create('/x', 'POST'))->getContent(), true);
+
+    expect($body['code'])->toBe('PASSWORD_POLICY')
+        ->and($body['errors'])->toBe(['password' => ['Use at least 12 characters.']]);
+});

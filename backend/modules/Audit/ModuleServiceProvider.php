@@ -9,10 +9,12 @@ use Modules\Audit\Application\AuditLogStore;
 use Modules\Audit\Application\HashChainAuditLogger;
 use Modules\Audit\Application\InMemoryClassificationRegistry;
 use Modules\Audit\Contracts\AuditLogger;
+use Modules\Audit\Contracts\AuditTrailQuery;
 use Modules\Audit\Contracts\ClassificationRegistry;
 use Modules\Audit\Infrastructure\Console\AuditTestBurstCommand;
 use Modules\Audit\Infrastructure\Console\VerifyAuditChainCommand;
 use Modules\Audit\Infrastructure\DatabaseAuditLogStore;
+use Modules\Audit\Infrastructure\DatabaseAuditTrailQuery;
 use Modules\Audit\Infrastructure\RequestAuditContextProvider;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
@@ -22,6 +24,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public array $singletons = [
         ClassificationRegistry::class => InMemoryClassificationRegistry::class,
         AuditLogStore::class => DatabaseAuditLogStore::class,
+        AuditTrailQuery::class => DatabaseAuditTrailQuery::class,
     ];
 
     public function register(): void

@@ -15,9 +15,11 @@ use Illuminate\Validation\ValidationException;
 use Modules\Shared\Application\Exceptions\Conflict;
 use Modules\Shared\Application\Exceptions\Forbidden;
 use Modules\Shared\Application\Exceptions\InvalidQueryParameter;
+use Modules\Shared\Application\Exceptions\Locked;
 use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\Exceptions\PreconditionFailed;
 use Modules\Shared\Application\Exceptions\PreconditionRequired;
+use Modules\Shared\Application\Exceptions\Unauthenticated;
 use Modules\Shared\Domain\Exceptions\AppException;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 use Modules\Shared\Domain\UlidGenerator;
@@ -110,7 +112,16 @@ final class ProblemDetailsRenderer
         if ($e instanceof AppException) {
             $status = self::appStatus($e);
 
-            return [$status, $e->errorCode(), self::APP_TITLES[$status] ?? self::APP_TITLES[422], $e->getMessage(), null, []];
+            $errors = $e->context()['errors'] ?? null;
+
+            return [
+                $status,
+                $e->errorCode(),
+                $e->title() ?? self::APP_TITLES[$status] ?? self::APP_TITLES[422],
+                $e->getMessage(),
+                is_array($errors) ? self::fieldErrors($errors) : null,
+                $e->headers(),
+            ];
         }
 
         $status = match (true) {
@@ -136,12 +147,32 @@ final class ProblemDetailsRenderer
         return [$status >= 500 && $status < 600 ? $status : 500, 'INTERNAL_ERROR', self::INTERNAL_TITLE, self::INTERNAL_DETAIL, null, []];
     }
 
+    /**
+     * Keeps only string field names with lists of string messages.
+     *
+     * @param  array<mixed>  $errors
+     * @return array<string, list<string>>
+     */
+    private static function fieldErrors(array $errors): array
+    {
+        $clean = [];
+        foreach ($errors as $field => $messages) {
+            if (is_string($field) && is_array($messages)) {
+                $clean[$field] = array_values(array_filter($messages, 'is_string'));
+            }
+        }
+
+        return $clean;
+    }
+
     private static function appStatus(AppException $e): int
     {
         return match (true) {
             $e instanceof DomainRuleViolation => 422,
             $e instanceof NotFound => 404,
             $e instanceof Forbidden => 403,
+            $e instanceof Unauthenticated => 401,
+            $e instanceof Locked => 423,
             $e instanceof Conflict => 409,
             $e instanceof PreconditionFailed => 412,
             $e instanceof PreconditionRequired => 428,

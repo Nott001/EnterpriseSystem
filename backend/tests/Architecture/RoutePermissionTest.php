@@ -30,3 +30,12 @@ it('does not accept a public listing for a different method', function (): void 
 
     expect(RoutePermissionAuditor::violations($routes, ['GET api/v1/health']))->toBe(['DELETE api/v1/health']);
 });
+
+it('accepts the identity markers authenticated and auth.pending, but not reauth alone', function (): void {
+    $routes = new RouteCollection;
+    $routes->add((new Route(['GET'], 'api/v1/auth/me', fn () => 'x'))->middleware(['api.v1', 'authenticated']));
+    $routes->add((new Route(['POST'], 'api/v1/auth/mfa/verify', fn () => 'x'))->middleware(['api.v1', 'auth.pending']));
+    $routes->add((new Route(['DELETE'], 'api/v1/me/mfa', fn () => 'x'))->middleware(['api.v1', 'reauth']));
+
+    expect(RoutePermissionAuditor::violations($routes, []))->toBe(['DELETE api/v1/me/mfa']);
+});
