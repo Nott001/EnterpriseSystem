@@ -1,0 +1,113 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Application\Auth;
+
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Hashing\Hasher;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\Mail;
+use Modules\Audit\Contracts\AuditLogger;
+use Modules\Audit\Contracts\AuditSubject;
+use Modules\Identity\Contracts\Events\PasswordChanged;
+use Modules\Identity\Infrastructure\Auth\SessionKeys;
+use Modules\Identity\Infrastructure\Mail\PasswordChangedMail;
+use Modules\Identity\Infrastructure\Mail\PasswordResetMail;
+use Modules\Identity\Infrastructure\Persistence\PasswordResetRepository;
+use Modules\Identity\Infrastructure\Persistence\SessionRepository;
+use Modules\Identity\Infrastructure\Persistence\UserRepository;
+use Modules\Identity\ModuleServiceProvider;
+use Modules\Shared\Application\EventBus;
+use Modules\Shared\Application\TransactionManager;
+use Modules\Shared\Domain\Clock;
+use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
+use Modules\Shared\Domain\UlidGenerator;
+
+/**
+ * Forgot and reset password (AUTH-06): a 256-bit single-use token, stored as SHA-256, valid 60 minutes.
+ * The same answer whether or not the account exists; a reset revokes every session and notifies the user.
+ */
+final readonly class PasswordResetService
+{
+    public const TOKEN_MINUTES = 60;
+
+    public function __construct(
+        private UserRepository $users,
+        private PasswordResetRepository $resets,
+        private SessionRepository $sessions,
+        private PasswordPolicyMessages $policy,
+        private Hasher $hasher,
+        private TransactionManager $tx,
+        private AuditLogger $audit,
+        private EventBus $events,
+        private UlidGenerator $ulids,
+        private Clock $clock,
+        private AuthFactory $auth,
+    ) {}
+
+    public function requestReset(string $email): void
+    {
+        $user = $this->users->findByEmail($email);
+        $address = $user?->email();
+        if ($user === null || $address === null || ! $user->isActive()) {
+            return;
+        }
+
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->tx->run(function () use ($user, $token): void {
+            // Only the newest link works.
+            $this->resets->deleteForUser($user->id);
+            $this->resets->create($user->id, PasswordResetRepository::tokenHash($token), $this->clock->now()->modify('+'.self::TOKEN_MINUTES.' minutes'));
+            $this->audit->record('password.reset_requested', new AuditSubject(ModuleServiceProvider::SUBJECT_USER, $user->ulid));
+        });
+
+        $url = rtrim((string) config('app.url'), '/').'/reset-password?token='.$token;
+        Mail::to($address)->send(new PasswordResetMail($url, self::TOKEN_MINUTES));
+    }
+
+    public function reset(Session $session, #[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): void
+    {
+        $row = $this->resets->findValid(PasswordResetRepository::tokenHash($token), $this->clock->now());
+        $user = $row === null ? null : $this->users->findById((int) $row->user_id);
+        if ($row === null || $user === null || ! $user->isActive()) {
+            throw self::invalidToken();
+        }
+        // Checked before the token is used, so the user can try another password with the same link.
+        $this->policy->enforce($password, $user);
+        $hash = $this->hasher->make($password);
+
+        $this->tx->run(function () use ($row, $user, $hash): void {
+            if (! $this->resets->markUsed((int) $row->id)) {
+                throw self::invalidToken();
+            }
+            $locked = $this->users->lockForUpdate($user->id) ?? throw self::invalidToken();
+            $locked->password_hash = $hash;
+            $locked->must_change_password = false;
+            $locked->failed_attempts = 0;
+            $locked->locked_until = null;
+            $this->users->save($locked);
+            $this->resets->deleteForUser($locked->id);
+            $this->sessions->deleteAllForUser($locked->id);
+            $this->audit->record('password.reset', new AuditSubject(ModuleServiceProvider::SUBJECT_USER, $locked->ulid));
+            $this->events->publish(new PasswordChanged($this->ulids->generate(), $this->clock->now(), $locked->ulid));
+        });
+
+        // The requester's own session must not survive either, if it belongs to this user.
+        $guard = $this->auth->guard('web');
+        if ($guard->id() === $user->id || $session->get(SessionKeys::PENDING_USER_ID) === $user->id) {
+            $guard->logout();
+            $session->invalidate();
+        }
+
+        $address = $user->email();
+        if ($address !== null) {
+            Mail::to($address)->send(new PasswordChangedMail);
+        }
+    }
+
+    public static function invalidToken(): DomainRuleViolation
+    {
+        return new DomainRuleViolation('RESET_TOKEN_INVALID', 'This reset link is invalid or has expired. Request a new one.');
+    }
+}
