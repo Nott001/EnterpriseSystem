@@ -47,6 +47,26 @@ final class ApplyDbGrants extends Command
         )]);
         $admin = DB::connection('db_admin');
 
+        // The file is the whole truth: first drop the table- and column-level privileges of every user it
+        // names, so a grant removed from the file does not linger. Schema-level grants are re-applied as-is.
+        $revoked = 0;
+        foreach (self::grantees($sql) as $grantee) {
+            $tables = $admin->select(
+                'SELECT TABLE_NAME AS t FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = ? AND GRANTEE = ?
+                 UNION SELECT TABLE_NAME FROM information_schema.COLUMN_PRIVILEGES WHERE TABLE_SCHEMA = ? AND GRANTEE = ?',
+                [$schema, "'{$grantee}'@'%'", $schema, "'{$grantee}'@'%'"],
+            );
+            foreach ($tables as $row) {
+                $table = (string) $row->t;
+                if (preg_match('/^[A-Za-z0-9_]+$/', $table) !== 1) {
+                    continue;
+                }
+                // Names come from information_schema and the validated schema; REVOKE cannot use bound parameters.
+                $admin->unprepared("REVOKE ALL PRIVILEGES ON `{$schema}`.`{$table}` FROM '{$grantee}'@'%'"); // @phpstan-ignore argument.type
+                $revoked++;
+            }
+        }
+
         $statements = 0;
         foreach (self::statements(str_replace('{{DB}}', $schema, $sql)) as $statement) {
             // VAL-02 reviewed: statements come only from the version-controlled grants.sql, with the schema
@@ -56,9 +76,21 @@ final class ApplyDbGrants extends Command
         }
         DB::purge('db_admin');
 
-        $this->info("Applied {$statements} grant statements to {$schema}.");
+        $this->info("Reset {$revoked} table grants and applied {$statements} grant statements to {$schema}.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Users the file grants to, e.g. app_rw.
+     *
+     * @return list<string>
+     */
+    private static function grantees(string $sql): array
+    {
+        preg_match_all("/\\bTO\\s+'([a-z_]+)'@'%'/", $sql, $m);
+
+        return array_values(array_unique($m[1]));
     }
 
     /**

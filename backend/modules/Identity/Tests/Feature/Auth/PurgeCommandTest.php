@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Infrastructure\Persistence\LoginAttemptRepository;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\FrozenClock;
 use Tests\Support\SignsIn;
@@ -34,4 +35,17 @@ it('is scheduled daily', function (): void {
     $events = array_filter(app(Schedule::class)->events(), fn ($e) => str_contains((string) $e->command, 'iam:purge'));
 
     expect($events)->toHaveCount(1)->and(array_values($events)[0]->expression)->toBe('10 18 * * *');
+});
+
+it('purges old login attempts in batches until none are left', function (): void {
+    $old = '2026-01-01 00:00:00.000000';
+    foreach (range(1, 5) as $i) {
+        DB::table('iam_login_attempts')->insert(['username_hash' => str_repeat('b', 64), 'ip' => '', 'succeeded' => 0, 'attempted_at' => $old]);
+    }
+    DB::table('iam_login_attempts')->insert(['username_hash' => str_repeat('b', 64), 'ip' => '', 'succeeded' => 0, 'attempted_at' => '2026-11-30 00:00:00.000000']);
+
+    $deleted = app(LoginAttemptRepository::class)
+        ->purgeOlderThan(new DateTimeImmutable('2026-09-01T00:00:00Z'), batchSize: 2);
+
+    expect($deleted)->toBe(5)->and(DB::table('iam_login_attempts')->count())->toBe(1);
 });

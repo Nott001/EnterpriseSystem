@@ -33,8 +33,19 @@ final class LoginAttemptRepository
             ->count();
     }
 
-    public function purgeOlderThan(\DateTimeImmutable $cutoff): int
+    /** Deletes in batches, so the nightly purge never holds locks on a large range at once. */
+    public function purgeOlderThan(\DateTimeImmutable $cutoff, int $batchSize = 5000): int
     {
-        return DB::table('iam_login_attempts')->where('attempted_at', '<', $cutoff->format('Y-m-d H:i:s.u'))->delete();
+        $total = 0;
+        do {
+            $deleted = DB::table('iam_login_attempts')
+                ->where('attempted_at', '<', $cutoff->format('Y-m-d H:i:s.u'))
+                ->orderBy('attempted_at')
+                ->limit($batchSize)
+                ->delete();
+            $total += $deleted;
+        } while ($deleted === $batchSize);
+
+        return $total;
     }
 }

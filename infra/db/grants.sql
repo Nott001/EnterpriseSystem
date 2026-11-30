@@ -32,7 +32,8 @@ GRANT UPDATE, DELETE ON `{{DB}}`.`sys_settings`         TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`sys_idempotency_keys` TO 'app_rw'@'%';
 
 -- Identity (spec 05). iam_roles, iam_permissions, iam_role_permissions are reference data: no UPDATE/DELETE.
-GRANT UPDATE, DELETE ON `{{DB}}`.`iam_users`           TO 'app_rw'@'%';
+-- iam_users: accounts are disabled, never deleted (01b rule 3), so no DELETE.
+GRANT UPDATE ON `{{DB}}`.`iam_users`                   TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`iam_user_roles`      TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`iam_mfa`             TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`iam_recovery_codes`  TO 'app_rw'@'%';

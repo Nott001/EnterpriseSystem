@@ -101,3 +101,12 @@ it('hides secrets from app_readonly', function (string $sql): void {
     'recovery code hash' => 'SELECT code_hash FROM iam_recovery_codes',
     'reset token hash' => 'SELECT token_hash FROM iam_password_resets',
 ]);
+
+it('never grants app_rw DELETE on a business table whose rows are disabled, not deleted (01b rule 3)', function (): void {
+    $rows = DB::select(
+        "SELECT TABLE_NAME AS t FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = ? AND PRIVILEGE_TYPE = 'DELETE'",
+        [TestDatabase::name()],
+    );
+
+    expect(collect($rows)->pluck('t')->intersect(SchemaLinter::NO_DELETE_TABLES)->values()->all())->toBe([]);
+});

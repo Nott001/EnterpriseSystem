@@ -43,6 +43,9 @@ final class SchemaLinter
     /** Reference data written only by seeders as app_migrator; app_rw may read it but never change it (AC-02). */
     public const REFERENCE_TABLES = ['iam_roles', 'iam_permissions', 'iam_role_permissions'];
 
+    /** Business records that are disabled, never deleted (01b rule 3): app_rw may UPDATE but not DELETE. */
+    public const NO_DELETE_TABLES = ['iam_users'];
+
     /** Rows are inserted and later purged, never edited (iam_login_attempts: 90-day retention). */
     public const PURGE_ONLY_TABLES = ['iam_login_attempts'];
 

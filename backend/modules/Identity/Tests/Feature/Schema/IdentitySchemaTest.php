@@ -59,20 +59,32 @@ it('allows only active and disabled as status', function (): void {
         ->toThrow(fn (QueryException $e) => expect($e->getMessage())->toContain('chk_iam_users_status'));
 });
 
-it('cascades a user delete to roles, MFA, recovery codes and reset tokens', function (): void {
+it('refuses app_rw a user delete: accounts are disabled, not deleted (01b rule 3)', function (): void {
     $userId = DB::table('iam_users')->insertGetId(iamUserRow());
-    $roleId = DB::table('iam_roles')->where('code', 'EMPLOYEE')->value('id');
-    DB::table('iam_user_roles')->insert(['user_id' => $userId, 'role_id' => $roleId, 'granted_at' => '2026-11-30 00:00:00.000000']);
-    DB::table('iam_mfa')->insert(['user_id' => $userId, 'secret_enc' => 'cipher']);
-    DB::table('iam_recovery_codes')->insert(['user_id' => $userId, 'code_hash' => '$argon2id$synthetic']);
-    DB::table('iam_password_resets')->insert([
-        'user_id' => $userId, 'token_hash' => str_repeat('a', 64),
-        'expires_at' => '2026-11-30 01:00:00.000000', 'created_at' => '2026-11-30 00:00:00.000000',
+
+    expect(fn () => DB::table('iam_users')->where('id', $userId)->delete())
+        ->toThrow(fn (QueryException $e) => expect($e->getMessage())->toContain('DELETE command denied'));
+});
+
+it('declares cascading foreign keys so an administrative delete leaves no orphans', function (): void {
+    $rules = collect(DB::connection('migrator')->select(
+        "SELECT TABLE_NAME AS t, DELETE_RULE AS r FROM information_schema.REFERENTIAL_CONSTRAINTS
+         WHERE CONSTRAINT_SCHEMA = ? AND REFERENCED_TABLE_NAME = 'iam_users'",
+        [TestDatabase::name()],
+    ))->mapWithKeys(fn (object $row) => [(string) $row->t => (string) $row->r])->sortKeys()->all();
+
+    expect($rules)->toBe([
+        'iam_mfa' => 'CASCADE', 'iam_password_resets' => 'CASCADE',
+        'iam_recovery_codes' => 'CASCADE', 'iam_user_roles' => 'CASCADE',
     ]);
+});
 
-    DB::table('iam_users')->where('id', $userId)->delete();
+it('indexes iam_login_attempts by time so the nightly purge does not scan the table', function (): void {
+    $index = DB::connection('migrator')->select(
+        "SELECT COLUMN_NAME AS c FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'iam_login_attempts' AND INDEX_NAME = 'idx_iam_login_attempts_attempted_at'",
+        [TestDatabase::name()],
+    );
 
-    foreach (['iam_user_roles', 'iam_mfa', 'iam_recovery_codes', 'iam_password_resets'] as $table) {
-        expect(DB::table($table)->where('user_id', $userId)->count())->toBe(0, $table);
-    }
+    expect(array_map(fn (object $r) => $r->c, $index))->toBe(['attempted_at']);
 });
