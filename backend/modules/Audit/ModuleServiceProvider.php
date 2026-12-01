@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Audit;
 
+use Illuminate\Console\Scheduling\Schedule;
+use Modules\Audit\Application\AuditArchiveStore;
 use Modules\Audit\Application\AuditContextProvider;
 use Modules\Audit\Application\AuditLogReader;
 use Modules\Audit\Application\AuditLogStore;
@@ -13,6 +15,7 @@ use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditTrailQuery;
 use Modules\Audit\Contracts\ChainStatus;
 use Modules\Audit\Contracts\ClassificationRegistry;
+use Modules\Audit\Infrastructure\Console\ArchiveAuditDayCommand;
 use Modules\Audit\Infrastructure\Console\AuditTestBurstCommand;
 use Modules\Audit\Infrastructure\Console\VerifyAuditChainCommand;
 use Modules\Audit\Infrastructure\DatabaseAuditLogReader;
@@ -20,6 +23,7 @@ use Modules\Audit\Infrastructure\DatabaseAuditLogStore;
 use Modules\Audit\Infrastructure\DatabaseAuditTrailQuery;
 use Modules\Audit\Infrastructure\DatabaseChainStatus;
 use Modules\Audit\Infrastructure\RequestAuditContextProvider;
+use Modules\Audit\Infrastructure\S3AuditArchiveStore;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
@@ -30,6 +34,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         AuditLogStore::class => DatabaseAuditLogStore::class,
         AuditTrailQuery::class => DatabaseAuditTrailQuery::class,
         AuditLogReader::class => DatabaseAuditLogReader::class,
+        AuditArchiveStore::class => S3AuditArchiveStore::class,
         ChainStatus::class => DatabaseChainStatus::class,
     ];
 
@@ -45,11 +50,17 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         if ($this->app->runningInConsole()) {
-            $this->commands([VerifyAuditChainCommand::class]);
+            $this->commands([ArchiveAuditDayCommand::class, VerifyAuditChainCommand::class]);
 
             if ($this->app->environment('testing')) {
                 $this->commands([AuditTestBurstCommand::class]);
             }
         }
+
+        // 18:20 and 18:30 UTC = 02:20 and 02:30 in Manila, after the purges (LOG-02).
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('audit:verify')->dailyAt('18:20');
+            $schedule->command('audit:export')->dailyAt('18:30');
+        });
     }
 }
