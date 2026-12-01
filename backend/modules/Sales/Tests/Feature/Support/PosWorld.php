@@ -52,6 +52,44 @@ trait PosWorld
         return $terminal;
     }
 
+    /**
+     * A VAT-inclusive profile taking all three methods, with T_SENIOR (30 %) and the statutory discount T_SCPWD
+     * (with a reference); T_EMP exists but is not on the profile. Two items placed on one page. Published. Runs as the admin.
+     *
+     * @return array{profile: array<string, mixed>, page: array<string, mixed>, burger: array<string, mixed>, fries: array<string, mixed>}
+     */
+    protected function sellingProfile(): array
+    {
+        $types = [];
+        foreach ([['T_SENIOR', 'percent_line', 300_000, false, true], ['T_SCPWD', 'statutory_senior_pwd', 200_000, true, true], ['T_EMP', 'percent_line', 150_000, false, false]] as [$code, $kind, $rate, $ref, $active]) {
+            $types[$code] = $this->postJson('/api/v1/catalog/discount-types', [
+                'code' => $code, 'kind' => $kind, 'name' => $code, 'rate_ppm' => $rate, 'requires_reference' => $ref, 'active' => $active,
+            ])->assertCreated()->json('data.id');
+        }
+        $profile = $this->profile([
+            'tax_mode' => 'vat_inclusive', 'vat_ppm' => 120_000, 'payment_methods' => ['CASH', 'CARD_EXTERNAL', 'EWALLET_EXTERNAL'],
+            'discount_type_ids' => [$types['T_SENIOR'], $types['T_SCPWD']],
+        ]);
+        $page = $this->page($profile['id']);
+        $burger = $this->product(['sku' => 'BURGER', 'name' => 'Burger', 'base_price_centavos' => 11_200]);
+        $fries = $this->product(['sku' => 'FRIES', 'name' => 'Fries', 'base_price_centavos' => 5_000]);
+        $page = $this->placeItems($page, [['product_id' => $burger['id']], ['product_id' => $fries['id']]])->assertOk()->json('data');
+        $this->publish($profile['id'])->assertCreated();
+
+        return ['profile' => $profile, 'page' => $page, 'burger' => $burger, 'fries' => $fries];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lines
+     * @param  list<array<string, mixed>>  $payments
+     */
+    protected function sell(string $profileId, array $lines, array $payments, int $expected, ?string $key = null): TestResponse
+    {
+        return $this->postJson('/api/v1/pos/sales', [
+            'profile_id' => $profileId, 'lines' => $lines, 'payments' => $payments, 'expected_amount_due_centavos' => $expected,
+        ], ['Idempotency-Key' => $key ?? (string) Str::uuid()]);
+    }
+
     /** Signs $user in on a fresh session, bound to $terminalId. */
     protected function atTerminal(UserRecord $user, string $terminalId): void
     {

@@ -7,7 +7,9 @@ namespace Modules\Sales\Http;
 use Modules\Catalog\Contracts\TerminalSummary;
 use Modules\Identity\Contracts\UserDirectory;
 use Modules\Sales\Application\ReadingBuilder;
+use Modules\Sales\Application\SalesTime;
 use Modules\Sales\Infrastructure\Persistence\ReadingRecord;
+use Modules\Sales\Infrastructure\Persistence\SaleRecord;
 use Modules\Sales\Infrastructure\Persistence\ShiftRecord;
 
 /** The JSON shapes of the POS API (spec 09 §7). Times are ISO 8601 UTC. */
@@ -49,6 +51,20 @@ final readonly class SalesPresenter
         return $out;
     }
 
+    /**
+     * A row of the sale search.
+     *
+     * @return array<string, mixed>
+     */
+    public function saleSummary(SaleRecord $sale): array
+    {
+        return [
+            'id' => $sale->ulid, 'receipt_no' => $sale->receipt_no, 'terminal_code' => $sale->terminal_code, 'cashier_name' => $sale->cashier_name,
+            'profile_name' => $sale->profile_name, 'status' => $sale->status, 'completed_at' => self::iso($sale->completed_at),
+            'total_qty' => $sale->total_qty, 'amount_due_centavos' => $sale->amount_due_centavos,
+        ];
+    }
+
     /** @return array<string, mixed> */
     public function reading(ReadingRecord $reading): array
     {
@@ -66,6 +82,6 @@ final readonly class SalesPresenter
 
     public static function iso(string $utc): string
     {
-        return (new \DateTimeImmutable($utc, new \DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.v\Z');
+        return SalesTime::iso($utc);
     }
 }

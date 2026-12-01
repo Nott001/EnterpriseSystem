@@ -29,6 +29,12 @@ interface CatalogReader
     /** A discount type as that version published it (inactive ones included, flagged), or null when the version does not allow the code. */
     public function discountType(string $profileUlid, int $version, string $code): ?DiscountTypeInfo;
 
+    /**
+     * A published version of a profile. Without a version: the current one, or null when the profile is archived
+     * or was never published. With a version: that version, archived or not, or null when it does not exist.
+     */
+    public function publishedProfile(string $profileUlid, ?int $version = null): ?PublishedProfile;
+
     public function terminal(string $terminalUlid): ?TerminalSummary;
 
     /** @return list<TerminalSummary> Terminals the user is assigned to, by code. */

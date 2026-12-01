@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Sales\Http\AuthorizationsController;
 use Modules\Sales\Http\ContextController;
+use Modules\Sales\Http\SalesController;
 use Modules\Sales\Http\ShiftsController;
 
 /*
@@ -14,8 +15,9 @@ use Modules\Sales\Http\ShiftsController;
 $ulid = '[0-9A-HJKMNP-TV-Z]{26}';
 $sell = 'permission:pos.sell';
 $operate = 'permission:pos.sell|pos.authorize';
+$read = 'permission:pos.sell|reports.sales';
 
-Route::name('pos.')->prefix('pos')->group(function () use ($ulid, $sell, $operate): void {
+Route::name('pos.')->prefix('pos')->group(function () use ($ulid, $sell, $operate, $read): void {
     Route::get('context', [ContextController::class, 'show'])->middleware($operate)->name('context.show');
     Route::post('context/terminal', [ContextController::class, 'select'])->middleware($operate)->name('context.terminal');
 
@@ -25,6 +27,14 @@ Route::name('pos.')->prefix('pos')->group(function () use ($ulid, $sell, $operat
         Route::post('cash-movements', [ShiftsController::class, 'cashMovement'])->middleware($sell)->name('cash-movements');
         Route::post('x-reading', [ShiftsController::class, 'xReading'])->middleware($operate)->name('x-reading');
         Route::post('close', [ShiftsController::class, 'close'])->middleware([$operate, 'reauth', 'idempotent'])->name('close');
+    });
+
+    Route::post('quotes', [SalesController::class, 'quote'])->middleware($sell)->name('quotes');
+    Route::post('sales', [SalesController::class, 'store'])->middleware([$sell, 'throttle:pos-sale', 'idempotent'])->name('sales.store');
+    Route::get('sales', [SalesController::class, 'index'])->middleware($read)->name('sales.index');
+    Route::prefix('sales/{sale}')->where(['sale' => $ulid])->name('sales.')->group(function () use ($read): void {
+        Route::get('/', [SalesController::class, 'show'])->middleware($read)->name('show');
+        Route::get('receipt', [SalesController::class, 'receipt'])->middleware($read)->name('receipt');
     });
 
     Route::post('authorizations', [AuthorizationsController::class, 'store'])->middleware([$operate, 'throttle:login'])->name('authorizations.store');

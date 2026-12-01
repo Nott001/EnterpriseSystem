@@ -26,5 +26,6 @@ final readonly class PricedItem
         public string $pageId = '',
         public string $pageName = '',
         public array $receiptAttributes = [],
+        public bool $active = true,
     ) {}
 }

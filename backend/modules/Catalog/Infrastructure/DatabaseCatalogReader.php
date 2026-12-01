@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\CatalogReader;
 use Modules\Catalog\Contracts\DiscountTypeInfo;
 use Modules\Catalog\Contracts\PricedItem;
+use Modules\Catalog\Contracts\PublishedProfile;
 use Modules\Catalog\Contracts\TerminalLayout;
 use Modules\Catalog\Contracts\TerminalSummary;
 use Modules\Catalog\Domain\LinePricer;
@@ -69,7 +70,8 @@ final class DatabaseCatalogReader implements CatalogReader
 
         return new PricedItem($line->productId, $line->type, $line->sku, $line->name, $line->basePriceCentavos, $line->unitPriceCentavos,
             $line->bundleDiscountPpm, $line->discountEligible, $line->modifiers, $line->components,
-            (string) $page['id'], (string) $page['name'], self::receiptAttributes((array) ($snapshot['profile']['attribute_schema'] ?? []), $item['attributes'] ?? null));
+            (string) $page['id'], (string) $page['name'], self::receiptAttributes((array) ($snapshot['profile']['attribute_schema'] ?? []), $item['attributes'] ?? null),
+            (bool) ($item['active'] ?? true));
     }
 
     /**
@@ -101,6 +103,25 @@ final class DatabaseCatalogReader implements CatalogReader
         }
 
         return null;
+    }
+
+    public function publishedProfile(string $profileUlid, ?int $version = null): ?PublishedProfile
+    {
+        $row = DB::table('cat_profiles')->where('ulid', $profileUlid)->first(['status', 'published_version']);
+        if ($row === null || ($version === null && ($row->status !== 'active' || $row->published_version === null))) {
+            return null;
+        }
+        $version ??= (int) $row->published_version;
+        try {
+            $profile = (array) ($this->snapshot($profileUlid, $version)['profile'] ?? []);
+        } catch (DomainRuleViolation) {
+            return null;
+        }
+
+        return new PublishedProfile($profileUlid, (string) $profile['name'], $version, (string) $profile['tax_mode'], (int) $profile['vat_ppm'],
+            array_values(array_map('strval', (array) $profile['payment_methods'])),
+            ($profile['receipt_header'] ?? null) === null ? null : (string) $profile['receipt_header'],
+            ($profile['receipt_footer'] ?? null) === null ? null : (string) $profile['receipt_footer']);
     }
 
     public function terminal(string $terminalUlid): ?TerminalSummary

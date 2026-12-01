@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Sales;
 
+use Modules\Sales\Infrastructure\Console\ReceiptBurstCommand;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
@@ -17,6 +18,10 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        if ($this->app->runningInConsole() && $this->app->environment('testing')) {
+            $this->commands([ReceiptBurstCommand::class]);
+        }
 
         // The `pos` settings group (ADR 030 item 10), shown as the "POS" tab on the Settings page.
         $schema = $this->app->make(SettingsSchema::class);
