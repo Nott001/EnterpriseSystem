@@ -57,7 +57,13 @@ jobs:
         with:
           persist-credentials: false
       - name: Start the stack
-        run: make setup up
+        # One worker drives the shared e2e.root session through ~470 tests, which can pass the
+        # 120-per-minute API limit and turn a page load into a 429. Raise it for this job only.
+        run: |
+          make setup
+          sed -i 's/^RATE_LIMIT_API_PER_MINUTE=.*/RATE_LIMIT_API_PER_MINUTE=1000/' .env
+          grep -q '^RATE_LIMIT_API_PER_MINUTE=1000$' .env
+          make up
       - name: Install dependencies
         run: |
           docker compose exec -T php composer install --no-interaction --no-progress --prefer-dist
