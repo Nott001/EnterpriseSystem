@@ -10,8 +10,8 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 05 | Identity and access | Merged into `main` (PR #1, 2026-11-30) | `spec/05-identity-access` (deleted) | [spec-05-identity-access](reports/spec-05-identity-access.md) |
 | 06 | Admin shell, settings and audit viewer | Merged into `main` (PR #7, 2026-12-01) | `spec/06-admin-shell-settings-audit` | [spec-06-admin-shell-settings-audit](reports/spec-06-admin-shell-settings-audit.md) |
 | 07 | Employees | Merged into `main` (PR #8, 2026-12-01) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
-| 08 | POS catalog and builder | In review (PR #9) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
-| 09 | POS selling | Not started | — | — |
+| 08 | POS catalog and builder | Merged into `main` (PR #9, 2026-12-02) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
+| 09 | POS selling | In progress | `spec/09-pos-selling` | — |
 | 10 | Payroll | Not started | — | — |
 | 11 | Reports and dashboard | Not started | — | — |
 | 12 | Privacy and compliance operations | Not started | — | — |
