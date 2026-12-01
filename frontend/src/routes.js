@@ -16,6 +16,7 @@ import {
 import { accountRoutes } from './routes.account.js';
 import { auditRoutes } from './modules/audit/register.js';
 import { peopleRoutes } from './modules/people/register.js';
+import { posAdminRoutes } from './modules/pos-admin/register.js';
 import { settingsRoutes } from './modules/settings/register.js';
 
 /** @typedef {import('./core/router.js').Route} Route */
@@ -91,6 +92,9 @@ routes.push(...settingsRoutes, ...auditRoutes);
 
 // Employees, departments and positions (spec 07).
 routes.push(...peopleRoutes);
+
+// POS catalog and builder (spec 08).
+routes.push(...posAdminRoutes);
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {
   routes.push({

@@ -186,7 +186,20 @@ async function toApiError(response) {
     errors,
     traceId: typeof problem.trace_id === 'string' ? problem.trace_id : null,
     retryAfter: retryAfterSeconds(response.headers.get('Retry-After')),
+    problems: problemItems(problem.problems),
   });
+}
+
+/**
+ * Keeps well-formed `problems` entries (path and message strings) and drops anything else.
+ * @param {unknown} value
+ * @returns {import('./errors.js').ApiProblemItem[]}
+ */
+function problemItems(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((p) => isObject(p) && typeof p.path === 'string' && typeof p.message === 'string')
+    .map((p) => ({ path: p.path, message: p.message, ...(typeof p.code === 'string' ? { code: p.code } : {}) }));
 }
 
 function networkError() {

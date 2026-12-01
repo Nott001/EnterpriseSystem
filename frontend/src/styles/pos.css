@@ -1,0 +1,152 @@
+/* Spec 08 shared POS pieces: <pos-tile>, <pos-tile-grid>, <pos-page-tabs>. Imported by the components,
+   so the builder preview and the register (spec 09) load the same rules. Design-system tokens only.
+   Tile text is always white: the server keeps theme and tile colours at 4.5:1 or more (ADR 029 item 8). */
+
+pos-tile-grid {
+  display: block;
+  min-width: 0;
+}
+.pos-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  /* Phones: two columns. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Tablets: as many 140px tiles as fit. */
+@media (min-width: 720px) {
+  .pos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+/* Desktop: the page's own column count (2–8). */
+@media (min-width: 1100px) {
+  .pos-grid {
+    grid-template-columns: repeat(var(--pos-columns, 4), minmax(0, 1fr));
+  }
+}
+.pos-grid__cell {
+  min-width: 0;
+  display: flex;
+}
+.pos-grid__cell > pos-tile {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.pos-grid__empty {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.pos-tile {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  text-align: left;
+  font: inherit;
+  color: #fff;
+  background: var(--pos-tile-color, var(--pos-theme, var(--blue-500)));
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition:
+    box-shadow var(--dur) var(--ease),
+    transform var(--dur) var(--ease);
+}
+.pos-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-3);
+}
+.pos-tile:focus-visible {
+  outline: 3px solid var(--focus-outline);
+  outline-offset: 2px;
+}
+.pos-tile[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.pos-tile__media {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.18);
+}
+.pos-tile__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pos-tile__initials {
+  font-weight: 800;
+  font-size: var(--text-xl);
+}
+.pos-tile--s .pos-tile__media {
+  aspect-ratio: 4 / 3;
+}
+.pos-tile--l .pos-tile__name {
+  font-size: var(--text-md);
+}
+.pos-tile__badge {
+  align-self: flex-start;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.3);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.pos-tile__name {
+  font-size: var(--text-sm);
+  line-height: var(--lh-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pos-tile__caption {
+  font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pos-tile__price {
+  margin-top: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-tabs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+  scrollbar-width: thin;
+}
+.pos-tabs__btn {
+  flex: none;
+  white-space: nowrap;
+}
+.pos-tabs__btn[aria-pressed='true'] {
+  background: var(--pos-theme, var(--primary));
+  border-color: var(--pos-theme, var(--primary));
+  color: #fff;
+}

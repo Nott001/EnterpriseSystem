@@ -8,6 +8,7 @@
  *   roles and status are not offered (AC-05).
  * - The extension area renders `extensions` generically (spec 08 fills it).
  */
+import { extensionRenderer } from './extension-renderers.js';
 import { announce } from '../../core/a11y.js';
 import { ApiError } from '../../core/errors.js';
 import { bindForm } from '../../core/forms.js';
@@ -466,6 +467,13 @@ function extensionSections(extensions) {
     const data = entry?.data;
     const pairs = data && typeof data === 'object' && !Array.isArray(data) ? Object.entries(data) : [['Value', data]];
     const headingId = `user-extension-${key.replace(/[^A-Za-z0-9_-]/g, '-')}`;
+    const custom = extensionRenderer(key);
+    if (custom) {
+      return html`<section class="card" data-extension="${key}" aria-labelledby="${headingId}">
+        <div class="card__head"><h2 class="card__title" id="${headingId}">${title}</h2></div>
+        <div class="card__body">${custom(data)}</div>
+      </section>`;
+    }
     return html`<section class="card" data-extension="${key}" aria-labelledby="${headingId}">
       <div class="card__head"><h2 class="card__title" id="${headingId}">${title}</h2></div>
       <div class="card__body">

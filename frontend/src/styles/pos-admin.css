@@ -1,0 +1,207 @@
+/* Spec 08 POS admin pages: profiles, the builder, products, discounts and terminals. Imported by the
+   pos-admin page modules, so it loads with their lazy chunks. Design-system tokens only. Mobile first:
+   one column on phones; the builder's editor and preview sit side by side from 1100px. */
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* Reorderable lists (reorder.js). */
+.reorder {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.reorder__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.reorder__row.is-dragging {
+  box-shadow: var(--shadow-3);
+  border-color: var(--primary);
+}
+.reorder__row.is-selected {
+  border-color: var(--primary);
+  background: var(--surface-selected);
+}
+.reorder__handle {
+  cursor: grab;
+  touch-action: none;
+}
+.reorder__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.reorder__moves {
+  display: flex;
+  flex: none;
+}
+.reorder__empty {
+  padding: var(--space-4);
+  color: var(--text-muted);
+  text-align: center;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.reorder__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.reorder__meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.reorder__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+
+/* Builder: editor beside a sticky preview from 1100px. */
+.builder {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1100px) {
+  .builder {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .builder__preview {
+    position: sticky;
+    top: calc(var(--topbar-h) + var(--space-4));
+  }
+}
+.builder__pages {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 720px) {
+  .builder__pages {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+.preview {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  min-width: 0;
+}
+.preview__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  background: var(--pos-theme, var(--blue-500));
+  font-weight: 700;
+}
+.preview__logo {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: var(--radius-xs);
+  background: #fff;
+}
+
+/* Publish problems and custom-field rows. */
+.problem-list {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+}
+.problem-list code {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.field-rows {
+  display: grid;
+  gap: var(--space-3);
+}
+.field-row {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+@media (min-width: 720px) {
+  .field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.check-grid {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+.check-grid label,
+.check-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+}
+.color-field {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.color-field input[type='color'] {
+  width: var(--control-md);
+  height: var(--control-md);
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.picker-results {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.thumb {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+}
+.card__subtitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}

@@ -4,8 +4,16 @@
  * session permits, grouped by area. Nothing is hard-coded in the shell.
  */
 
-/** Area groups in display order. */
-export const NAV_GROUPS = /** @type {const} */ (['Dashboard', 'POS', 'People', 'Payroll', 'Reports', 'Administration']);
+/** Area groups in display order. "POS admin" holds the catalog builder (spec 08, ADR 029 item 20). */
+export const NAV_GROUPS = /** @type {const} */ ([
+  'Dashboard',
+  'POS',
+  'POS admin',
+  'People',
+  'Payroll',
+  'Reports',
+  'Administration',
+]);
 
 /** @typedef {typeof NAV_GROUPS[number]} NavGroupName */
 

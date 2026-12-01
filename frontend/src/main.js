@@ -13,6 +13,7 @@ import { createPrivacyGate } from './modules/privacy/register.js';
 import { renderNotice } from './modules/privacy/markdown.js';
 import { registerAuditNav } from './modules/audit/register.js';
 import { registerPeopleNav } from './modules/people/register.js';
+import { registerPosAdmin } from './modules/pos-admin/register.js';
 import { configureAdminPages, registerSettingsNav } from './modules/settings/register.js';
 import { forbiddenPage, notFoundPage, serverErrorPage, unauthorizedPage } from './modules/errors/error-pages.js';
 import { routes } from './routes.js';
@@ -25,6 +26,7 @@ registerAuthNav();
 registerSettingsNav();
 registerAuditNav();
 registerPeopleNav();
+registerPosAdmin();
 configureAdminPages({ renderHtml: renderNotice });
 
 /** @type {import('./components/app-shell.js').AppShell} */
