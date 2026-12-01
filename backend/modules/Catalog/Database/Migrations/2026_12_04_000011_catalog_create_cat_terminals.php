@@ -23,7 +23,7 @@ return new class extends Migration
             $table->stamps();
         });
 
-        SchemaMacros::check('cat_terminals', 'active', "active IN (0,1)");
+        SchemaMacros::check('cat_terminals', 'active', 'active IN (0,1)');
     }
 
     public function down(): void

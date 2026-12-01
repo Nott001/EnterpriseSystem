@@ -31,7 +31,9 @@ it('parses and normalises a valid schema', function (): void {
             'key' => 'author', 'label' => 'Author', 'type' => 'text', 'required' => true, 'options' => [], 'format' => 'none',
             'max_length' => 255, 'show_on_tile' => true, 'show_on_receipt' => false,
         ])
-        ->and($schema->toArray()[2]['options'])->toBe(['Mild', 'Hot']);
+        ->and($schema->toArray()[2]['options'])->toBe(['Mild', 'Hot'])
+        ->and($schema->toArray()[2]['max_length'])->toBeNull()
+        ->and(AttributeSchema::fromStored($schema->toArray())->toArray())->toBe($schema->toArray());
 });
 
 it('reports every problem in a bad schema with its path', function (): void {

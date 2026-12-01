@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Application\Profiles;
 
-use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Application\CatalogErrors;
 use Modules\Catalog\Domain\AttributeSchema;
 use Modules\Catalog\Domain\ThemeContrast;
@@ -14,6 +13,7 @@ use Modules\Catalog\Infrastructure\Persistence\ProductRecord;
 use Modules\Catalog\Infrastructure\Persistence\ProfileRecord;
 use Modules\Catalog\Infrastructure\Persistence\Versioned;
 use Modules\Shared\Application\Exceptions\NotFound;
+use Modules\Shared\Application\Exceptions\PreconditionFailed;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\UlidGenerator;
 
@@ -89,7 +89,7 @@ final readonly class PageEditor
             $profile = $this->lockProfile($this->profileOf($page));
             $updated = PageRecord::query()->whereKey($page->id)->where('version', $page->version)->delete(); // items cascade
             if ($updated !== 1) {
-                throw new \Modules\Shared\Application\Exceptions\PreconditionFailed;
+                throw new PreconditionFailed;
             }
             $this->renumber($profile);
             $this->versioned->touch($profile);

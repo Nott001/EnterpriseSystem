@@ -33,7 +33,7 @@ return new class extends Migration
 
         SchemaMacros::check('cat_profiles', 'theme_color', "theme_color REGEXP '^#[0-9A-Fa-f]{6}$'");
         SchemaMacros::check('cat_profiles', 'tax_mode', "tax_mode IN ('none','vat_inclusive')");
-        SchemaMacros::check('cat_profiles', 'vat_ppm', "vat_ppm <= 1000000");
+        SchemaMacros::check('cat_profiles', 'vat_ppm', 'vat_ppm <= 1000000');
         SchemaMacros::check('cat_profiles', 'status', "status IN ('active','archived')");
     }
 

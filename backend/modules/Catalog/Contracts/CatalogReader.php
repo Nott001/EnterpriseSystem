@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Contracts;
 
+use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
+
 /**
  * What other modules may read from the Catalog (spec 08 §5): published layouts, server-side line pricing from a
  * snapshot version (VAL-07), discount types as published, and terminals.
@@ -18,8 +20,8 @@ interface CatalogReader
      *
      * @param  list<string>  $modifierOptionUlids
      *
-     * @throws \Modules\Shared\Domain\Exceptions\DomainRuleViolation CATALOG_ITEM_NOT_IN_VERSION when the version
-     *                                                               does not contain the product; CATALOG_MODIFIERS_INVALID when the options do not fit its groups.
+     * @throws DomainRuleViolation CATALOG_ITEM_NOT_IN_VERSION when the version
+     *                             does not contain the product; CATALOG_MODIFIERS_INVALID when the options do not fit its groups.
      */
     public function priceLine(string $profileUlid, int $version, string $productUlid, array $modifierOptionUlids): PricedItem;
 

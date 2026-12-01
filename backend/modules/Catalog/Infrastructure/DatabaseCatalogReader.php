@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Catalog\Infrastructure;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\CatalogReader;
 use Modules\Catalog\Contracts\DiscountTypeInfo;
@@ -106,7 +107,7 @@ final class DatabaseCatalogReader implements CatalogReader
     }
 
     /** @return list<TerminalSummary> */
-    private function summaries(\Illuminate\Database\Query\Builder $terminals): array
+    private function summaries(Builder $terminals): array
     {
         $rows = $terminals->orderBy('code')->get(['id', 'ulid', 'code', 'name', 'location', 'active']);
         $profiles = DB::table('cat_terminal_profiles as t')->join('cat_profiles as p', 'p.id', '=', 't.profile_id')

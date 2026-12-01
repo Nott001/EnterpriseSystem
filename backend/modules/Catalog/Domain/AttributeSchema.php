@@ -24,7 +24,7 @@ final readonly class AttributeSchema
 
     public const NUMBER_MAX = 999_999_999;
 
-    /** @param list<array{key: string, label: string, type: string, required: bool, options: list<string>, format: string, max_length: int, show_on_tile: bool, show_on_receipt: bool}> $fields */
+    /** @param list<array{key: string, label: string, type: string, required: bool, options: list<string>, format: string, max_length: int|null, show_on_tile: bool, show_on_receipt: bool}> $fields */
     private function __construct(public array $fields) {}
 
     /**
@@ -92,7 +92,7 @@ final readonly class AttributeSchema
                 $problems[] = new Problem("{$at}.options", 'Only select fields have options.');
             }
             $format = 'none';
-            $maxLength = 255;
+            $maxLength = null;
             if ($type === 'text') {
                 $format = $raw['format'] ?? 'none';
                 if (! is_string($format) || ! in_array($format, self::FORMATS, true)) {
@@ -168,13 +168,13 @@ final readonly class AttributeSchema
         return $problems;
     }
 
-    /** @return list<array{key: string, label: string, type: string, required: bool, options: list<string>, format: string, max_length: int, show_on_tile: bool, show_on_receipt: bool}> */
+    /** @return list<array{key: string, label: string, type: string, required: bool, options: list<string>, format: string, max_length: int|null, show_on_tile: bool, show_on_receipt: bool}> */
     public function toArray(): array
     {
         return $this->fields;
     }
 
-    /** @param array{key: string, label: string, type: string, required: bool, options: list<string>, format: string, max_length: int, show_on_tile: bool, show_on_receipt: bool} $field */
+    /** @param array{key: string, label: string, type: string, required: bool, options: list<string>, format: string, max_length: int|null, show_on_tile: bool, show_on_receipt: bool} $field */
     private static function valueProblem(array $field, mixed $value): ?string
     {
         $label = $field['label'];
@@ -187,12 +187,13 @@ final readonly class AttributeSchema
         };
     }
 
-    /** @param array{label: string, format: string, max_length: int} $field */
+    /** @param array{label: string, format: string, max_length: int|null} $field */
     private static function textProblem(array $field, mixed $value): ?string
     {
         $label = $field['label'];
-        if (! is_string($value) || mb_strlen($value) > $field['max_length']) {
-            return "{$label} must be text of up to {$field['max_length']} characters.";
+        $max = $field['max_length'] ?? 255;
+        if (! is_string($value) || mb_strlen($value) > $max) {
+            return "{$label} must be text of up to {$max} characters.";
         }
 
         return match ($field['format']) {

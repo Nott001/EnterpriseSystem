@@ -26,9 +26,9 @@ return new class extends Migration
         });
 
         SchemaMacros::check('cat_discount_types', 'kind', "kind IN ('percent_line','statutory_senior_pwd')");
-        SchemaMacros::check('cat_discount_types', 'rate_ppm', "rate_ppm <= 1000000");
-        SchemaMacros::check('cat_discount_types', 'requires_reference', "requires_reference IN (0,1)");
-        SchemaMacros::check('cat_discount_types', 'active', "active IN (0,1)");
+        SchemaMacros::check('cat_discount_types', 'rate_ppm', 'rate_ppm <= 1000000');
+        SchemaMacros::check('cat_discount_types', 'requires_reference', 'requires_reference IN (0,1)');
+        SchemaMacros::check('cat_discount_types', 'active', 'active IN (0,1)');
     }
 
     public function down(): void

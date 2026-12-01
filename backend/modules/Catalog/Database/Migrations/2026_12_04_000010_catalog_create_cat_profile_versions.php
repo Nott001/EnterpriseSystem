@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Modules\Shared\Infrastructure\Database\SchemaMacros;
 
 // Catalog (spec 08). Columns per 01b §6.4, which wins over the spec's Data section. APPEND-ONLY (01b §4.4): app_rw has SELECT and INSERT only.
 return new class extends Migration

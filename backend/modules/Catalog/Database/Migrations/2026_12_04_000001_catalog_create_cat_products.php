@@ -34,11 +34,11 @@ return new class extends Migration
         });
 
         SchemaMacros::check('cat_products', 'type', "type IN ('item','bundle')");
-        SchemaMacros::check('cat_products', 'base_price', "base_price_centavos > 0");
-        SchemaMacros::check('cat_products', 'bundle_discount_ppm_range', "bundle_discount_ppm IS NULL OR bundle_discount_ppm <= 1000000");
+        SchemaMacros::check('cat_products', 'base_price', 'base_price_centavos > 0');
+        SchemaMacros::check('cat_products', 'bundle_discount_ppm_range', 'bundle_discount_ppm IS NULL OR bundle_discount_ppm <= 1000000');
         SchemaMacros::check('cat_products', 'bundle_discount_ppm', "type = 'bundle' OR bundle_discount_ppm IS NULL");
-        SchemaMacros::check('cat_products', 'discount_eligible', "discount_eligible IN (0,1)");
-        SchemaMacros::check('cat_products', 'active', "active IN (0,1)");
+        SchemaMacros::check('cat_products', 'discount_eligible', 'discount_eligible IN (0,1)');
+        SchemaMacros::check('cat_products', 'active', 'active IN (0,1)');
     }
 
     public function down(): void

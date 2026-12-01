@@ -25,7 +25,7 @@ return new class extends Migration
                 ->cascadeOnDelete()->restrictOnUpdate();
         });
 
-        SchemaMacros::check('cat_modifier_groups', 'select', "max_select >= min_select AND max_select >= 1");
+        SchemaMacros::check('cat_modifier_groups', 'select', 'max_select >= min_select AND max_select >= 1');
     }
 
     public function down(): void

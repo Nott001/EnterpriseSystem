@@ -50,7 +50,10 @@ it('enforces the seeded permission matrix on every permission route', function (
         if (! $allowed && ($status !== 403 || $code !== 'FORBIDDEN')) {
             $problems[] = "expected 403 FORBIDDEN: {$label}";
         }
-        if ($allowed && in_array($status, [401, 403], true)) {
+        // An object-level refusal after the permission check passed (BOLA, AC-03) is not a permission failure:
+        // the fixture terminal is not assigned to the caller, so the layout answers TERMINAL_NOT_ASSIGNED.
+        $objectLevel = $status === 403 && in_array($code, AuthorizationMatrix::OBJECT_LEVEL_CODES, true);
+        if ($allowed && in_array($status, [401, 403], true) && ! $objectLevel) {
             $problems[] = "expected access: {$label}";
         }
     }

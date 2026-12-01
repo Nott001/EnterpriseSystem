@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalog\Tests\Feature\Support;
 
 use Illuminate\Testing\TestResponse;
+use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Tests\TestCase;
 
 /**
@@ -67,6 +68,25 @@ trait CatalogApi
         $page = $this->placeItems($page, [['product_id' => $product['id']]])->assertOk()->json('data');
 
         return ['profile' => $profile, 'page' => $page, 'product' => $product];
+    }
+
+    /**
+     * Runs $work signed in as $user (a fresh session), then signs $back in again.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    protected function actingAsUser(UserRecord $user, UserRecord $back, callable $work): mixed
+    {
+        $this->flushSession();
+        $this->signInExisting($user);
+        $result = $work();
+        $this->flushSession();
+        $this->signInExisting($back);
+
+        return $result;
     }
 
     /** @param array<string, mixed> $overrides @return array<string, mixed> */

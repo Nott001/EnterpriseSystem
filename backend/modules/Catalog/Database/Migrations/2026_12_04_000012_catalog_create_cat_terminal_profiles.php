@@ -27,7 +27,7 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        SchemaMacros::check('cat_terminal_profiles', 'is_default', "is_default IN (0,1)");
+        SchemaMacros::check('cat_terminal_profiles', 'is_default', 'is_default IN (0,1)');
     }
 
     public function down(): void

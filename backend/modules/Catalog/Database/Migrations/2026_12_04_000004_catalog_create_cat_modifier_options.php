@@ -25,8 +25,8 @@ return new class extends Migration
                 ->cascadeOnDelete()->restrictOnUpdate();
         });
 
-        SchemaMacros::check('cat_modifier_options', 'price_delta', "price_delta_centavos >= 0");
-        SchemaMacros::check('cat_modifier_options', 'active', "active IN (0,1)");
+        SchemaMacros::check('cat_modifier_options', 'price_delta', 'price_delta_centavos >= 0');
+        SchemaMacros::check('cat_modifier_options', 'active', 'active IN (0,1)');
     }
 
     public function down(): void

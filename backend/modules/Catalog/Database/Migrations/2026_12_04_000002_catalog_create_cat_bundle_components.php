@@ -24,7 +24,7 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        SchemaMacros::check('cat_bundle_components', 'qty', "qty BETWEEN 1 AND 9999");
+        SchemaMacros::check('cat_bundle_components', 'qty', 'qty BETWEEN 1 AND 9999');
     }
 
     public function down(): void

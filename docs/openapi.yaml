@@ -39,6 +39,10 @@ tags:
     description: System settings, the company logo and the privacy notice (spec 06).
   - name: Employees
     description: Employee records, departments and positions (spec 07).
+  - name: Catalog
+    description: POS builder - products, profiles, pages, publishing, discount types and terminals (spec 08).
+  - name: POS
+    description: Endpoints cashiers call at a terminal (spec 08 onward).
 security:
   - cookieAuth: []
 paths:
@@ -3023,6 +3027,2634 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /catalog/products:
+    get:
+      operationId: listCatalogProducts
+      tags:
+      - Catalog
+      summary: List the product library.
+      description: 'Spec 08 §3.3. `q` matches the start of the name or SKU; filters active (1/0), type (item/bundle) and profile (ULID). Sort: name, sku, base_price_centavos, updated_at.'
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Q'
+      - name: filter[active]
+        in: query
+        schema:
+          type: string
+          enum:
+          - '1'
+          - '0'
+      - name: filter[type]
+        in: query
+        schema:
+          type: string
+          enum:
+          - item
+          - bundle
+      - name: filter[profile]
+        in: query
+        schema:
+          $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: A page of products.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+                  links:
+                    $ref: '#/components/schemas/PageLinks'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createCatalogProduct
+      tags:
+      - Catalog
+      summary: Create a product or bundle.
+      description: Spec 08 §2. The type is fixed once created. Bundles default to discount_eligible false. A taken SKU gives 409 CATALOG_SKU_TAKEN.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                type:
+                  type: string
+                  enum:
+                  - item
+                  - bundle
+                sku:
+                  type: string
+                  pattern: ^[A-Z0-9][A-Z0-9_.-]{0,39}$
+                barcode:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 64
+                name:
+                  type: string
+                  maxLength: 150
+                description:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                base_price_centavos:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000000
+                bundle_discount_ppm:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  maximum: 1000000
+                discount_eligible:
+                  type: boolean
+                active:
+                  type: boolean
+              required:
+              - type
+              - sku
+              - name
+              - base_price_centavos
+            example:
+              type: item
+              sku: MEAL-A
+              name: Breakfast Meal A
+              base_price_centavos: 9130
+      responses:
+        '201':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+              example:
+                data:
+                  id: 01KB0P0000000000000000000A
+                  type: item
+                  sku: MEAL-A
+                  name: Breakfast Meal A
+                  base_price_centavos: 9130
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/products/{product}:
+    parameters:
+    - name: product
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getCatalogProduct
+      tags:
+      - Catalog
+      summary: Get a product with modifiers, components and profile usage.
+      description: Spec 08 §3.3. Returns an ETag.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateCatalogProduct
+      tags:
+      - Catalog
+      summary: Edit a product.
+      description: Spec 08 §3.3. Price changes are audited with before and after (LOG-03). Archiving a component of an active bundle gives 409 CATALOG_PRODUCT_IN_USE.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                sku:
+                  type: string
+                  pattern: ^[A-Z0-9][A-Z0-9_.-]{0,39}$
+                barcode:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 64
+                name:
+                  type: string
+                  maxLength: 150
+                description:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                base_price_centavos:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000000
+                bundle_discount_ppm:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  maximum: 1000000
+                discount_eligible:
+                  type: boolean
+                active:
+                  type: boolean
+            example:
+              base_price_centavos: 9900
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: archiveCatalogProduct
+      tags:
+      - Catalog
+      summary: Archive a product (never deleted).
+      description: 'ADR 029 item 5: DELETE always archives. 409 CATALOG_PRODUCT_IN_USE while an active bundle contains it.'
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The archived product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/products/{product}/modifiers:
+    parameters:
+    - name: product
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: replaceCatalogProductModifiers
+      tags:
+      - Catalog
+      summary: Replace the modifier groups.
+      description: Full replace (≤ 10 groups, ≤ 20 options each). Option IDs are new on every save; published snapshots keep the old ones.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                groups:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - name
+                    - min_select
+                    - max_select
+                    - options
+                    properties:
+                      name:
+                        type: string
+                        maxLength: 64
+                      min_select:
+                        type: integer
+                        minimum: 0
+                        maximum: 20
+                      max_select:
+                        type: integer
+                        minimum: 1
+                        maximum: 20
+                      options:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                          - name
+                          - price_delta_centavos
+                          properties:
+                            name:
+                              type: string
+                              maxLength: 64
+                            price_delta_centavos:
+                              type: integer
+                              minimum: 0
+                              maximum: 1000000000
+                            active:
+                              type: boolean
+              required:
+              - groups
+            example:
+              groups:
+              - name: Size
+                min_select: 1
+                max_select: 1
+                options:
+                - name: Small
+                  price_delta_centavos: 0
+                - name: Large
+                  price_delta_centavos: 12000
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/products/{product}/components:
+    parameters:
+    - name: product
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: replaceCatalogBundleComponents
+      tags:
+      - Catalog
+      summary: Replace a bundle's components.
+      description: Bundles only; components must be active items (≤ 20, quantity 1–9,999).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                components:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - product_id
+                    - qty
+                    properties:
+                      product_id:
+                        $ref: '#/components/schemas/Ulid'
+                      qty:
+                        type: integer
+                        minimum: 1
+                        maximum: 9999
+              required:
+              - components
+            example:
+              components:
+              - product_id: 01KB0P0000000000000000000B
+                qty: 8
+      responses:
+        '200':
+          description: The bundle.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/products/{product}/image:
+    parameters:
+    - name: product
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getCatalogProductImage
+      tags:
+      - Catalog
+      summary: Download a product image.
+      description: WebP, 160 or 480 px (ADR 029 item 9). Cashiers read it with pos.sell.
+      x-permission: catalog.read|pos.sell
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: size
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 160
+          - 480
+          default: 480
+      responses:
+        '200':
+          description: The WebP image.
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: uploadCatalogProductImage
+      tags:
+      - Catalog
+      summary: Upload a product image.
+      description: 'multipart/form-data: image (JPEG, PNG or WebP, ≤ 5 MB). Re-encoded to WebP 160 and 480 px without metadata; the original is not kept (VAL-05).'
+      x-permission: catalog.manage
+      x-rate-limit: uploads
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - image
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: removeCatalogProductImage
+      tags:
+      - Catalog
+      summary: Remove a product image.
+      description: Deletes the renditions after the commit.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles:
+    get:
+      operationId: listCatalogProfiles
+      tags:
+      - Catalog
+      summary: List POS profiles.
+      description: 'Spec 08 §3.1: status, last published version and date, unpublished changes, terminals.'
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: filter[status]
+        in: query
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+      responses:
+        '200':
+          description: The profiles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createCatalogProfile
+      tags:
+      - Catalog
+      summary: Create a POS profile.
+      description: Only the name is required; the slug is derived when omitted. Theme colours need 4.5:1 with white text (422 CATALOG_THEME_CONTRAST).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                slug:
+                  type: string
+                  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+                  maxLength: 64
+                theme_color:
+                  type: string
+                  pattern: ^#[0-9A-Fa-f]{6}$
+                tax_mode:
+                  type: string
+                  enum:
+                  - none
+                  - vat_inclusive
+                vat_ppm:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
+                payment_methods:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                    - CASH
+                    - CARD_EXTERNAL
+                    - EWALLET_EXTERNAL
+                receipt_header:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                receipt_footer:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                attribute_schema:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - key
+                    - label
+                    - type
+                    properties:
+                      key:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{0,31}$
+                      label:
+                        type: string
+                        maxLength: 64
+                      type:
+                        type: string
+                        enum:
+                        - text
+                        - number
+                        - select
+                        - boolean
+                      required:
+                        type: boolean
+                      options:
+                        type: array
+                        maxItems: 50
+                        items:
+                          type: string
+                          maxLength: 64
+                      format:
+                        type: string
+                        enum:
+                        - none
+                        - digits
+                        - alphanumeric
+                        - isbn
+                      max_length:
+                        type:
+                        - integer
+                        - 'null'
+                        minimum: 1
+                        maximum: 255
+                      show_on_tile:
+                        type: boolean
+                      show_on_receipt:
+                        type: boolean
+                discount_type_ids:
+                  type: array
+                  maxItems: 20
+                  items:
+                    $ref: '#/components/schemas/Ulid'
+              required:
+              - name
+            example:
+              name: Food
+      responses:
+        '201':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getCatalogProfile
+      tags:
+      - Catalog
+      summary: Get a profile's draft with its pages.
+      description: Returns the draft ETag that Publish checks.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateCatalogProfile
+      tags:
+      - Catalog
+      summary: Edit profile settings.
+      description: Tax and discounts, payments, receipt text, custom fields (ADR 029 item 7). SENIOR_PWD_STATUTORY needs vat_inclusive (422 CATALOG_DISCOUNT_INCOMPATIBLE_TAX_MODE).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                slug:
+                  type: string
+                  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+                  maxLength: 64
+                theme_color:
+                  type: string
+                  pattern: ^#[0-9A-Fa-f]{6}$
+                tax_mode:
+                  type: string
+                  enum:
+                  - none
+                  - vat_inclusive
+                vat_ppm:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
+                payment_methods:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                    - CASH
+                    - CARD_EXTERNAL
+                    - EWALLET_EXTERNAL
+                receipt_header:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                receipt_footer:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 500
+                attribute_schema:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - key
+                    - label
+                    - type
+                    properties:
+                      key:
+                        type: string
+                        pattern: ^[a-z][a-z0-9_]{0,31}$
+                      label:
+                        type: string
+                        maxLength: 64
+                      type:
+                        type: string
+                        enum:
+                        - text
+                        - number
+                        - select
+                        - boolean
+                      required:
+                        type: boolean
+                      options:
+                        type: array
+                        maxItems: 50
+                        items:
+                          type: string
+                          maxLength: 64
+                      format:
+                        type: string
+                        enum:
+                        - none
+                        - digits
+                        - alphanumeric
+                        - isbn
+                      max_length:
+                        type:
+                        - integer
+                        - 'null'
+                        minimum: 1
+                        maximum: 255
+                      show_on_tile:
+                        type: boolean
+                      show_on_receipt:
+                        type: boolean
+                discount_type_ids:
+                  type: array
+                  maxItems: 20
+                  items:
+                    $ref: '#/components/schemas/Ulid'
+            example:
+              tax_mode: vat_inclusive
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/duplicate:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: duplicateCatalogProfile
+      tags:
+      - Catalog
+      summary: Duplicate a profile.
+      description: Deep copy of the draft (settings, discount types, pages, items); no logo, terminals or history.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '201':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/archive:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: archiveCatalogProfile
+      tags:
+      - Catalog
+      summary: Archive a profile.
+      description: 409 CATALOG_PROFILE_IN_USE while a terminal uses it (ADR 029 item 14).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/unarchive:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: unarchiveCatalogProfile
+      tags:
+      - Catalog
+      summary: Unarchive a profile.
+      description: ADR 029 item 14.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/logo:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getCatalogProfileLogo
+      tags:
+      - Catalog
+      summary: Download the profile logo.
+      description: WebP, 480 px.
+      x-permission: catalog.read|pos.sell
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The WebP image.
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: uploadCatalogProfileLogo
+      tags:
+      - Catalog
+      summary: Upload the profile logo.
+      description: 'multipart/form-data: image (≤ 5 MB), re-encoded to WebP 480 px (VAL-05).'
+      x-permission: catalog.manage
+      x-rate-limit: uploads
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - image
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: removeCatalogProfileLogo
+      tags:
+      - Catalog
+      summary: Remove the profile logo.
+      description: ADR 029 item 9.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/pages:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: listCatalogPages
+      tags:
+      - Catalog
+      summary: List a profile's subpages with their placements.
+      description: meta.profile_etag is the draft ETag.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The pages.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createCatalogPage
+      tags:
+      - Catalog
+      summary: Add a subpage.
+      description: At most 30 per profile. Bumps the profile's draft ETag.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 64
+                icon:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[a-z0-9-]{1,32}$
+                layout:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    columns:
+                      type: integer
+                      minimum: 2
+                      maximum: 8
+                    tile_size:
+                      type: string
+                      enum:
+                      - S
+                      - M
+                      - L
+                    show_images:
+                      type: boolean
+                    show_prices:
+                      type: boolean
+              required:
+              - name
+            example:
+              name: Meals
+              layout:
+                columns: 4
+      responses:
+        '201':
+          description: The page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/pages/order:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: orderCatalogPages
+      tags:
+      - Catalog
+      summary: Reorder subpages.
+      description: Every page ULID of the profile once, in the new order.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                page_ids:
+                  type: array
+                  maxItems: 30
+                  items:
+                    $ref: '#/components/schemas/Ulid'
+              required:
+              - page_ids
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/products/{product}/attributes:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    - name: product
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: setCatalogProductAttributes
+      tags:
+      - Catalog
+      summary: Set a product's custom values for a profile.
+      description: 'ADR 029 item 6: written to every placement of the product in the profile. Required fields are enforced at publish.'
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                attributes:
+                  type: object
+                  maxProperties: 20
+              required:
+              - attributes
+            example:
+              attributes:
+                author: José Rizal
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/validate:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: validateCatalogProfile
+      tags:
+      - Catalog
+      summary: Validate the draft.
+      description: Runs the publish rules (spec 08 §2) without publishing.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Whether the draft can be published.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+              example:
+                data:
+                  valid: false
+                  problems:
+                  - path: pages
+                    message: Add at least one subpage.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/publish:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: publishCatalogProfile
+      tags:
+      - Catalog
+      summary: Publish the draft as a new version.
+      description: Re-auth (AUTH-07) and If-Match with the draft ETag (ADR 029 item 12). 422 CATALOG_PUBLISH_INVALID lists problems with paths. Audited as catalog.published.
+      x-permission: catalog.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                note:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+            example:
+              note: Opening menu
+      responses:
+        '201':
+          description: The new version.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+              example:
+                data:
+                  version: 1
+                  note: Opening menu
+        '422':
+          description: Invalid input or publish problems.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/CatalogPublishProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/versions:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: listCatalogProfileVersions
+      tags:
+      - Catalog
+      summary: List published versions.
+      description: Newest first; immutable.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The versions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/versions/{version}:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    get:
+      operationId: getCatalogProfileVersion
+      tags:
+      - Catalog
+      summary: View a published snapshot.
+      description: Read-only.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The version with its snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/profiles/{profile}/versions/{version}/restore:
+    parameters:
+    - name: profile
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    - name: version
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    post:
+      operationId: restoreCatalogProfileVersion
+      tags:
+      - Catalog
+      summary: Restore a version as the draft.
+      description: 'ADR 029 item 11: replaces settings, discount types, pages and items; products keep their current data. Publishing then creates a new version.'
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/pages/{page}:
+    parameters:
+    - name: page
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    patch:
+      operationId: updateCatalogPage
+      tags:
+      - Catalog
+      summary: Rename a subpage or change its icon or layout.
+      description: Bumps the profile's draft ETag (meta.profile_etag).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 64
+                icon:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[a-z0-9-]{1,32}$
+                layout:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    columns:
+                      type: integer
+                      minimum: 2
+                      maximum: 8
+                    tile_size:
+                      type: string
+                      enum:
+                      - S
+                      - M
+                      - L
+                    show_images:
+                      type: boolean
+                    show_prices:
+                      type: boolean
+            example:
+              name: Drinks
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteCatalogPage
+      tags:
+      - Catalog
+      summary: Delete a subpage and its placements.
+      description: Draft structure only.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/pages/{page}/items:
+    parameters:
+    - name: page
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: replaceCatalogPageItems
+      tags:
+      - Catalog
+      summary: Replace a subpage's placements.
+      description: List order is the position (≤ 200). Price override and custom values are shared by every placement of the product in the profile; the tile colour is per placement (ADR 029 items 6 and 8).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - product_id
+                    properties:
+                      product_id:
+                        $ref: '#/components/schemas/Ulid'
+                      price_override_centavos:
+                        type:
+                        - integer
+                        - 'null'
+                        minimum: 1
+                        maximum: 1000000000
+                      tile_color:
+                        type:
+                        - string
+                        - 'null'
+                        pattern: ^#[0-9A-Fa-f]{6}$
+                      attributes:
+                        type:
+                        - object
+                        - 'null'
+                        maxProperties: 20
+              required:
+              - items
+            example:
+              items:
+              - product_id: 01KB0P0000000000000000000A
+              - product_id: 01KB0P0000000000000000000B
+                price_override_centavos: 9500
+      responses:
+        '200':
+          description: The page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/discount-types:
+    get:
+      operationId: listCatalogDiscountTypes
+      tags:
+      - Catalog
+      summary: List discount types.
+      description: Spec 08 §3.4, by code.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The discount types.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createCatalogDiscountType
+      tags:
+      - Catalog
+      summary: Create a discount type.
+      description: Code and kind are fixed once created.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  pattern: ^[A-Z][A-Z0-9_]{0,31}$
+                name:
+                  type: string
+                  maxLength: 64
+                kind:
+                  type: string
+                  enum:
+                  - percent_line
+                  - statutory_senior_pwd
+                rate_ppm:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
+                requires_reference:
+                  type: boolean
+                active:
+                  type: boolean
+              required:
+              - code
+              - name
+              - kind
+              - rate_ppm
+            example:
+              code: LOYAL
+              name: Loyalty
+              kind: percent_line
+              rate_ppm: 50000
+      responses:
+        '201':
+          description: The discount type.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/discount-types/{discountType}:
+    parameters:
+    - name: discountType
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getCatalogDiscountType
+      tags:
+      - Catalog
+      summary: Get a discount type.
+      description: Returns an ETag.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The discount type.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateCatalogDiscountType
+      tags:
+      - Catalog
+      summary: Edit a discount type.
+      description: Rate changes reach terminals with each profile's next publish. Audited with before and after.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 64
+                rate_ppm:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000
+                requires_reference:
+                  type: boolean
+                active:
+                  type: boolean
+            example:
+              rate_ppm: 250000
+      responses:
+        '200':
+          description: The discount type.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/terminals:
+    get:
+      operationId: listCatalogTerminals
+      tags:
+      - Catalog
+      summary: List terminals.
+      description: Spec 08 §3.5, by code.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The terminals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createCatalogTerminal
+      tags:
+      - Catalog
+      summary: Create a terminal.
+      description: The code is fixed once created.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  pattern: ^[A-Z0-9][A-Z0-9_-]{0,15}$
+                name:
+                  type: string
+                  maxLength: 64
+                location:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                active:
+                  type: boolean
+              required:
+              - code
+              - name
+            example:
+              code: T01
+              name: Front counter
+      responses:
+        '201':
+          description: The terminal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/terminals/eligible-users:
+    get:
+      operationId: listCatalogTerminalEligibleUsers
+      tags:
+      - Catalog
+      summary: List users who may operate terminals.
+      description: Active users with pos.sell or pos.authorize (ADR 029 item 4).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The users.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/terminals/{terminal}:
+    parameters:
+    - name: terminal
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getCatalogTerminal
+      tags:
+      - Catalog
+      summary: Get a terminal with its profiles and users.
+      description: Returns an ETag.
+      x-permission: catalog.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The terminal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateCatalogTerminal
+      tags:
+      - Catalog
+      summary: Edit a terminal.
+      description: Name, location, active.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 64
+                location:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                active:
+                  type: boolean
+            example:
+              location: Ground floor
+      responses:
+        '200':
+          description: The terminal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/terminals/{terminal}/profiles:
+    parameters:
+    - name: terminal
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: assignCatalogTerminalProfiles
+      tags:
+      - Catalog
+      summary: Assign profiles to a terminal.
+      description: At least one, exactly one default, none archived.
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                profiles:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - profile_id
+                    - is_default
+                    properties:
+                      profile_id:
+                        $ref: '#/components/schemas/Ulid'
+                      is_default:
+                        type: boolean
+              required:
+              - profiles
+            example:
+              profiles:
+              - profile_id: 01KB0PR000000000000000000A
+                is_default: true
+      responses:
+        '200':
+          description: The terminal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /catalog/terminals/{terminal}/users:
+    parameters:
+    - name: terminal
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    put:
+      operationId: assignCatalogTerminalUsers
+      tags:
+      - Catalog
+      summary: Assign cashiers and supervisors to a terminal.
+      description: Active users with pos.sell or pos.authorize (≤ 50).
+      x-permission: catalog.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                user_ids:
+                  type: array
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/Ulid'
+              required:
+              - user_ids
+            example:
+              user_ids:
+              - 01KB0V0000000000000000000A
+      responses:
+        '200':
+          description: The terminal.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/terminals/{terminal}/layout:
+    parameters:
+    - name: terminal
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPosTerminalLayout
+      tags:
+      - POS
+      summary: Load a terminal's published layouts.
+      description: pos.sell and assigned to the terminal (AC-03); otherwise 403 TERMINAL_NOT_ASSIGNED, also for unknown terminals. Draft edits never show; the ETag changes on publish or assignment changes;
+        If-None-Match gives 304.
+      x-permission: pos.sell
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: If-None-Match
+        in: header
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The layouts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '304':
+          description: Not modified.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     cookieAuth:
@@ -3241,6 +5873,54 @@ components:
           type: [string, 'null']
         prev:
           type: [string, 'null']
+    CatalogPublishProblem:
+      type: object
+      description: 'A 422 Problem for publish: field errors, or CATALOG_PUBLISH_INVALID with problems (spec 08 §2).'
+      additionalProperties: false
+      required:
+      - type
+      - title
+      - status
+      - code
+      - trace_id
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          const: 422
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          pattern: ^[A-Z][A-Z0-9_]*$
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        problems:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - path
+            - message
+            properties:
+              path:
+                type: string
+              message:
+                type: string
+              code:
+                type: string
+        trace_id:
+          $ref: '#/components/schemas/Ulid'
   parameters:
     PageNumber:
       name: page[number]

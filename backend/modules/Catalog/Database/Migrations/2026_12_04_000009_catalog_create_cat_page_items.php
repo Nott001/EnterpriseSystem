@@ -28,7 +28,7 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        SchemaMacros::check('cat_page_items', 'price_override', "price_override_centavos IS NULL OR price_override_centavos >= 0");
+        SchemaMacros::check('cat_page_items', 'price_override', 'price_override_centavos IS NULL OR price_override_centavos >= 0');
     }
 
     public function down(): void
