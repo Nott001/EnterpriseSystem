@@ -45,6 +45,15 @@ Spec 07 leaves several points open or in conflict with the standards and the Spe
 14. **Data inventory.** `docs/privacy/data-inventory.md` covers the Identity and Employees fields (class, purpose, lawful basis, retention, roles). A test checks it against the code's classification map, so the two can't drift apart.
 15. **Search.** Names and employee numbers match by prefix (surname, first name, employee number). An exact full TIN or SSS search through the blind index is available only to callers who can reveal government IDs (`employees.read_sensitive` or `employees.read_pay_ids`).
 
+### Decisions made during the build (recorded for the owner's review)
+
+16. **Display name** is "Surname Suffix, First M." (for example "Dela Cruz, Maria S."), used in lists, the profile and the picker.
+17. **Moving a position** to another department is refused while employees in a different department hold it.
+18. **Export request.** `GET /employees/export` carries the reason in the query string, as the spec's endpoint list has it. The reason may reach access logs; see the security review in the spec 07 report.
+19. **Lock timeouts.** When the employee number sequence stays locked, registration answers 409 `CONCURRENT_UPDATE` rather than waiting.
+20. **Account link.** `POST /users` and `PATCH /users/{id}` accept `employee_id` (null unlinks). The employee must exist through `EmployeeLookup` (422 `EMPLOYEE_NOT_FOUND`), and an employee has at most one account (409 `EMPLOYEE_ALREADY_LINKED`). The link is in the `user.*` audit snapshot. `/auth/me` carries it as `data.user.employee_id`.
+21. **Edit form.** Masked sensitive fields are disabled with their hint as a placeholder; "Replace" enables one, and only replaced fields are sent.
+
 ## Consequences
 
 - The authorization matrix picks up the new routes and permissions with no new test rows.

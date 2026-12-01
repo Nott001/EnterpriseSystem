@@ -24,7 +24,10 @@ const IT_PASSWORD = 'copper meadow gentle orbit';
 
 /** A code unique to this project and run (the nine projects share one database). @param {string} prefix @param {import('@playwright/test').TestInfo} testInfo */
 const unitCode = (prefix, testInfo) =>
-  `${prefix}${testInfo.project.name.replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 9)}${Date.now().toString(36).slice(-5).toUpperCase()}`.slice(0, 16);
+  `${prefix}${testInfo.project.name
+    .replace(/[^a-z0-9]/gi, '')
+    .toUpperCase()
+    .slice(0, 9)}${Date.now().toString(36).slice(-5).toUpperCase()}`.slice(0, 16);
 
 /** A synthetic 9-digit TIN unique to this run. */
 const randomTin = () => {
@@ -89,9 +92,7 @@ test('HR registers, reveals, edits, exports and archives an employee', async ({
   await main.getByRole('textbox', { name: /^TIN/ }).fill(tin);
   await expectPageBaseline(page);
   await main.getByRole('tab', { name: 'Employment' }).click();
-  await main
-    .getByRole('combobox', { name: /^Department/ })
-    .selectOption({ label: `Operations ${dep}` });
+  await main.getByRole('combobox', { name: /^Department/ }).selectOption({ label: `Operations ${dep}` });
   await main.getByRole('combobox', { name: /^Position/ }).selectOption({ label: 'Clerk' });
   await main.getByRole('combobox', { name: /^Employment status/ }).selectOption('regular');
   await main.getByLabel(/^Date hired/).fill('2026-01-05');

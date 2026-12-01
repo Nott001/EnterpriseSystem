@@ -5,6 +5,32 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 07: Employees
+
+- **Employee records** (`/people/employees`): registration with an immutable number from the
+  `employees.number_pattern` setting (default `EMP-{YYYY}-{seq:4}`, by company year, under a row lock);
+  Philippine government IDs validated by format, encrypted (AES-256-GCM) and, for SSS and TIN,
+  unique through blind indexes; pay defaults (rates up to ₱1,000,000 an hour, up to 999.99 basic hours).
+- **Sensitive data:** always masked in GET (hint for IDs and the bank account); per-field Reveal after
+  step-up, audited with field names only. New permissions `employees.read_pay_ids` (Payroll Officer) and
+  `employees.read_directory` (IT Admin: number and name only).
+- **Pages:** employee list with search, filters, exact SSS/TIN search for callers who may reveal IDs,
+  and cards on phones; profile with masked fields, history, photo and linked account; an eight-tab
+  registration and edit form (If-Match, stale-edit prompt, Replace for masked fields, photo by consent);
+  departments and positions (`/people/settings`) with deactivate instead of delete.
+- **Archive and reinstate:** archiving disables the linked user account and ends its sessions in the
+  same transaction; reinstating keeps the number.
+- **CSV export:** step-up, a required reason, sensitive columns only when ticked and permitted,
+  10,000-row limit, CSV-injection guard, audited.
+- **User accounts:** create and update accept `employee_id` (one account per employee); the create
+  user form has an employee picker, prefilled from a profile's "Create user account".
+- **Guards:** `permission:a|b` accepts either permission, in the API and in the frontend.
+- **Tests:** unit, feature and e2e scenarios in all 9 Playwright projects.
+
+### Changed — Spec 07
+
+- The Laravel encrypter uses AES-256-GCM (ADR 028 item 1); run `make fresh` once to rebuild local data.
+
 ### Added — Spec 06: Admin shell, settings and audit viewer
 
 - **Admin shell:** navigation grouped by module (Dashboard, POS, People, Payroll, Reports, Administration)

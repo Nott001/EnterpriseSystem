@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Known audit actions by module, for the audit log filters (spec 06 §2). The module is the
- * part of the action code before the first dot. Spec 05 (report §1 row 10) and spec 06 actions;
+ * part of the action code before the first dot. Spec 05 (report §1 row 10), spec 06 and spec 07 actions;
  * later specs add their own entries here.
  */
 
@@ -44,6 +44,22 @@ export const AUDIT_MODULES = [
   { module: 'privacy_notice', label: 'Privacy notice', actions: ['privacy_notice.published'] },
   { module: 'privacy', label: 'Privacy', actions: ['privacy.acknowledged'] },
   { module: 'audit', label: 'Audit log', actions: ['audit.verified', 'audit.exported'] },
+  {
+    module: 'employee',
+    label: 'Employees',
+    actions: [
+      'employee.created',
+      'employee.updated',
+      'employee.sensitive_revealed',
+      'employee.archived',
+      'employee.reinstated',
+      'employee.photo_updated',
+      'employee.photo_removed',
+      'employee.exported',
+    ],
+  },
+  { module: 'department', label: 'Departments', actions: ['department.created', 'department.updated'] },
+  { module: 'position', label: 'Positions', actions: ['position.created', 'position.updated'] },
 ];
 
 export const OUTCOMES = /** @type {const} */ (['success', 'failed', 'denied']);
