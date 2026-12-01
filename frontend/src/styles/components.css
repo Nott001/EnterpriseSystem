@@ -1497,6 +1497,10 @@ body:has(dialog.modal[open]) {
   flex-direction: column;
   gap: var(--space-4);
 }
+/* Children keep their height and the drawer scrolls; shrinking let a long nav overlap the theme switch at 568px tall. */
+.app__drawer[open] > * {
+  flex-shrink: 0;
+}
 .app__drawer::backdrop {
   background: var(--scrim);
 }

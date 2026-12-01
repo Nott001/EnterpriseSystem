@@ -33,15 +33,19 @@
 
 ## 3. Test and analysis output (summarised)
 
-- **PHP:** Pest 1155 tests passed (run serially; the local php container sets `RATE_LIMIT_API_PER_MINUTE=1000` for e2e, so `RateLimitTest` passes only with `-e RATE_LIMIT_API_PER_MINUTE=120`, as in CI). PHPStan level 8: no errors. Deptrac: 0 violations. Pint clean.
-- **JS:** ESLint, Prettier and `tsc` clean; Vitest 724 tests; build OK; initial JS 22.7 KB gzipped (budget 150 KB).
-- **OpenAPI:** Spectral clean; `api:drift`: no drift across 106 operations.
+On the final commit (`make ci-js`, `ci-openapi`, `ci-migrations` and `ci-security` as written; the `ci-php` steps run one by one with `RATE_LIMIT_API_PER_MINUTE=120`, as CI sets it, because the local php container carries the e2e value 1000):
+
+- **PHP:** Pint clean; PHPStan level 8, no errors; Deptrac 0 violations; Pest 1157 tests, coverage 95.5 % on Domain and Application (floor 80 %). Pest runs serially locally (`app_rw` can't create parallel test databases).
+- **JS (`make ci-js`):** ESLint, Prettier, `tsc`, Vitest 724 tests, build; initial JS 22.7 KB gzipped (budget 150 KB).
+- **OpenAPI (`make ci-openapi`):** Spectral clean; `api:drift`: no drift across 106 operations.
+- **Migrations and security:** fresh, rollback and migrate as `app_migrator`; Semgrep, Gitleaks, `composer audit` and `npm audit` clean.
 - **Playwright:** `pos-admin.spec.js` passed in all 9 projects (36 of 36). The first runs found real faults, all fixed:
   - Short row links ("Cola") and reorder names were under 44 px wide.
-  - The colour picker came before its text field, so the field's label pointed at the picker and the text field had no label.
+  - The colour picker came before its text field, so the label named the picker and the text field had none.
   - Focus dropped to the page after Move up, because the builder redrew after the save.
   - Two plain links in the builder and product editor were under 24 px tall (axe `target-size`).
-- **Full matrix:** see the session note. The first full run broke before any Spec 08 test ran: `root-state.json` disappeared right after the setup project wrote it. This is most likely the host's `rm` in `make e2e` reaching the container late (Docker Desktop). The run was stopped and started again.
+- **Full matrix (`make e2e`):** 513 passed, 27 skipped (layout tests for other widths), 1 failed. The failure was the existing theme toggle test at 320 × 568: the new "POS admin" group made the phone drawer's nav taller, and because the drawer's flex children could shrink, the nav overflowed onto the theme switch and took its clicks. Fixed in the shared drawer CSS (children no longer shrink; the drawer scrolls). `shell.spec.js` and `admin-shell.spec.js` then passed in the three phone projects (36 of 36). The matrix was not run again in full after this one-rule CSS fix.
+- An earlier full run broke before any Spec 08 test ran: `root-state.json` disappeared right after the setup project wrote it, most likely the host's `rm` in `make e2e` reaching the container late (Docker Desktop). It was stopped and run again.
 
 ## 4. Reviews
 
@@ -91,7 +95,8 @@ No Critical, High or Medium findings.
 | 1 | 🟡 Major | Focus was lost after a keyboard move once the save redrew the builder (2.4.3). | **Fixed:** focus goes back to the same control of the moved row. Tested in e2e. |
 | 2 | 🟡 Major | The text field for a theme or tile colour had no accessible name, because the label pointed at the colour picker (3.3.2, 4.1.2). | **Fixed:** the text field comes first and takes the label; the picker has its own name. |
 | 3 | 🟢 Minor | Short row links, reorder names and two plain links were under the 44 px target size. | **Fixed** (shared `.table__link` and `.reorder__name` minimum width; the links became ghost buttons or were moved into a sentence). |
-| 4 | 🟢 Minor | Firefox crashes under axe when card sections use `aria-labelledby`. | **Fixed:** removed from the builder's cards and the user account extension sections. The guard test now lists the builder and the product editor. |
+| 4 | 🟡 Major | On a 320 × 568 phone the drawer's nav, now longer, overlapped the theme switch, so it could not be tapped (2.5.8, 1.4.10). | **Fixed** in the shared drawer CSS; the phone shell tests pass. |
+| 5 | 🟢 Minor | Firefox crashes under axe when card sections use `aria-labelledby`. | **Fixed:** removed from the builder's cards and the user account extension sections. The guard test now lists the builder and the product editor. |
 
 **Handled well:**
 - **Reorder handles** are named with their position and the keys to use. Each move is announced in a live region.
