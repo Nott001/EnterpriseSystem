@@ -157,6 +157,11 @@ check "and is complete" bash -c 'gzip -dc /stub/uploaded | tail -1 | grep -q "Du
 refute "a failing job fails" /usr/local/sbin/erp-job probe false
 check "and is logged for the alarm" bash -c 'tail -1 /var/log/erp/jobs.log | jq -e ".job==\"probe\" and .result==\"failed\""'
 check "audit export reaches the backups bucket with runtime credentials" runuser -u erp -- env AWS_SHARED_CREDENTIALS_FILE=/run/erp/aws-credentials php /srv/app/current/backend/artisan audit:export
+# The command of docs/runbooks/restore.md: another database, without the cached configuration.
+# shellcheck disable=SC2016 # expanded by the inner shell
+drill='set -a; . /srv/app/shared/.env; DB_HOST="$1"; APP_CONFIG_CACHE=/nonexistent/config.php; set +a; php /srv/app/current/backend/artisan audit:verify'
+check "restore drill: audit chain of a chosen database" runuser -u erp -- bash -c "$drill" sh db.internal
+refute "restore drill: the chosen database is the one that is read" runuser -u erp -- bash -c "$drill" sh nowhere.internal
 refute "no secret in any log" grep -rqF -e rootpw-for-test -e "$(cat /stub/params/app/DB_PASSWORD)" -e "$VERIFY" /var/log /tmp/d.out
 
 echo; if [ "$fails" = 0 ]; then echo "host test: all passed"; else echo "host test: $fails failed"; exit 1; fi
