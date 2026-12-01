@@ -45,7 +45,7 @@ resource "aws_instance" "this" {
   subnet_id                   = var.subnet_id
   vpc_security_group_ids      = [var.security_group_id]
   iam_instance_profile        = aws_iam_instance_profile.this.name
-  associate_public_ip_address = true
+  associate_public_ip_address = false # the Elastic IP below is its only public address
   ebs_optimized               = true
 
   credit_specification {

@@ -2,6 +2,7 @@
 # systemd stub: starts and reloads the two daemons for real, records everything else.
 printf '%s\n' "$*" >>/stub/systemctl.log
 [ "${1:-}" = --now ] && shift
+find /tmp -maxdepth 2 \( -name env -o -name "*.cnf" \) -path "/tmp/tmp.*" -printf "%m %p\n" >>/stub/secret-modes 2>/dev/null
 case "$*" in
   "reload-or-restart nginx" | "reload nginx")
     if [ -s /run/nginx.pid ] && kill -0 "$(cat /run/nginx.pid)" 2>/dev/null; then nginx -s reload; else nginx; fi; sleep 1 ;;

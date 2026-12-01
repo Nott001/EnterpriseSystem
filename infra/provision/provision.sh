@@ -16,11 +16,13 @@ id erp-deploy >/dev/null 2>&1 || useradd --system --user-group --home-dir /nonex
 
 install -d -m 755 /srv/app /srv/app/releases /etc/erp /etc/pki/erp /etc/nftables
 install -d -m 750 -o root -g erp /srv/app/shared
+# The application owns what is inside, so root must not create or chown there: it would follow a planted link.
+install -d -m 750 -o erp -g erp /srv/app/shared/storage
 for d in app/private framework/cache/data framework/sessions framework/views logs; do
-  install -d -m 750 -o erp -g erp "/srv/app/shared/storage/$d"
+  setpriv --reuid=erp --regid=erp --clear-groups mkdir -p -m 750 "/srv/app/shared/storage/$d" || true
 done
-chown -R erp:erp /srv/app/shared/storage
-install -d -m 770 -o root -g erp /var/log/erp
+# Root writes logs here too, so the application may write its file but not replace one.
+install -d -m 750 -o root -g erp /var/log/erp
 touch /var/log/erp/laravel.log /var/log/erp/jobs.log
 chown erp:erp /var/log/erp/laravel.log && chmod 640 /var/log/erp/laravel.log /var/log/erp/jobs.log
 

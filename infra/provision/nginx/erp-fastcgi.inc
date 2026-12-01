@@ -10,7 +10,7 @@ fastcgi_param QUERY_STRING $query_string;
 fastcgi_param CONTENT_TYPE $content_type;
 fastcgi_param CONTENT_LENGTH $content_length;
 fastcgi_param SERVER_PROTOCOL $server_protocol;
-fastcgi_param SERVER_NAME $host;
+fastcgi_param SERVER_NAME $server_name;
 fastcgi_param SERVER_PORT 443;
 fastcgi_param HTTPS on;
 fastcgi_param REMOTE_ADDR $client_ip;

@@ -45,6 +45,7 @@ for k in "${!app[@]}"; do
   [[ "$k" =~ ^[A-Z][A-Z0-9_]*$ && "${app[$k]}" =~ ^[A-Za-z0-9\ ._:/+=,@-]*$ ]] || { echo "parameter $k has unsafe characters" >&2; exit 1; }
   printf '%s="%s"\n' "$k" "${app[$k]}"
 done >"$TMP/env"
+chmod 600 "$TMP/env"
 for k in "${!deploy[@]}"; do
   [[ "${deploy[$k]}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "parameter $k has unsafe characters" >&2; exit 1; }
 done
@@ -60,9 +61,9 @@ mkdir -p "$CACHE"
 
 # 1. Database and users. Passwords are set on every deploy, so a rotation in SSM takes effect here.
 ADMIN="${ERP_DB_ADMIN_USER:-erp_admin}"
+: >"$TMP/my.cnf"; : >"$TMP/app.cnf"; chmod 600 "$TMP/my.cnf" "$TMP/app.cnf"
 printf '[client]\nhost=%s\nuser=%s\npassword="%s"\nssl-ca=/etc/pki/erp/rds.pem\nssl-verify-server-cert\n' \
   "${app[DB_HOST]}" "$ADMIN" "${deploy[DB_ADMIN_PASSWORD]}" >"$TMP/my.cnf"
-chmod 600 "$TMP/my.cnf"
 for attempt in $(seq 30); do
   mariadb --defaults-extra-file="$TMP/my.cnf" -e 'SELECT 1' >/dev/null 2>"$TMP/db.err" && break
   [ "$attempt" = 30 ] && { cat "$TMP/db.err" >&2; exit 1; }
@@ -113,7 +114,6 @@ artisan db:seed --database=migrator --force
 
 # 3. Application configuration and caches, then lock the cache: the application cannot change its own config.
 ln -s "$BASE/shared/storage" "$NEW/backend/storage"
-install -m 400 -o erp -g erp "$TMP/env" "$TMP/env.app"
 chown -R erp:erp "$CACHE"
 for c in config:cache route:cache event:cache; do
   # shellcheck disable=SC2016 # expanded by the inner shell

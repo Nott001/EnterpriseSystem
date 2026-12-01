@@ -153,7 +153,8 @@ ci-zap: ## Smoke test and OWASP ZAP baseline against the running local stack (bu
 
 tf-plan: ## Terraform plan for pull requests (read-only role, needs AWS credentials in the environment)
 	$(TF_AWS) -chdir=envs/preview init -input=false -lockfile=readonly -backend-config="bucket=$$TF_STATE_BUCKET"
-	$(TF_AWS) -chdir=envs/preview plan -input=false -lock=false -refresh=false -no-color
+	@# Only addresses and counts: job logs of a public repository are public, and a full plan shows account data.
+	set -o pipefail; $(TF_AWS) -chdir=envs/preview plan -input=false -lock=false -refresh=false -no-color | grep -E '^  # |^Plan:|^No changes'
 
 arch-canary: ## Prove the architecture checks fail on a forbidden import
 	@bash infra/scripts/arch-canary.sh

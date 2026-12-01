@@ -20,6 +20,6 @@ Check in the approval prompt that the tag and commit are the ones you made. Tags
 
 ## When it fails
 
-1. Read the output of "Run the release on the host". More is in CloudWatch (`/app/preview/laravel`, `/app/preview/nginx/error`) or on the host ([server-access.md](server-access.md)).
+1. Read the output of the Run Command in Systems Manager (the job shows its ID; the output itself stays in AWS because job logs are public). More is in CloudWatch (`/app/preview/laravel`, `/app/preview/nginx/error`) or on the host ([server-access.md](server-access.md)).
 2. Fix on a branch, merge, tag the next version.
 3. If the smoke test failed after the switch, the new release is live: decide on [rollback.md](rollback.md).

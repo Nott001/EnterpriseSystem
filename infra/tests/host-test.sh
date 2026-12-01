@@ -82,6 +82,17 @@ refute "app_rw cannot drop tables" mariadb -h db.internal -u app_rw -p"$(cat /st
 refute "app_migrator cannot grant" mariadb -h db.internal -u app_migrator -p"$(cat /stub/params/deploy/DB_MIGRATOR_PASSWORD)" --ssl-ca=/src/ca.pem -e "grant select on erp_preview.* to 'app_readonly'@'%'"
 refute "a connection without TLS is refused" mariadb -h db.internal -u app_rw -p"$(cat /stub/params/app/DB_PASSWORD)" --skip-ssl erp_preview -e 'select 1'
 
+# A compromised application must not turn root's own housekeeping against the host.
+refute "the application user cannot swap log files" runuser -u erp -- test -w /var/log/erp
+check "the application user can write its log" runuser -u erp -- test -w /var/log/erp/laravel.log
+refute "no readable secret file during a release" grep -qvE '^[0-7]00 ' /stub/secret-modes
+check "secret files were looked at" test -s /stub/secret-modes
+mkdir /victim
+runuser -u erp -- sh -c 'cd /srv/app/shared/storage/app && mv private private.old && ln -s /victim private'
+/src/infra/provision/provision.sh >/dev/null 2>&1
+is "provisioning does not follow the application's links" "$(stat -c %U /victim)" root
+runuser -u erp -- sh -c 'cd /srv/app/shared/storage/app && rm private && mv private.old private'
+
 echo "== edge"
 code() { curl -sk -o /tmp/body -D /tmp/head -w '%{http_code}' --resolve erp.example.com:443:127.0.0.1 "$@"; }
 V=(-H "X-Origin-Verify: $VERIFY" -H 'CloudFront-Viewer-Address: 203.0.113.9:4711')

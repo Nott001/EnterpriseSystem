@@ -19,8 +19,18 @@ access_log /var/log/nginx/access.log erp;
 
 upstream php { server unix:/run/php-fpm/erp.sock; }
 
+# Any other host name.
 server {
     listen 443 ssl default_server;
+    ssl_certificate     /etc/letsencrypt/live/@ORIGIN_DOMAIN@/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/@ORIGIN_DOMAIN@/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    access_log off;
+    return 444;
+}
+
+server {
+    listen 443 ssl;
     http2 on;
     server_name @APP_DOMAIN@;
 
@@ -43,7 +53,6 @@ server {
     set $client_ip $viewer_ip;
     set $erp_root /srv/app/current/backend/public;
 
-    if ($host != "@APP_DOMAIN@") { return 444; }
     if ($from_cloudfront = 0) { return 403; }
     if ($viewer_ip = "") { return 403; }
 
