@@ -1,0 +1,22 @@
+[Unit]
+Description=Laravel queue worker
+After=erp-credentials.service
+
+[Service]
+User=erp
+Group=erp
+Environment=AWS_SHARED_CREDENTIALS_FILE=/run/erp/aws-credentials
+WorkingDirectory=/srv/app/current/backend
+# Restarts every 20 minutes, well before the credentials it loaded expire.
+ExecStart=/usr/bin/php artisan queue:work --max-time=1200 --max-jobs=500 --tries=3 --sleep=3
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/app/shared/storage /var/log/erp
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

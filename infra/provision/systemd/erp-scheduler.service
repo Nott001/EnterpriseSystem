@@ -1,0 +1,15 @@
+[Unit]
+Description=Laravel scheduler
+
+[Service]
+Type=oneshot
+User=erp
+Group=erp
+Environment=AWS_SHARED_CREDENTIALS_FILE=/run/erp/aws-credentials
+WorkingDirectory=/srv/app/current/backend
+ExecStart=/usr/bin/php artisan schedule:run
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/app/shared/storage /var/log/erp

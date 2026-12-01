@@ -1,0 +1,11 @@
+#!/usr/sbin/nft -f
+# Only root may reach instance metadata, so application code cannot use the host role (ADR 030 item 11).
+table inet erp
+delete table inet erp
+table inet erp {
+  chain output {
+    type filter hook output priority 0; policy accept;
+    meta skuid != 0 ip daddr 169.254.169.254 tcp dport { 80, 443 } reject
+    meta skuid != 0 ip6 daddr fd00:ec2::254 tcp dport { 80, 443 } reject
+  }
+}

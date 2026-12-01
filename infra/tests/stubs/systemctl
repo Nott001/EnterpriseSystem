@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# systemd stub: starts and reloads the two daemons for real, records everything else.
+printf '%s\n' "$*" >>/stub/systemctl.log
+[ "${1:-}" = --now ] && shift
+case "$*" in
+  "reload-or-restart nginx" | "reload nginx")
+    if [ -s /run/nginx.pid ] && kill -0 "$(cat /run/nginx.pid)" 2>/dev/null; then nginx -s reload; else nginx; fi; sleep 1 ;;
+  "reload-or-restart php-fpm" | "reload php-fpm")
+    mkdir -p /run/php-fpm
+    if [ -s /run/php-fpm/php-fpm.pid ] && kill -0 "$(cat /run/php-fpm/php-fpm.pid)" 2>/dev/null; then kill -USR2 "$(cat /run/php-fpm/php-fpm.pid)"; else php-fpm -D; fi; sleep 1 ;;
+  "start erp-credentials.service") /usr/local/sbin/erp-credentials ;;
+esac
+exit 0

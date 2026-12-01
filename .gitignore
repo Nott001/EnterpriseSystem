@@ -33,3 +33,4 @@ frontend/e2e/.auth/
 *.tfvars
 !*.tfvars.example
 *.tfplan
+.hosttest.*/

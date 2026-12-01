@@ -1,0 +1,6 @@
+[Unit]
+Description=Renew the origin certificate
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/erp-job certbot certbot renew --quiet --deploy-hook "systemctl reload nginx"
