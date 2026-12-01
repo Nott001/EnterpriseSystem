@@ -1,6 +1,6 @@
 # ADR 029 — Spec 08 grilling decisions
 
-- **Status:** Accepted (2026-12-01, Spec 08 grilling). The owner accepted every recommended answer. Items 21–40 were recorded during the build, for the owner's review.
+- **Status:** Accepted (2026-12-01, Spec 08 grilling). The owner accepted every recommended answer. Items 21–40 were recorded during the build and accepted by the owner on 2026-12-02, including the deviation from 01b in item 21.
 - **Amends:** ADR 019 (a new `catalog.read` permission); 00 §4 (custom element names, item 17); Spec 08 §5 (three image endpoints and an unarchive action).
 
 ## Context
@@ -34,9 +34,9 @@ Spec 08 leaves several points open, and in a few places it conflicts with 01b, 0
 19. **Demo data.** The demo seeder (local and staging only) creates the Food, Books and Pizza profiles and terminals T01 and T02, published as version 1. It creates no users and assigns no cashiers. The discount type seeder is reference data and runs everywhere.
 20. **Navigation.** A "POS admin" group, visible with `catalog.read`: Profiles (`/pos-admin`), Products (`/pos-admin/products`), Discounts (`/pos-admin/discounts`) and Terminals (`/pos-admin/terminals`). The builder is at `/pos-admin/profiles/:id`.
 
-## Decisions made during the build (for the owner's review)
+## Decisions made during the build (accepted by the owner, 2026-12-02)
 
-21. **Discount type seeder inserts only missing codes.** 01b describes `updateOrInsert`; that would reset rates an admin has changed on every deploy. Existing codes are left alone. **Deviation from 01b: owner to confirm.**
+21. **Discount type seeder inserts only missing codes.** 01b describes `updateOrInsert`; that would reset rates an admin has changed on every deploy. Existing codes are left alone. **Deviation from 01b, accepted by the owner** (01b's `updateOrInsert` is superseded for this seeder).
 22. **Number attributes are whole numbers** (no decimals), stored as JSON integers.
 23. **`CatalogReader::priceLine()` takes the published version number,** so Spec 09 prices a sale against the version the terminal loaded, not the latest.
 24. **New error codes:** `CATALOG_ITEM_NOT_IN_VERSION` (422, priceLine for a product not on that version), `CATALOG_MODIFIERS_INVALID` (422, bad modifier choice), `CATALOG_PROFILE_ARCHIVED` (409, editing or assigning an archived profile).

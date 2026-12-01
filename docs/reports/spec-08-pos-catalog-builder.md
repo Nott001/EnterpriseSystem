@@ -1,8 +1,8 @@
 # Spec 08 — POS catalog and builder: report
 
-- **Branch:** `spec/08-catalog-builder` (from `main` after PR #8). Not pushed: waiting for the owner's review.
+- **Branch:** `spec/08-catalog-builder` (from `main` after PR #8). Pushed with the owner's approval as PR #9.
 - **Plan:** `docs/superpowers/plans/2026-12-01-spec-08-pos-catalog-builder.md`. Built sequentially by the lead, without subagents, at the owner's request.
-- **Decisions:** ADR 029 (items 1–20 from the grilling, all accepted by the owner; items 21–40 recorded during the build, for the owner's review).
+- **Decisions:** ADR 029 (items 1–20 from the grilling, all accepted by the owner; items 21–40 recorded during the build, accepted by the owner on 2026-12-02, including item 21's deviation from 01b).
 - **Date:** 2026-12-01
 
 ## 1. Acceptance criteria
@@ -120,7 +120,6 @@ No Critical, High or Medium findings.
 
 ## 6. Known limitations
 
-- The owner needs to confirm ADR 029 item 21: the discount type seeder only inserts missing codes, which deviates from 01b's `updateOrInsert`.
 - No screen reader pass yet.
 - Images use the local S3 stand-in. The real bucket comes with Spec 13.
 - `/auth/me` keeps `terminal: null` until Spec 09 binds a terminal to the session (ADR 029 item 2).
