@@ -53,10 +53,10 @@ describe('settings page', () => {
     document.body.replaceChildren();
   });
 
-  it('opens the tab named in the URL and offers the four groups', async () => {
+  it('opens the tab named in the URL and offers the five groups', async () => {
     const { container } = await renderSettings({ group: 'security' });
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
-    expect(tabs).toEqual(['Company', 'Regional', 'Security', 'Privacy']);
+    expect(tabs).toEqual(['Company', 'Regional', 'Security', 'Privacy', 'POS']);
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Security');
     expect(panel(container, 'security').closest('[role="tabpanel"]')?.hidden).toBe(false);
   });
@@ -117,6 +117,39 @@ describe('settings page', () => {
     expect(box('SUPERVISOR').checked).toBe(false);
     expect(box('SUPERVISOR').disabled).toBe(false);
     expect(box('SUPERVISOR').name).toBe('mfa_extra_roles');
+  });
+
+  it('edits the POS variance limit in pesos and saves it in centavos (spec 09)', async () => {
+    const { container, calls } = await renderSettings({
+      group: 'pos',
+      handlers: {
+        'PATCH /settings/pos': (call) =>
+          groupResponse('pos', '"v2"', {
+            ...settingsHandlers()['GET /settings/pos'].body.data.values,
+            ...call.body.values,
+          }),
+      },
+    });
+    const group = panel(container, 'pos');
+    expect(group.textContent).toContain('Cash variance limit');
+    expect(group.textContent).toContain('From ₱0.00 to ₱10,000.00.');
+    const money = /** @type {HTMLInputElement} */ (group.querySelector('app-money-input input'));
+    expect(money.value).toBe('100.00');
+    typeInto(money, '250');
+    money.dispatchEvent(new Event('blur'));
+    typeInto(field(group, 'refund_window_days'), '0');
+    submit(/** @type {HTMLFormElement} */ (group.querySelector('form')));
+    await flush();
+    expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+      values: { variance_threshold_centavos: 25_000, refund_window_days: 0 },
+    });
+  });
+
+  it('shows the POS settings read-only to an auditor', async () => {
+    const { container } = await renderSettings({ group: 'pos', permissions: ['settings.read'] });
+    const group = panel(container, 'pos');
+    expect(/** @type {HTMLInputElement} */ (group.querySelector('app-money-input input')).readOnly).toBe(true);
+    expect(buttonNamed(group, 'Save')).toBeNull();
   });
 
   it('sends If-Match and only changed keys', async () => {
