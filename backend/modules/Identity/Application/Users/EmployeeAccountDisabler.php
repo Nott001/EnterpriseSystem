@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Application\Users;
 
+use Modules\Identity\Contracts\LinkedAccount;
 use Modules\Identity\Contracts\UserAccounts;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
@@ -37,5 +38,22 @@ final readonly class EmployeeAccountDisabler implements UserAccounts
             }
             $this->administration->disableLocked($user, $reason);
         });
+    }
+
+    public function linkedAccounts(array $employeeUlids): array
+    {
+        if ($employeeUlids === []) {
+            return [];
+        }
+
+        $accounts = [];
+        foreach (array_chunk(array_values(array_unique($employeeUlids)), 500) as $chunk) {
+            $rows = UserRecord::query()->whereIn('employee_ulid', $chunk)->get(['ulid', 'username', 'status', 'employee_ulid']);
+            foreach ($rows as $row) {
+                $accounts[(string) $row->employee_ulid] = new LinkedAccount((string) $row->ulid, (string) $row->username, $row->status === 'active');
+            }
+        }
+
+        return $accounts;
     }
 }

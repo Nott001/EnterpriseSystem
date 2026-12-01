@@ -35,6 +35,14 @@ server {
         include /etc/nginx/conf.d/api-fastcgi.inc;
     }
 
+    # Employee photos take up to 5 MB too (VAL-05, spec 07). Matches only POST-able photo paths with a ULID.
+    location ~ "^/api/v1/employees/[0-9A-HJKMNP-TV-Z]{26}/photo$" {
+        include /etc/nginx/conf.d/security-headers.inc;
+        client_max_body_size 6m;
+        error_page 413 = @problem413;
+        include /etc/nginx/conf.d/api-fastcgi.inc;
+    }
+
     # API: Laravel front controller only. Body limit 1 MB (02 §2).
     location /api/ {
         include /etc/nginx/conf.d/security-headers.inc;

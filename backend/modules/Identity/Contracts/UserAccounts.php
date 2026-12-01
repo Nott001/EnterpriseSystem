@@ -12,4 +12,13 @@ interface UserAccounts
      * account is linked.
      */
     public function disableForEmployee(string $employeeUlid, string $reason): void;
+
+    /**
+     * The accounts linked to these employees (spec 07: list indicator, profile card). Employees with no account
+     * are left out.
+     *
+     * @param  list<string>  $employeeUlids
+     * @return array<string, LinkedAccount> employee ULID => account
+     */
+    public function linkedAccounts(array $employeeUlids): array;
 }

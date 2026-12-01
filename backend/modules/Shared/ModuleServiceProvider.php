@@ -6,6 +6,7 @@ namespace Modules\Shared;
 
 use Modules\Shared\Application\ActorResolver;
 use Modules\Shared\Application\EventBus;
+use Modules\Shared\Application\Images\ImageReencoder;
 use Modules\Shared\Application\PermissionChecker;
 use Modules\Shared\Application\Security\BlindIndexer;
 use Modules\Shared\Application\TransactionManager;
@@ -14,6 +15,7 @@ use Modules\Shared\Domain\UlidGenerator;
 use Modules\Shared\Infrastructure\Database\SchemaMacros;
 use Modules\Shared\Infrastructure\DatabaseTransactionManager;
 use Modules\Shared\Infrastructure\DenyAllPermissionChecker;
+use Modules\Shared\Infrastructure\Images\GdImageReencoder;
 use Modules\Shared\Infrastructure\LaravelEventBus;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 use Modules\Shared\Infrastructure\NullActorResolver;
@@ -29,6 +31,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         UlidGenerator::class => SymfonyUlidGenerator::class,
         EventBus::class => LaravelEventBus::class,
         TransactionManager::class => DatabaseTransactionManager::class,
+        ImageReencoder::class => GdImageReencoder::class,
     ];
 
     public function register(): void

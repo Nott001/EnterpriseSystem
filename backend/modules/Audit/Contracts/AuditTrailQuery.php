@@ -13,4 +13,11 @@ interface AuditTrailQuery
      * @return list<AuditEntry>
      */
     public function recentForUser(string $userUlid, array $actions, int $limit): array;
+
+    /**
+     * Rows about one subject (e.g. 'employee' + its ULID), newest first, at most $limit (capped at 100).
+     *
+     * @return list<SubjectHistoryEntry>
+     */
+    public function forSubject(string $subjectType, string $subjectUlid, int $limit): array;
 }

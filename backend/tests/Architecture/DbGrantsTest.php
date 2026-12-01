@@ -102,6 +102,10 @@ it('hides secrets from app_readonly', function (string $sql): void {
     'MFA secret' => 'SELECT secret_enc FROM iam_mfa',
     'recovery code hash' => 'SELECT code_hash FROM iam_recovery_codes',
     'reset token hash' => 'SELECT token_hash FROM iam_password_resets',
+    'employee TIN ciphertext' => 'SELECT tin_enc FROM hr_employees',
+    'employee TIN blind index' => 'SELECT tin_bidx FROM hr_employees',
+    'employee civil status (SPI)' => 'SELECT civil_status FROM hr_employees',
+    'employee photo key' => 'SELECT photo_key FROM hr_employees',
 ]);
 
 it('never grants app_rw DELETE on a business table whose rows are disabled, not deleted (01b rule 3)', function (): void {
