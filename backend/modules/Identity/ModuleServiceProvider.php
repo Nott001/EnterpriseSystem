@@ -12,6 +12,7 @@ use Modules\Identity\Application\Account\SessionLoginStageAdvancer;
 use Modules\Identity\Application\Auth\PasswordResetService;
 use Modules\Identity\Application\Users\EmployeeAccountDisabler;
 use Modules\Identity\Application\Users\SendsPasswordResetLink;
+use Modules\Identity\Contracts\AccountSecurity;
 use Modules\Identity\Contracts\Authorizer;
 use Modules\Identity\Contracts\CurrentUser;
 use Modules\Identity\Contracts\EmployeeLookup;
@@ -25,13 +26,11 @@ use Modules\Identity\Infrastructure\Console\CreateSuperAdminCommand;
 use Modules\Identity\Infrastructure\Console\PurgeIdentityDataCommand;
 use Modules\Identity\Infrastructure\Console\TestLoginCommand;
 use Modules\Identity\Infrastructure\Console\TestMfaCommand;
+use Modules\Identity\Infrastructure\DatabaseAccountSecurity;
 use Modules\Identity\Infrastructure\DatabaseUserDirectory;
 use Modules\Identity\Infrastructure\InMemoryUserAccountExtensionSlot;
 use Modules\Identity\Infrastructure\NullEmployeeLookup;
 use Modules\Identity\Infrastructure\Passwords\FileBreachedPasswordList;
-use Modules\Settings\Contracts\SettingDefinition;
-use Modules\Settings\Contracts\SettingsSchema;
-use Modules\Settings\Contracts\SettingType;
 use Modules\Shared\Application\ActorResolver;
 use Modules\Shared\Application\PermissionChecker;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
@@ -59,6 +58,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         EmployeeLookup::class => NullEmployeeLookup::class,
         UserAccountExtensionSlot::class => InMemoryUserAccountExtensionSlot::class,
         UserDirectory::class => DatabaseUserDirectory::class,
+        AccountSecurity::class => DatabaseAccountSecurity::class,
     ];
 
     public function register(): void
@@ -91,11 +91,8 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
             $schedule->command('iam:purge')->dailyAt('18:10');
         });
 
-        // Session timeouts (SESS-03, ADR 021). Minutes and hours; bounds per 03.
-        $schema = $this->app->make(SettingsSchema::class);
-        $schema->define(new SettingDefinition('session', 'idle_minutes', SettingType::Int, 15, 5, 30));
-        $schema->define(new SettingDefinition('session', 'cashier_idle_minutes', SettingType::Int, 15, 5, 30));
-        $schema->define(new SettingDefinition('session', 'absolute_hours', SettingType::Int, 12, 1, 12));
+        // Session timeouts, lockout threshold, password minimum and MFA roles are the Settings module's
+        // `security` group (spec 06, ADR 026 item 4); Identity reads them through SettingsReader.
 
         // LOG-03: personal information is redacted in audit changes.
         $this->app->make(ClassificationRegistry::class)->register(self::SUBJECT_USER, [

@@ -18,7 +18,7 @@ final class HashChainAuditLogger implements AuditLogger
 {
     private const ACTION_PATTERN = '/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/';
 
-    private const SUBJECT_TYPE_PATTERN = '/^[a-z][a-z0-9_]*$/';
+    private const SUBJECT_TYPE_PATTERN = '/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/';
 
     private const MAX_CODE = 64;
 
@@ -79,9 +79,9 @@ final class HashChainAuditLogger implements AuditLogger
 
         if ($subject !== null) {
             if (strlen($subject->type) > self::MAX_CODE || preg_match(self::SUBJECT_TYPE_PATTERN, $subject->type) !== 1) {
-                throw new \InvalidArgumentException('Audit subject type must be a lowercase snake_case code of at most 64 characters.');
+                throw new \InvalidArgumentException('Audit subject type must be lowercase snake_case codes joined by dots, at most 64 characters.');
             }
-            if (! Ulid::isValid($subject->ulid)) {
+            if ($subject->ulid !== null && ! Ulid::isValid($subject->ulid)) {
                 throw new \InvalidArgumentException('Audit subject ULID is not a valid ULID.');
             }
         }

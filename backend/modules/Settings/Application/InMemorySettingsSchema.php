@@ -29,6 +29,16 @@ final class InMemorySettingsSchema implements SettingsSchema
             ?? throw new \InvalidArgumentException('Setting '.self::id($group, $key).' is not defined.');
     }
 
+    public function group(string $group): array
+    {
+        return array_values(array_filter($this->definitions, fn (SettingDefinition $d) => $d->group === $group));
+    }
+
+    public function groups(): array
+    {
+        return array_values(array_unique(array_map(fn (SettingDefinition $d) => $d->group, array_values($this->definitions))));
+    }
+
     public function has(string $group, string $key): bool
     {
         return isset($this->definitions[self::id($group, $key)]);

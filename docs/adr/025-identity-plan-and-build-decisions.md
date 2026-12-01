@@ -1,6 +1,7 @@
 # ADR 025 — Spec 05 plan and build decisions
 
 - **Status:** Accepted (2026-11-30). Items 1–4 were approved with the Spec 05 plan; items 5–8 were reported after waves 2 and 3 and accepted.
+- **Amended by:** ADR 026 item 16 (item 8 ends: `/` is the dashboard).
 
 ## Context
 

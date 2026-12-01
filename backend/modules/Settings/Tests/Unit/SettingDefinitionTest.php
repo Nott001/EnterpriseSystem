@@ -53,3 +53,34 @@ it('rejects group and key names that are not snake_case codes', function (string
     [str_repeat('a', 33), 'copies'],
     ['pos', str_repeat('a', 65)],
 ]);
+
+it('treats allowed on a Json setting as the items of a unique list', function (mixed $value, bool $accepted): void {
+    $definition = new SettingDefinition('security', 'mfa_extra_roles', SettingType::Json, [], allowed: ['SUPERVISOR', 'CASHIER', 'EMPLOYEE']);
+
+    expect($definition->accepts($value))->toBe($accepted);
+})->with([
+    'empty list' => [[], true],
+    'one allowed role' => [['CASHIER'], true],
+    'two allowed roles' => [['CASHIER', 'SUPERVISOR'], true],
+    'duplicate' => [['CASHIER', 'CASHIER'], false],
+    'role not allowed' => [['ADMIN'], false],
+    'map instead of list' => [['a' => 'CASHIER'], false],
+]);
+
+it('explains why a value is refused', function (SettingDefinition $definition, mixed $value, ?string $message): void {
+    expect($definition->violation($value))->toBe($message);
+})->with([
+    'int in range' => [new SettingDefinition('security', 'idle_minutes', SettingType::Int, 15, min: 5, max: 30), 10, null],
+    'int out of range' => [new SettingDefinition('security', 'idle_minutes', SettingType::Int, 15, min: 5, max: 30), 31, 'Must be between 5 and 30.'],
+    'int wrong type' => [new SettingDefinition('security', 'idle_minutes', SettingType::Int, 15, min: 5, max: 30), '10', 'Must be a whole number.'],
+    'string too long' => [new SettingDefinition('company', 'trade_name', SettingType::String, '', max: 5), 'abcdef', 'Must be at most 5 characters.'],
+    'string required' => [new SettingDefinition('company', 'legal_name', SettingType::String, 'X', min: 1, max: 5), '', 'Required.'],
+    'string pattern' => [new SettingDefinition('company', 'tin', SettingType::String, '', max: 12, pattern: '/^(\d{9}|\d{12})?$/', patternMessage: 'TIN must be 9 or 12 digits.'), '12345678', 'TIN must be 9 or 12 digits.'],
+    'enum' => [new SettingDefinition('regional', 'currency_display', SettingType::Enum, 'symbol', allowed: ['symbol', 'code']), 'name', 'Choose one of the listed options.'],
+    'bool' => [new SettingDefinition('pos', 'flag', SettingType::Bool, false), 'yes', 'Must be true or false.'],
+    'json list' => [new SettingDefinition('security', 'mfa_extra_roles', SettingType::Json, [], allowed: ['CASHIER']), ['ADMIN'], 'Choose only from the listed options, each once.'],
+]);
+
+it('marks a setting read-only for the settings API', function (): void {
+    expect((new SettingDefinition('company', 'logo_key', SettingType::String, '', max: 100, readOnly: true))->readOnly)->toBeTrue();
+});

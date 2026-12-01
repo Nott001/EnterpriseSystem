@@ -7,6 +7,9 @@
  * Spec 05: a 401 `REAUTH_REQUIRED` opens the step-up dialog (`onReauthRequired`) and retries
  * once; other 401s, `SESSION_EXPIRED` included, go to `onUnauthenticated`, except wrong
  * credentials or codes, which only the form that sent them handles.
+ *
+ * Spec 06: a 403 `PRIVACY_ACK_REQUIRED` (a new privacy notice was published) opens the
+ * acknowledgment modal (`onPrivacyAckRequired`) and retries once (Review Focus 3).
  */
 import { ApiError } from './errors.js';
 import { newIdempotencyKey } from './idempotency.js';
@@ -32,7 +35,10 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
 
 /**
  * @typedef {object} RequestOptions
- * @property {unknown} [body] Sent as JSON.
+ * @property {unknown} [body] Sent as JSON; a `FormData` is sent as is (multipart uploads).
+ * @property {string} [accept] `Accept` header; default `application/json`.
+ * @property {boolean} [raw] Resolve with the raw `Response` in `response` instead of parsing JSON
+ *   (file downloads). Errors are still thrown as `ApiError`.
  * @property {Record<string, unknown>} [query] Nested objects become `page[number]=2` style keys.
  * @property {boolean} [idempotent] Send an `Idempotency-Key` (kept across the internal retry).
  * @property {string} [idempotencyKey] Use this key instead of a new one (implies `idempotent`).
@@ -49,6 +55,7 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  * @property {any} meta
  * @property {any} links
  * @property {string | null} etag `ETag` header, else `meta.etag`.
+ * @property {Response} [response] The raw response, only for `raw` requests.
  */
 
 /**
@@ -69,6 +76,8 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  *   `SESSION_EXPIRED`) before the promise rejects; not for wrong credentials or codes.
  * @property {() => Promise<boolean>} [onReauthRequired] Called on 401 `REAUTH_REQUIRED`; resolving
  *   true retries the request once with the same body and idempotency key.
+ * @property {() => Promise<boolean>} [onPrivacyAckRequired] Called on 403 `PRIVACY_ACK_REQUIRED`;
+ *   resolving true (the user acknowledged) retries the request once with the same body and key.
  * @property {() => void} [onResponse] Called whenever the server answered (anything but a 401);
  *   the app uses it to restart the idle timer.
  * @property {string} [csrfCookiePath] Default `/api/v1/auth/csrf` (ADR 004).
@@ -193,6 +202,7 @@ export function createApiClient({
   fetch = globalThis.fetch,
   onUnauthenticated,
   onReauthRequired,
+  onPrivacyAckRequired,
   onResponse,
   csrfCookiePath = '/api/v1/auth/csrf',
 } = {}) {
@@ -228,11 +238,12 @@ export function createApiClient({
     const { body, query, ifMatch, signal, skipAuthHandler = false } = opts;
     const idempotencyKey = opts.idempotencyKey ?? (opts.idempotent ? newIdempotencyKey() : undefined);
     const url = `${baseUrl}${path}${queryString(query)}`;
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
 
     const attempt = () => {
       /** @type {Record<string, string>} */
-      const headers = { Accept: 'application/json' };
-      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      const headers = { Accept: opts.accept ?? 'application/json' };
+      if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
       if (!SAFE_METHODS.has(verb)) {
         const token = xsrfToken();
         if (token) headers['X-XSRF-TOKEN'] = token;
@@ -243,7 +254,7 @@ export function createApiClient({
         method: verb,
         headers,
         credentials: 'same-origin',
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isForm ? /** @type {FormData} */ (body) : JSON.stringify(body),
         signal,
       });
     };
@@ -261,6 +272,13 @@ export function createApiClient({
     let response = await attemptWithCsrf();
     /** @type {ApiError | null} */
     let error = response.ok ? null : await toApiError(response);
+    if (error?.status === 403 && error.code === 'PRIVACY_ACK_REQUIRED' && onPrivacyAckRequired) {
+      // Acknowledge once, then retry exactly once; a second PRIVACY_ACK_REQUIRED is thrown.
+      if (await onPrivacyAckRequired()) {
+        response = await attemptWithCsrf();
+        error = response.ok ? null : await toApiError(response);
+      }
+    }
     if (error?.status === 401 && error.code === 'REAUTH_REQUIRED' && onReauthRequired) {
       // Step-up (AUTH-07): once confirmed, retry exactly once; a second REAUTH_REQUIRED is thrown.
       if (await onReauthRequired()) {
@@ -273,6 +291,17 @@ export function createApiClient({
     if (error) {
       if (error.status === 401 && !skipAuthHandler && !CREDENTIAL_CODES.has(error.code)) onUnauthenticated?.(error);
       throw error;
+    }
+
+    if (opts.raw) {
+      return {
+        status: response.status,
+        data: null,
+        meta: null,
+        links: null,
+        etag: response.headers.get('ETag'),
+        response,
+      };
     }
 
     let parsed;

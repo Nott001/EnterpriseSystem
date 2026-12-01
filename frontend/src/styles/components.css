@@ -1921,21 +1921,6 @@ body:has(dialog.modal[open]) {
   }
 }
 
-/* Top-bar "Sign out" (signed in only). The label hides on the narrowest phones. */
-.app__signout[hidden] {
-  display: none;
-}
-@media (max-width: 359.98px) {
-  .app__signout span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* MFA enrollment: steps, QR code, setup key and recovery codes. */
 .mfa-enroll {
   min-width: 0;
@@ -2154,4 +2139,294 @@ body:has(dialog.modal[open]) {
   .detail-grid > [data-extensions] {
     grid-column: 1 / -1;
   }
+}
+
+/* ---------- Spec 06: grouped navigation, top-bar user menu, timer, environment badge ----------
+ * Nav groups (design system section 09 with group labels): labels show in the drawer (< 720px)
+ * and the full sidebar (>= 1280px); on the icon rail (720–1279px) they are visually hidden but
+ * still name each group's list, and a rule separates the groups. */
+.sidenav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.sidenav__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.sidenav__group .sidenav__label {
+  padding-top: var(--space-2);
+}
+
+.app__env {
+  flex: none;
+}
+.app__env[hidden],
+.app__timer[hidden],
+.user-menu[hidden],
+.user-menu__list[hidden],
+.user-menu__item[hidden] {
+  display: none;
+}
+.app__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-md);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.app__timer .i {
+  color: var(--text-muted);
+}
+
+.user-menu {
+  position: relative;
+  flex: none;
+}
+.user-menu__btn {
+  min-height: var(--control-md);
+  min-width: var(--control-md);
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+}
+.user-menu__chev {
+  display: none;
+}
+/* The name stays the button's accessible name; it shows from 1280px. */
+.user-menu__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.user-menu__list {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-3);
+}
+.user-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-md);
+  width: 100%;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.user-menu__item .i {
+  color: var(--text-muted);
+}
+.user-menu__item:hover,
+.user-menu__item:focus-visible {
+  background: var(--surface-hover);
+  color: var(--primary-text);
+  text-decoration: none;
+}
+
+/* The narrowest phones: keep the brand mark, hide its text (still the link's name). */
+@media not all and (min-width: 400px) {
+  .app__brand .app__brand-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (min-width: 720px) {
+  .app__side .sidenav__group + .sidenav__group {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-subtle);
+  }
+  .app__side .sidenav__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1280px) {
+  .app__side .sidenav__group + .sidenav__group {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .app__side .sidenav__label {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: var(--space-2) var(--space-4) var(--space-1);
+    overflow: visible;
+    clip-path: none;
+  }
+  .user-menu__btn {
+    padding: 0 var(--space-2) 0 var(--space-1);
+  }
+  .user-menu__name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    max-width: 20ch;
+    text-overflow: ellipsis;
+  }
+  .user-menu__chev {
+    display: inline-block;
+  }
+}
+
+/* ---------- Spec 06: dashboard (design system section 13) ----------
+ * Cards in a grid: one column on phones, two from 720px, three from 1600px. */
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.dash-wide {
+  grid-column: 1 / -1;
+}
+.dash-card {
+  min-width: 0;
+}
+.dash-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.dash-facts__row {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+.dash-facts__row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.dash-facts dt {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.dash-facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+.dash-num {
+  font-size: var(--text-xl);
+  line-height: var(--lh-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dash-mono {
+  font-family: var(--font-mono);
+}
+.dash-muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.dash-actions {
+  margin-top: var(--space-4);
+}
+.dash-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  color: var(--text-link);
+  font-weight: 500;
+}
+@media (min-width: 720px) {
+  .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1600px) {
+  .dash-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Spec 06: privacy notice text (page and acknowledgment modal) ---------- */
+.privacy-notice {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.privacy-notice h1,
+.privacy-notice h2,
+.privacy-notice h3,
+.privacy-notice h4 {
+  color: var(--text-strong);
+  font-weight: 600;
+  margin-top: var(--space-2);
+}
+.privacy-notice ul,
+.privacy-notice ol {
+  padding-left: var(--space-6);
+}
+.privacy-notice pre {
+  overflow-x: auto;
+  padding: var(--space-3);
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+}
+.privacy-notice code {
+  font-family: var(--font-mono);
+}
+.privacy-notice blockquote {
+  padding-left: var(--space-4);
+  border-left: 4px solid var(--border);
+  color: var(--text-secondary);
+}
+.privacy-notice a {
+  color: var(--text-link);
+}
+.privacy-ack__meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.privacy-ack__status:empty {
+  display: none;
+}
+.privacy-ack__status {
+  font-weight: 500;
+  color: var(--warning-text);
 }

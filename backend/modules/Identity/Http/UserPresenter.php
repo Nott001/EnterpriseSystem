@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Http;
 
+use Modules\Identity\Application\Roles\MfaRequirement;
 use Modules\Identity\Infrastructure\Persistence\MfaRepository;
 use Modules\Identity\Infrastructure\Persistence\RoleRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
@@ -14,7 +15,7 @@ use Modules\Identity\Infrastructure\Persistence\UserRecord;
  */
 final readonly class UserPresenter
 {
-    public function __construct(private RoleRepository $roles, private MfaRepository $mfa) {}
+    public function __construct(private RoleRepository $roles, private MfaRepository $mfa, private MfaRequirement $mfaRequirement) {}
 
     /** @return array<string, mixed> */
     public function present(UserRecord $user): array
@@ -35,7 +36,7 @@ final readonly class UserPresenter
             ),
             'mfa_enrolled' => $this->mfa->isConfirmed($user->id),
             // AUTH-05: true when any of the user's roles requires MFA (the UI hides "Turn off" then).
-            'mfa_required' => array_filter($roles, fn ($r) => $r->requiresMfa) !== [],
+            'mfa_required' => $this->mfaRequirement->requiresMfa($roles),
             'must_change_password' => $user->must_change_password,
             'locked_until' => self::time($user->locked_until),
             'last_login_at' => self::time($user->last_login_at),

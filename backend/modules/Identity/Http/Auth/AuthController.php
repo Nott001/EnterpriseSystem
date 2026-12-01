@@ -23,6 +23,7 @@ use Modules\Identity\Http\Auth\Requests\ResetPasswordRequest;
 use Modules\Identity\Http\UserPresenter;
 use Modules\Identity\Infrastructure\Auth\SessionKeys;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
+use Modules\Settings\Contracts\SettingsReader;
 use Modules\Shared\Domain\Clock;
 
 /** /api/v1/auth/* (spec 05 §5, plan Task 3 contract). */
@@ -55,7 +56,7 @@ final class AuthController
         return response()->noContent();
     }
 
-    public function me(Request $request, CurrentUser $current, UserPresenter $presenter, SessionTimeouts $timeouts, Clock $clock): JsonResponse
+    public function me(Request $request, CurrentUser $current, UserPresenter $presenter, SessionTimeouts $timeouts, Clock $clock, SettingsReader $settings): JsonResponse
     {
         $user = auth('web')->user();
         $identity = $current->identity();
@@ -78,6 +79,13 @@ final class AuthController
                 'reauth_until' => is_int($reauth) && $reauth > $now ? self::iso($reauth) : null,
             ],
             'terminal' => null,
+            // ADR 026 item 11: the frontend formats dates and money with these, and shows the environment badge.
+            'regional' => [
+                'timezone' => $settings->get('regional', 'timezone'),
+                'date_format' => $settings->get('regional', 'date_format'),
+                'currency_display' => $settings->get('regional', 'currency_display'),
+            ],
+            'environment' => strtoupper((string) config('app.env')),
         ]], 200, [], JSON_UNESCAPED_SLASHES);
     }
 

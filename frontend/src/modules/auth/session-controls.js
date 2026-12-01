@@ -1,53 +1,88 @@
 // @ts-check
 /**
- * Signed-in chrome wired by main.js (spec 05): the primary navigation entries that depend on
- * permissions, and a "Sign out" button in the shell's top bar while a user is signed in.
+ * Signed-in chrome wired by main.js (spec 05, reworked in spec 06):
+ * - `registerAuthNav()` adds the identity module's nav entries (Users, Administration group);
+ *   My account lives in the shell's user menu (ADR 026 item 17).
+ * - `mountSessionControls(shell, …)` keeps the shell in step with the session: the grouped nav
+ *   (only for a fully signed-in session), the user menu (My account only once fully signed in),
+ *   the environment badge and the session timer; the menu's `app-sign-out` event signs out.
  */
-import { html } from '../../core/html.js';
+import { navRegistry } from '../../core/nav-registry.js';
 
-/** @typedef {import('../../components/app-shell.js').NavItem} NavItem */
+/** @typedef {import('../../core/nav-registry.js').NavEntry} NavEntry */
 
-/** Navigation added by spec 05; app-shell shows each item only with its permission. */
-export const AUTH_NAV = /** @type {NavItem[]} */ ([
-  { href: '/account', label: 'My account', icon: 'i-user', permission: 'self.profile' },
-  { href: '/admin/users', label: 'Users', icon: 'i-users', permission: 'users.read' },
+/** Navigation entries of the identity module. */
+export const AUTH_NAV = /** @type {NavEntry[]} */ ([
+  {
+    label: 'Users',
+    icon: 'i-users',
+    route: '/admin/users',
+    permission: 'users.read',
+    group: 'Administration',
+    order: 10,
+  },
 ]);
 
+/** @param {Pick<typeof navRegistry, 'register'>} [registry] */
+export function registerAuthNav(registry = navRegistry) {
+  for (const entry of AUTH_NAV) registry.register(entry);
+}
+
 /**
- * Keeps the nav and the Sign out button in step with the session.
- * @param {{ setNav: (items: NavItem[]) => void, querySelector: (s: string) => Element | null }} shell
- * @param {{ session: Pick<import('../../core/session.js').Session, 'subscribe' | 'isAuthenticated' | 'mfaPending' | 'logout'>, navigate: (path: string) => unknown, nav?: NavItem[] }} options
+ * @typedef {object} ShellControls
+ * @property {(groups: import('../../core/nav-registry.js').NavGroup[]) => void} setNav
+ * @property {(user: import('../../components/app-shell.js').ShellUser | null) => void} setUser
+ * @property {(environment: string) => void} setEnvironment
+ * @property {(getter: () => number | null) => void} setExpiry
+ * @property {(type: string, fn: EventListener) => void} addEventListener
+ * @property {(type: string, fn: EventListener) => void} removeEventListener
+ */
+
+/**
+ * @param {ShellControls} shell
+ * @param {{
+ *   session: Pick<import('../../core/session.js').Session, 'subscribe' | 'isAuthenticated' | 'mfaPending' | 'logout' | 'user' | 'me' | 'can' | 'hasPermission' | 'expiresAt'>,
+ *   navigate: (path: string) => unknown,
+ *   registry?: Pick<typeof navRegistry, 'groups' | 'subscribe'>,
+ * }} options
  * @returns {() => void} stop
  */
-export function mountSessionControls(shell, { session, navigate, nav = AUTH_NAV }) {
-  const fragment = html`<button type="button" class="btn btn--ghost app__signout" hidden>
-    <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-logout"></use></svg
-    ><span>Sign out</span>
-  </button>`;
-  const button = /** @type {HTMLButtonElement} */ (fragment.firstElementChild);
-  const actions = shell.querySelector('.app__top-actions');
-  actions?.prepend(button);
-  button.addEventListener('click', async () => {
-    button.disabled = true;
+export function mountSessionControls(shell, { session, navigate, registry = navRegistry }) {
+  let signingOut = false;
+  const onSignOut = async () => {
+    if (signingOut) return;
+    signingOut = true;
     try {
       await session.logout();
       await navigate('/login?reason=signed-out');
     } finally {
-      button.disabled = false;
+      signingOut = false;
     }
-  });
+  };
 
   const sync = () => {
-    const fullySignedIn = session.isAuthenticated() && !session.mfaPending();
-    shell.setNav(fullySignedIn ? nav : []);
-    button.hidden = !session.isAuthenticated();
+    const signedIn = session.isAuthenticated();
+    const complete = signedIn && !session.mfaPending();
+    shell.setNav(complete ? registry.groups(session) : []);
+    const user = session.user();
+    shell.setUser(
+      signedIn
+        ? { name: user?.display_name || user?.username || 'Account', account: complete && session.can('self.profile') }
+        : null,
+    );
+    shell.setEnvironment(session.me()?.environment ?? '');
   };
+
+  shell.setExpiry(() => session.expiresAt());
+  shell.addEventListener('app-sign-out', onSignOut);
   sync();
   const unsubscribe = session.subscribe((_me, change) => {
     if (change !== 'touch') sync();
   });
+  const unsubscribeNav = registry.subscribe(sync);
   return () => {
     unsubscribe();
-    button.remove();
+    unsubscribeNav();
+    shell.removeEventListener('app-sign-out', onSignOut);
   };
 }

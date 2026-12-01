@@ -93,6 +93,63 @@ describe('session', () => {
     expect(s.can('users.read')).toBe(false);
   });
 
+  it('a 429 from load waits for Retry-After and retries once instead of signing out', async () => {
+    vi.useFakeTimers();
+    const s = createSession();
+    let calls = 0;
+    const api = fakeApi(() => {
+      calls += 1;
+      if (calls === 1) throw new ApiError({ status: 429, code: 'RATE_LIMITED', title: 'Slow down.', retryAfter: 3 });
+      return { data: meBody() };
+    });
+    s.attach(api);
+    const loading = s.load();
+    await vi.advanceTimersByTimeAsync(2_999);
+    expect(api.get).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await loading).not.toBeNull();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    expect(s.isAuthenticated()).toBe(true);
+  });
+
+  it('caps the 429 wait at 10 seconds and gives up after one retry', async () => {
+    vi.useFakeTimers();
+    const s = createSession();
+    const api = fakeApi(() => {
+      throw new ApiError({ status: 429, code: 'RATE_LIMITED', title: 'Slow down.', retryAfter: 60 });
+    });
+    s.attach(api);
+    const loading = s.load();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await loading).toBeNull();
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('a 429 without Retry-After retries after one second', async () => {
+    vi.useFakeTimers();
+    const s = createSession();
+    let calls = 0;
+    const api = fakeApi(() => {
+      calls += 1;
+      if (calls === 1) throw new ApiError({ status: 429, code: 'RATE_LIMITED', title: 'Slow down.' });
+      return { data: meBody() };
+    });
+    s.attach(api);
+    const loading = s.load();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await loading).not.toBeNull();
+  });
+
+  it('a 401 is not retried', async () => {
+    const s = createSession();
+    const api = fakeApi(() => {
+      throw new ApiError({ status: 401, code: 'UNAUTHENTICATED', title: 'Sign in.', retryAfter: 1 });
+    });
+    s.attach(api);
+    expect(await s.load()).toBeNull();
+    expect(api.get).toHaveBeenCalledTimes(1);
+  });
+
   it('a broken answer means signed out', async () => {
     const s = createSession();
     s.attach(fakeApi(() => ({ data: '<html>' })));

@@ -1,6 +1,7 @@
 # ADR 020 — Lockout escalation without a schema change
 
 - **Status:** Accepted (2026-11-30, Spec 05 grilling)
+- **Amended by:** ADR 026 item 4 (the threshold of 5 is now the default of `security.lockout_threshold`, 3–10).
 
 ## Context
 

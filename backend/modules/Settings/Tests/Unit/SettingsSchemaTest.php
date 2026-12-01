@@ -28,3 +28,14 @@ it('allows the same definition twice but not a conflicting one', function (): vo
     expect(fn () => $schema->define(new SettingDefinition('pos', 'copies', SettingType::Int, 2)))
         ->toThrow(LogicException::class);
 });
+
+it('lists the definitions of a group in definition order, and the groups', function (): void {
+    $schema = new InMemorySettingsSchema;
+    $schema->define(new SettingDefinition('pos', 'copies', SettingType::Int, 1));
+    $schema->define(new SettingDefinition('company', 'legal_name', SettingType::String, 'X'));
+    $schema->define(new SettingDefinition('pos', 'flag', SettingType::Bool, false));
+
+    expect(array_map(fn ($d) => $d->key, $schema->group('pos')))->toBe(['copies', 'flag'])
+        ->and($schema->group('none'))->toBe([])
+        ->and($schema->groups())->toBe(['pos', 'company']);
+});

@@ -76,6 +76,51 @@ final class DatabaseAuditLogStore implements AuditLogStore
         return $result;
     }
 
+    public function idRange(\DateTimeImmutable $from, \DateTimeImmutable $to): ?array
+    {
+        $row = $this->connection()->table('aud_logs')
+            ->where('occurred_at', '>=', self::timestamp($from))
+            ->where('occurred_at', '<', self::timestamp($to))
+            ->selectRaw('MIN(id) AS first_id, MAX(id) AS last_id')
+            ->first();
+
+        return $row === null || $row->first_id === null ? null : [(int) $row->first_id, (int) $row->last_id];
+    }
+
+    public function hashBefore(int $id): ?string
+    {
+        $hash = $this->connection()->table('aud_logs')->where('id', '<', $id)->orderByDesc('id')->limit(1)->value('hash');
+
+        return $hash === null ? null : (string) $hash;
+    }
+
+    public function rowsBetween(int $afterId, int $lastId, int $limit): array
+    {
+        $rows = $this->connection()->table('aud_logs')
+            ->where('id', '>', $afterId)
+            ->where('id', '<=', $lastId)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = self::fromColumns((array) $row);
+        }
+
+        return $result;
+    }
+
+    public function hasRowsAfter(int $id): bool
+    {
+        return $this->connection()->table('aud_logs')->where('id', '>', $id)->exists();
+    }
+
+    private static function timestamp(\DateTimeImmutable $at): string
+    {
+        return $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
+    }
+
     private function connection(): ConnectionInterface
     {
         return $this->db->connection();
@@ -89,7 +134,7 @@ final class DatabaseAuditLogStore implements AuditLogStore
     {
         /** @var \DateTimeImmutable $occurredAt */
         $occurredAt = $row['occurred_at'];
-        $row['occurred_at'] = $occurredAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
+        $row['occurred_at'] = self::timestamp($occurredAt);
         $row['changes'] = $row['changes'] === null
             ? null
             : json_encode($row['changes'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

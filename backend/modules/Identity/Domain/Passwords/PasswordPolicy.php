@@ -17,10 +17,10 @@ final readonly class PasswordPolicy
     public function __construct(private BreachedPasswordList $breached) {}
 
     /** @return list<'TOO_SHORT'|'TOO_LONG'|'BREACHED'|'CONTAINS_PERSONAL_INFO'> */
-    public function violations(string $password, PasswordContext $ctx): array
+    public function violations(string $password, PasswordContext $ctx, int $minLength = self::MIN): array
     {
         $length = mb_strlen($password, 'UTF-8');
-        if ($length < self::MIN) {
+        if ($length < max(self::MIN, $minLength)) {
             return ['TOO_SHORT'];
         }
         if ($length > self::MAX) {

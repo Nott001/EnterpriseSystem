@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Identity\Application\Auth;
 
 use Illuminate\Contracts\Session\Session;
+use Modules\Identity\Application\Roles\MfaRequirement;
 use Modules\Identity\Contracts\Events\UserLoggedIn;
 use Modules\Identity\Domain\Roles\SuperAdminRules;
 use Modules\Identity\Infrastructure\Auth\SessionStage;
@@ -33,6 +34,7 @@ final readonly class SignInCompleter
         private UlidGenerator $ulids,
         private Clock $clock,
         private SecurityAlerts $alerts,
+        private MfaRequirement $mfaRequirement,
     ) {}
 
     /** The ADR 018 stage for a user whose identity (password and any enrolled MFA) is proven. */
@@ -41,7 +43,7 @@ final readonly class SignInCompleter
         if ($user->must_change_password) {
             return SessionStage::PasswordChange;
         }
-        $mfaRequired = array_filter($this->roles->rolesOf($user->id), fn ($r) => $r->requiresMfa) !== [];
+        $mfaRequired = $this->mfaRequirement->requiresMfa($this->roles->rolesOf($user->id));
         if ($mfaRequired && ! $this->mfa->isConfirmed($user->id)) {
             return SessionStage::MfaEnrollment;
         }

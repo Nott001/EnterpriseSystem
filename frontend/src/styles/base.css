@@ -75,6 +75,8 @@ blockquote,
 /* Vertical stack of blocks with even spacing. */
 .stack {
   display: grid;
+  /* One column that can shrink below its content: a wide table scrolls in its own region, not the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 

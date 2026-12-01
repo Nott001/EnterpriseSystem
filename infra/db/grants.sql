@@ -31,6 +31,10 @@ GRANT UPDATE ON `{{DB}}`.`aud_chain_head` TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`sys_settings`         TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`sys_idempotency_keys` TO 'app_rw'@'%';
 
+-- Settings (spec 06). sys_privacy_notices keeps every published version as published: no UPDATE/DELETE.
+-- Privacy (spec 06). prv_acknowledgments is a record of what a user agreed to: no UPDATE/DELETE. Erasure, if
+-- ever needed, goes through the spec 12 retention user, not app_rw.
+
 -- Identity (spec 05). iam_roles, iam_permissions, iam_role_permissions are reference data: no UPDATE/DELETE.
 -- iam_users: accounts are disabled, never deleted (01b rule 3), so no DELETE.
 GRANT UPDATE ON `{{DB}}`.`iam_users`                   TO 'app_rw'@'%';
@@ -48,6 +52,8 @@ GRANT SELECT ON `{{DB}}`.`failed_jobs`    TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`migrations`     TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`aud_chain_head` TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`sys_settings`   TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`sys_privacy_notices` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`prv_acknowledgments` TO 'app_readonly'@'%';
 GRANT SELECT (`id`, `ulid`, `occurred_at`, `actor_user_ulid`, `actor_role`, `action`, `subject_type`, `subject_ulid`,
               `outcome`, `ip`, `user_agent`, `terminal_ulid`, `trace_id`, `reason`, `changes`, `hash`)
       ON `{{DB}}`.`aud_logs` TO 'app_readonly'@'%';

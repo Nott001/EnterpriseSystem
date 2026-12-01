@@ -1,0 +1,207 @@
+/* Spec 06 admin pages: the side drawer, Settings and the Audit log. Imported by the settings and
+   audit page modules, so it loads with their lazy chunks. Design-system tokens only. */
+
+/* ---------- <app-drawer>: a side sheet on <dialog class="drawer"> ----------
+   Phones: full screen. From 720px: a panel on the inline end, up to 560px wide. */
+.drawer {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-4);
+  overflow: hidden;
+}
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.drawer::backdrop {
+  background: var(--scrim);
+}
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.drawer__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+  font-weight: 600;
+}
+.drawer__title:focus {
+  outline: none;
+}
+.drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+body:has(dialog.drawer[open]) {
+  overflow: hidden;
+}
+@media (min-width: 720px) {
+  .drawer {
+    width: min(560px, 90vw);
+    margin: 0 0 0 auto;
+    border-left: 1px solid var(--border);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
+  .drawer[open] {
+    animation: drawer-in var(--dur) var(--ease);
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
+}
+
+/* ---------- Settings ---------- */
+.settings-group {
+  padding-top: var(--space-4);
+}
+.settings-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.settings-form {
+  display: grid;
+  gap: var(--space-5);
+}
+.settings-form__actions {
+  justify-content: flex-end;
+}
+.settings-stale {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.settings-stale > span {
+  flex: 1 1 200px;
+}
+
+.logo-field__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.logo-field__preview {
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.logo-field__preview img {
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: contain;
+}
+.logo-field__controls {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+@media (min-width: 720px) {
+  .logo-field__row {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+
+.notice-editor__source {
+  font-family: var(--font-mono);
+}
+.notice-editor__preview {
+  margin: 0;
+  padding: var(--space-3);
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notice-editor__current {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--border-strong);
+  max-height: 320px;
+  overflow: auto;
+}
+
+/* ---------- Audit log ---------- */
+.audit-filters {
+  display: grid;
+  gap: var(--space-4);
+}
+.audit-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.audit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.audit-actions__error {
+  flex: 1 1 100%;
+}
+
+/* The time cell is a button that opens the entry; it reads like a link. */
+.audit-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-md);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-link);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.audit-open:hover {
+  text-decoration: underline;
+}
+
+.diff-table td,
+.diff-table th {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.diff-table .diff--changed td {
+  background: var(--surface-hover);
+}
+.audit-hash {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.verify-result:empty {
+  display: none;
+}

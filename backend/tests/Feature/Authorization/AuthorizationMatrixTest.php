@@ -2,11 +2,32 @@
 
 declare(strict_types=1);
 
+use Illuminate\Http\UploadedFile;
+use Illuminate\Testing\TestResponse;
 use Modules\Identity\Database\Seeders\IdentitySeeder;
 use Tests\Support\AuthorizationMatrix;
 use Tests\Support\SignsIn;
+use Tests\TestCase;
 
 uses(SignsIn::class);
+
+/**
+ * Calls a matrix route the way its client does: upload routes (config api.upload_routes) take multipart, so
+ * the media-type check doesn't answer 415 before authorization runs; every other route takes JSON.
+ */
+function matrixCall(TestCase $test, string $method, string $uri, string $path): TestResponse
+{
+    /** @var list<string> $uploads */
+    $uploads = config('api.upload_routes', []);
+    if (in_array($method.' '.ltrim($uri, '/'), $uploads, true)) {
+        return $test->call($method, $path, [], [], ['file' => UploadedFile::fake()->create('x.png', 1, 'image/png')], [
+            'HTTP_ACCEPT' => 'application/json',
+            'CONTENT_TYPE' => 'multipart/form-data; boundary=matrix',
+        ]);
+    }
+
+    return $test->json($method, $path, []);
+}
 
 // AC-01: server-side checks on every route, for every role. A denied call is exactly 403 FORBIDDEN; an
 // allowed call may fail for business reasons (404, 409, 412, 422, 428) but never with 401 or 403.
@@ -21,9 +42,10 @@ it('enforces the seeded permission matrix on every permission route', function (
     $problems = [];
     foreach ($routes as $r) {
         $allowed = array_diff($r['permissions'], $granted) === [];
-        $response = $this->json($r['method'], AuthorizationMatrix::path($r['uri'], $target->ulid), []);
+        $response = matrixCall($this, $r['method'], $r['uri'], AuthorizationMatrix::path($r['uri'], $target->ulid));
         $status = $response->getStatusCode();
-        $code = $response->json('code');
+        // Non-JSON answers (the audit CSV export streams text/csv) carry no problem code.
+        $code = str_contains((string) $response->headers->get('Content-Type'), 'json') ? $response->json('code') : null;
         $label = "{$role} {$r['method']} {$r['uri']} → {$status} {$code}";
         if (! $allowed && ($status !== 403 || $code !== 'FORBIDDEN')) {
             $problems[] = "expected 403 FORBIDDEN: {$label}";
@@ -37,7 +59,7 @@ it('enforces the seeded permission matrix on every permission route', function (
     $marked = array_filter(AuthorizationMatrix::markerRoutes(), fn (array $r) => $r['marker'] === 'authenticated');
     usort($marked, fn (array $a, array $b) => str_ends_with($a['uri'], 'logout') <=> str_ends_with($b['uri'], 'logout'));
     foreach ($marked as $r) {
-        $status = $this->json($r['method'], '/'.$r['uri'], [])->getStatusCode();
+        $status = matrixCall($this, $r['method'], $r['uri'], '/'.$r['uri'])->getStatusCode();
         if (in_array($status, [401, 403], true)) {
             $problems[] = "expected access: {$role} {$r['method']} {$r['uri']} → {$status}";
         }
@@ -63,7 +85,7 @@ it('answers 401 on every marker route when nobody is signed in', function (): vo
 it('answers 401 on every permission route when nobody is signed in', function (): void {
     $problems = [];
     foreach (AuthorizationMatrix::permissionRoutes() as $r) {
-        $status = $this->json($r['method'], AuthorizationMatrix::path($r['uri'], '01JD5Z8Q3N4M6P7R8S9T0V1W2X'), [])->getStatusCode();
+        $status = matrixCall($this, $r['method'], $r['uri'], AuthorizationMatrix::path($r['uri'], '01JD5Z8Q3N4M6P7R8S9T0V1W2X'))->getStatusCode();
         if ($status !== 401) {
             $problems[] = "{$r['method']} {$r['uri']} → {$status}";
         }

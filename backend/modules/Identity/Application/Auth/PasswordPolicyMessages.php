@@ -19,15 +19,18 @@ final readonly class PasswordPolicyMessages
         'CONTAINS_PERSONAL_INFO' => "Don't use your name, username or email in your password.",
     ];
 
-    public function __construct(private PasswordPolicy $policy) {}
+    public function __construct(private PasswordPolicy $policy, private PasswordMinimum $minimum) {}
 
     /**
      * @param  list<string>  $codes  PasswordPolicy::violations() codes
      * @return list<string>
      */
-    public static function for(array $codes): array
+    public static function for(array $codes, int $minLength = PasswordPolicy::MIN): array
     {
-        return array_values(array_map(fn (string $c) => self::MESSAGES[$c] ?? 'Choose a different password.', $codes));
+        return array_values(array_map(
+            fn (string $c) => $c === 'TOO_SHORT' ? "Use at least {$minLength} characters." : (self::MESSAGES[$c] ?? 'Choose a different password.'),
+            $codes,
+        ));
     }
 
     /**
@@ -35,16 +38,17 @@ final readonly class PasswordPolicyMessages
      *
      * @param  list<string>  $codes
      */
-    public static function throwIfAny(array $codes, string $field = 'password'): void
+    public static function throwIfAny(array $codes, string $field = 'password', int $minLength = PasswordPolicy::MIN): void
     {
         if ($codes !== []) {
-            throw new DomainRuleViolation('PASSWORD_POLICY', 'Choose a different password.', ['errors' => [$field => self::for($codes)]]);
+            throw new DomainRuleViolation('PASSWORD_POLICY', 'Choose a different password.', ['errors' => [$field => self::for($codes, $minLength)]]);
         }
     }
 
     /** Checks a new password for the given account and throws PASSWORD_POLICY when it is not allowed. */
     public function enforce(#[\SensitiveParameter] string $password, UserRecord $user, string $field = 'password'): void
     {
-        self::throwIfAny($this->policy->violations($password, new PasswordContext($user->username, $user->email(), $user->display_name)), $field);
+        $min = $this->minimum->length();
+        self::throwIfAny($this->policy->violations($password, new PasswordContext($user->username, $user->email(), $user->display_name), $min), $field, $min);
     }
 }

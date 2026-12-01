@@ -66,6 +66,11 @@ final class SessionCurrentUser implements ActorResolver, CurrentUser, Permission
         return is_string($value) ? SessionStage::tryFrom($value) : null;
     }
 
+    public function isFullySignedIn(): bool
+    {
+        return $this->stage() === SessionStage::Complete && $this->identity() !== null;
+    }
+
     public function can(string $permission): bool
     {
         return $this->identity()?->can($permission) ?? false;

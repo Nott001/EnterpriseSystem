@@ -18,4 +18,11 @@ final class DatabaseUserDirectory implements UserDirectory
         /** @var array<string, string> */
         return DB::table('iam_users')->whereIn('ulid', array_values(array_unique($ulids)))->pluck('display_name', 'ulid')->all();
     }
+
+    public function ulidForUsername(string $username): ?string
+    {
+        $ulid = DB::table('iam_users')->where('username', strtolower(trim($username)))->value('ulid');
+
+        return is_string($ulid) ? $ulid : null;
+    }
 }

@@ -4,10 +4,20 @@
  * permission codes and the server session's stage and expiry times (ADR 018, ADR 021).
  *
  * - `attach(api)` gives the session the app's API client (main.js does this once).
- * - `load()` asks the server; any failure (401 included) means signed out.
+ * - `load()` asks the server; any failure (401 included) means signed out, except a 429, which
+ *   waits for Retry-After (at most 10 s) and asks once more, so a busy minute doesn't sign anyone out.
  * - `touch()` restarts the local idle clock after a server answer (api-client `onResponse`).
  * - Subscribers hear `(me, change)` with change `load` | `logout` | `clear` | `touch`.
  */
+import { ApiError } from './errors.js';
+import { DEFAULT_REGIONAL } from './regional.js';
+
+/** Longest wait before retrying `/auth/me` after a 429, and the wait when Retry-After is absent. */
+const MAX_RATE_LIMIT_WAIT_MS = 10_000;
+const DEFAULT_RATE_LIMIT_WAIT_MS = 1_000;
+
+/** @param {number} ms */
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** @typedef {import('./router.js').SessionStageName} SessionStageName */
 
@@ -50,6 +60,8 @@
  * @property {string[]} permissions
  * @property {SessionInfo} session
  * @property {unknown} terminal
+ * @property {import('./regional.js').Regional} regional Date and money display (spec 06).
+ * @property {string} environment LOCAL, STAGING, PRODUCTION… (environment badge, spec 06).
  */
 
 /** @typedef {'load' | 'logout' | 'clear' | 'touch'} SessionChange */
@@ -104,6 +116,8 @@ function toMe(data) {
       reauth_until: info.reauth_until ?? null,
     },
     terminal: data.terminal ?? null,
+    regional: { ...DEFAULT_REGIONAL, ...(data.regional && typeof data.regional === 'object' ? data.regional : {}) },
+    environment: typeof data.environment === 'string' ? data.environment : '',
   };
 }
 
@@ -158,11 +172,22 @@ export function createSession() {
         /** @type {Me | null} */
         let next = null;
         if (api) {
+          const client = api;
+          const ask = async () => toMe((await client.get('/auth/me', { skipAuthHandler: true })).data);
           try {
-            const result = await api.get('/auth/me', { skipAuthHandler: true });
-            next = toMe(result.data);
+            try {
+              next = await ask();
+            } catch (error) {
+              // Rate limited: the session is fine, the server only wants us to slow down. Retry once.
+              if (!(error instanceof ApiError) || error.status !== 429) throw error;
+              const seconds = error.retryAfter;
+              await wait(
+                seconds === null ? DEFAULT_RATE_LIMIT_WAIT_MS : Math.min(seconds * 1000, MAX_RATE_LIMIT_WAIT_MS),
+              );
+              next = await ask();
+            }
           } catch {
-            // 401 (signed out), a network failure or a broken answer: treat as signed out.
+            // 401 (signed out), a network failure, a second 429 or a broken answer: treat as signed out.
             next = null;
           }
         }

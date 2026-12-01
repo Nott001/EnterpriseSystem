@@ -37,6 +37,8 @@ There are no default accounts (AUTH-08). After `make fresh`, run `make admin` (o
 
 `make e2e` runs `make fresh` first, so anything you created in `erp_dev` is gone afterwards (ADR 025). It then creates `e2e.root` and writes its one-time password to `frontend/e2e/.auth/root.json` (gitignored); the `identity-setup` Playwright project signs it in, changes the password and enrols MFA, and stores the new password and MFA secret there for the other projects. Run `make admin` again afterwards to get your own account back.
 
+Since Spec 06 the setup also publishes privacy notice v1, acknowledges it, sets the idle timeout to 30 minutes and saves the Super Admin's browser session to `frontend/e2e/.auth/root-state.json`. The shell, settings, admin-shell and error-page specs reuse that session; the privacy-ack and audit specs create their own HR and Auditor users. Don't edit files under `frontend/` while `make e2e` runs: the containers share that folder.
+
 ## Adding things
 
 - **A table:** migration in the owning module's `Database/Migrations` using the `SchemaMacros` helpers, then grants for it in `infra/db/grants.sql` in the same change (the grants test fails otherwise). The schema linter enforces 01b.
@@ -50,6 +52,8 @@ There are no default accounts (AUTH-08). After `make fresh`, run `make admin` (o
 
 ## Troubleshooting
 
+- **`ext-gd` missing or `Call to undefined function imagecreatefromstring()`** (Spec 06): the php image predates the GD extension (ADR 027). Rebuild it with `docker compose build php && docker compose up -d --force-recreate php`.
+- **A logo upload answers 413:** nginx allows 6 MB only on `POST /api/v1/settings/company/logo`; every other API route keeps 1 MB. Recreate nginx after changing `infra/nginx/templates/`: `docker compose up -d --force-recreate nginx`.
 - **Edits not picked up in a container:** Docker Desktop bind mounts can lag a few seconds; retry.
 - **MySQL "Authentication requires secure connection" (error 2061):** expected for non-TLS clients; connect with `--ssl-mode=VERIFY_IDENTITY --ssl-ca=infra/certs/dev-ca.crt`.
 - **`/health/ready` returns 404 through nginx:** by design, it only answers localhost or `HEALTH_MONITOR_IPS`; call it from inside the php container.

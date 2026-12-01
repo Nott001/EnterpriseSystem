@@ -1,10 +1,10 @@
 // @ts-check
 /**
- * Route table (01 §6). Spec 04 ships the empty home page and the error pages; spec 05 adds the
- * sign-in pages (`guest` and `step` routes, see core/router.js) and the privacy notice. The component gallery exists only in builds made with VITE_ENABLE_GALLERY=true
+ * Route table (01 §6). Spec 04 ships the error pages; spec 05 adds the sign-in pages (`guest` and
+ * `step` routes, see core/router.js). Spec 06 makes `/` the dashboard (`dashboard.view`; a signed-in
+ * user without it goes to `/account`, ADR 026 item 16) and `/privacy` the published notice. The component gallery exists only in builds made with VITE_ENABLE_GALLERY=true
  * (e2e and local development); production builds drop it and its chunk.
  */
-import { html } from './core/html.js';
 import {
   forbiddenPage,
   notFoundPage,
@@ -14,23 +14,11 @@ import {
   unauthorizedPage,
 } from './modules/errors/error-pages.js';
 import { accountRoutes } from './routes.account.js';
+import { auditRoutes } from './modules/audit/register.js';
+import { settingsRoutes } from './modules/settings/register.js';
 
 /** @typedef {import('./core/router.js').Route} Route */
 /** @typedef {import('./core/router.js').Page} Page */
-
-/** @type {Page} */
-const homePage = {
-  title: 'Welcome',
-  permission: null,
-  render(container) {
-    const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
-    container.replaceChildren(
-      html`<div class="page-head"><h1 class="page-head__title">Welcome</h1></div>
-        <p>${appName} is ready. Modules appear in the menu as they are added.</p>`,
-    );
-  },
-  destroy() {},
-};
 
 /**
  * @param {Page} page
@@ -40,7 +28,13 @@ const now = (page) => () => Promise.resolve(page);
 
 /** @type {Route[]} */
 export const routes = [
-  { path: '/', title: 'Welcome', auth: false, lazy: now(homePage) },
+  {
+    path: '/',
+    title: 'Dashboard',
+    permission: 'dashboard.view',
+    forbiddenRedirect: '/account',
+    lazy: () => import('./modules/dashboard/dashboard-page.js'),
+  },
   { path: '/401', title: unauthorizedPage.title ?? '', auth: false, lazy: now(unauthorizedPage) },
   { path: '/403', title: forbiddenPage.title ?? '', auth: false, lazy: now(forbiddenPage) },
   { path: '/404', title: notFoundPage.title ?? '', auth: false, lazy: now(notFoundPage) },
@@ -85,11 +79,14 @@ export const routes = [
     auth: false,
     lazy: () => import('./modules/auth/reset-password-page.js'),
   },
-  { path: '/privacy', title: 'Privacy notice', auth: false, lazy: () => import('./modules/auth/privacy-page.js') },
+  { path: '/privacy', title: 'Privacy notice', auth: false, lazy: () => import('./modules/privacy/privacy-page.js') },
 ];
 
 // My Account and user administration (spec 05).
 routes.push(...accountRoutes);
+
+// Settings and the audit log viewer (spec 06).
+routes.push(...settingsRoutes, ...auditRoutes);
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {
   routes.push({
