@@ -51,6 +51,35 @@ Spec 09 leaves several points open. In one place (denominations) it conflicts wi
 16. **Cashier name.** Receipts use the user's display name, which is the employee's name when the account is linked. It is stored as `pos_sales.cashier_name`.
 17. **Receipt width.** The cashier picks 58 mm or 80 mm on the print view. The choice is remembered per device in `localStorage`.
 
+## Decisions made during the build (awaiting the owner's confirmation, 2026-12-02)
+
+1. **More error codes.** `CART_EMPTY`, `CART_TOO_LARGE`, `LINE_AMOUNT_OUT_OF_RANGE`, `PAYMENT_INVALID`, `DENOMINATION_INVALID`, `COUNT_OUT_OF_RANGE`, `TERMINAL_NOT_SELECTED`, `PROFILE_NOT_AVAILABLE`, `SALE_NOT_VOIDABLE`, `SALE_NOT_REFUNDABLE`, `SHIFT_NOT_FOUND` and `SALE_NOT_FOUND`, beside the plan's list.
+2. **Schema.**
+   - The sales, lines, payments, readings, refunds and authorizations tables are write-once (no DELETE grant); readings are append-only.
+   - `pos_shifts.closed_by` records a supervisor who closes another cashier's shift.
+   - Extra foreign-key indexes, and the `chk_pos_shifts_closed` and `chk_pos_sales_voided` CHECKs.
+   - `pos_cash_counts.denomination_centavos` is BIGINT (01b says INT), because the schema lint requires BIGINT for every `_centavos` column.
+   - `close_shift` is not an authorization action: a supervisor closing a shift re-authenticates instead.
+3. **Receipt numbers** come from one atomic upsert with `LAST_INSERT_ID` per terminal. Locking an inserted row deadlocked under 20 concurrent requests.
+4. **PAN check.** Runs of more than 19 digits are not checked. Risk: a 13–19 digit e-wallet reference that passes Luhn is refused as a card number.
+5. **Supervisor check** refuses an account that must change its password, and behaves like sign-in on lockout: only the correct password learns that the account is locked.
+6. **Problem details** gain an `extensions` member: `PRICE_CHANGED` carries the new `quote`. The frontend `ApiError` keeps extension members.
+7. **Refunds** name lines by `line_no` (sale lines have no public id), always need the terminal's open shift (`shift_id` is NOT NULL), and a refund window of 0 days turns refunds off.
+8. **Sales** need the shift's own cashier. Receipt header and footer fall back to the company settings when the profile has none.
+9. **Throttle.** `pos-sale` is keyed by the actor, because nothing sets a terminal attribute on the request.
+10. **Audit.** Completing a sale is not audited (its event covers it); voids, refunds, reprints, authorizations, shift close and cash movements are.
+11. **OpenAPI** response bodies for the POS routes are generic `data: object` schemas.
+12. **`/auth/me`** returns only the bound terminal's id.
+13. **Register UI.**
+    - The discount, modifier, supervisor and shift-close pickers are dialog functions (`pickDiscount`, `pickModifiers`, `requestSupervisor`, `closeShiftDialog`) rather than custom elements.
+    - The cash typed on the keypad counts as the last tender; the change is always computed against the cart total.
+    - Completing reuses one Idempotency-Key until the cart changes, so a retry after a network error cannot charge twice.
+    - After `PRICE_CHANGED`, `ITEM_NOT_IN_VERSION` or `PROFILE_NOT_AVAILABLE` the layout reloads and the cart moves onto the new version; removed items are named.
+    - Settings int keys ending in `_centavos` use the money input, so the variance limit is edited in pesos.
+14. **Benchmark.** The benchmark is a Pest test in the `benchmark` group, excluded from the default run and CI; `make bench` runs it and writes `storage/logs/pos-sale-benchmark.json`.
+15. **Test memory.** `phpunit.xml` sets `memory_limit` to 1G: with 1,450 tests the coverage report no longer fits in PHP's default 256M, locally or in CI.
+16. **Cash movements** take the same shared lock on the shift as a sale, so a movement can't land in a shift that is closing (security review).
+
 ## Consequences
 
 - `docs/openapi.yaml` gains `GET /pos/sales` and the supervisor shift close.

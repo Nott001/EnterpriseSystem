@@ -100,6 +100,10 @@ final readonly class Shifts
         PanDetector::assertClean(['reason' => $reason]);
 
         return $this->transactions->run(function () use ($shift, $type, $amountCentavos, $reason): ShiftRecord {
+            // Same shared lock as a sale: a movement can't land in a shift that is closing (its Z-reading is final).
+            if (ShiftRecord::query()->whereKey($shift->id)->sharedLock()->value('status') !== 'open') {
+                throw SalesErrors::noOpenShift();
+            }
             DB::table('pos_cash_movements')->insert([
                 'shift_id' => $shift->id, 'type' => $type, 'amount_centavos' => $amountCentavos, 'reason' => trim($reason),
                 'created_by' => $this->session->user()->ulid, 'occurred_at' => $this->clock->now()->format('Y-m-d H:i:s.u'),
