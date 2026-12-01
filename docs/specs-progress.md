@@ -9,7 +9,7 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 04 | Foundation and walking skeleton | Merged into `main` (PR #1, 2026-11-30) | `spec/04-foundation` (deleted) | [spec-04-foundation](reports/spec-04-foundation.md) |
 | 05 | Identity and access | Merged into `main` (PR #1, 2026-11-30) | `spec/05-identity-access` (deleted) | [spec-05-identity-access](reports/spec-05-identity-access.md) |
 | 06 | Admin shell, settings and audit viewer | Merged into `main` (PR #7, 2026-12-01) | `spec/06-admin-shell-settings-audit` | [spec-06-admin-shell-settings-audit](reports/spec-06-admin-shell-settings-audit.md) |
-| 07 | Employees | Built; awaiting the owner's review (not pushed) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
+| 07 | Employees | Merged into `main` (PR #8, 2026-12-01) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
 | 08 | POS catalog and builder | Not started | — | — |
 | 09 | POS selling | Not started | — | — |
 | 10 | Payroll | Not started | — | — |

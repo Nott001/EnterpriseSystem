@@ -1,6 +1,6 @@
 # Spec 07 — Employees: report
 
-- **Branch:** `spec/07-employees` (from `spec/06-admin-shell-settings-audit`, with `main` merged in after PR #7, so it carries the owner's Spec 06 fixes including the `/auth/me` 429 fix). Not pushed: pushing, the PR and the merge wait for the owner.
+- **Branch:** `spec/07-employees` (from `spec/06-admin-shell-settings-audit`, with `main` merged in after PR #7, so it carries the owner's Spec 06 fixes including the `/auth/me` 429 fix). Pushed and merged as PR #8 with the owner's approval.
 - **Plan:** `docs/superpowers/plans/2026-12-01-spec-07-employees.md`. Built sequentially by the lead, without subagents, at the owner's request.
 - **Decisions:** ADR 028 (items 1–15 from the grilling; 16–21 recorded during the build, for the owner's review).
 - **Date:** 2026-12-01
