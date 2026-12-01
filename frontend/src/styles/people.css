@@ -1,0 +1,75 @@
+/* Spec 07 People pages: the employee profile, reveal controls, the history and the export
+   dialog. Imported by the people page modules, so it loads with their lazy chunks.
+   Design-system tokens only. */
+
+/* Profile cards sit two across from 1024px; one column below. */
+@media (min-width: 1024px) {
+  .detail-grid--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A masked value and its Reveal button wrap together on narrow screens. */
+.reveal {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.reveal__value {
+  overflow-wrap: anywhere;
+}
+.reveal__value--shown {
+  font-weight: 600;
+}
+.reveal .field__error {
+  flex-basis: 100%;
+}
+
+.employee-photo {
+  display: block;
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  margin-bottom: var(--space-2);
+}
+
+/* History: newest first, one entry per item. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.timeline__item {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--border);
+  min-width: 0;
+}
+.timeline__head,
+.timeline__reason {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.timeline__changes {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-4);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Export columns: one column on phones, two from 480px. */
+.choice-list--columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-4);
+}
+@media (min-width: 480px) {
+  .choice-list--columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

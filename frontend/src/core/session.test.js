@@ -70,6 +70,16 @@ describe('session', () => {
     expect(s.can('')).toBe(false);
   });
 
+  it('can accepts "a|b" as either permission, like the API guards', async () => {
+    const s = createSession();
+    s.attach(fakeApi(() => ({ data: meBody() })));
+    await s.load();
+    expect(s.can('employees.read|users.read')).toBe(true);
+    expect(s.hasPermission('users.read|employees.read')).toBe(true);
+    expect(s.can('employees.read|employees.read_directory')).toBe(false);
+    expect(s.can('|')).toBe(false);
+  });
+
   it('a restricted stage counts as mfaPending', async () => {
     const s = createSession();
     s.attach(fakeApi(() => ({ data: meBody({ session: { ...meBody().session, stage: 'password_change' } }) })));
