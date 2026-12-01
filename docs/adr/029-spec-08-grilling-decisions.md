@@ -1,6 +1,6 @@
 # ADR 029 — Spec 08 grilling decisions
 
-- **Status:** Accepted (2026-12-01, Spec 08 grilling). The owner accepted every recommended answer.
+- **Status:** Accepted (2026-12-01, Spec 08 grilling). The owner accepted every recommended answer. Items 21–40 were recorded during the build, for the owner's review.
 - **Amends:** ADR 019 (a new `catalog.read` permission); 00 §4 (custom element names, item 17); Spec 08 §5 (three image endpoints and an unarchive action).
 
 ## Context
@@ -33,6 +33,29 @@ Spec 08 leaves several points open, and in a few places it conflicts with 01b, 0
 18. **Reorder.** Drag reorder uses Pointer Events (mouse, touch and pen). Every item and page also has move buttons and keyboard shortcuts, announced through a live region. No new dependency.
 19. **Demo data.** The demo seeder (local and staging only) creates the Food, Books and Pizza profiles and terminals T01 and T02, published as version 1. It creates no users and assigns no cashiers. The discount type seeder is reference data and runs everywhere.
 20. **Navigation.** A "POS admin" group, visible with `catalog.read`: Profiles (`/pos-admin`), Products (`/pos-admin/products`), Discounts (`/pos-admin/discounts`) and Terminals (`/pos-admin/terminals`). The builder is at `/pos-admin/profiles/:id`.
+
+## Decisions made during the build (for the owner's review)
+
+21. **Discount type seeder inserts only missing codes.** 01b describes `updateOrInsert`; that would reset rates an admin has changed on every deploy. Existing codes are left alone. **Deviation from 01b: owner to confirm.**
+22. **Number attributes are whole numbers** (no decimals), stored as JSON integers.
+23. **`CatalogReader::priceLine()` takes the published version number,** so Spec 09 prices a sale against the version the terminal loaded, not the latest.
+24. **New error codes:** `CATALOG_ITEM_NOT_IN_VERSION` (422, priceLine for a product not on that version), `CATALOG_MODIFIERS_INVALID` (422, bad modifier choice), `CATALOG_PROFILE_ARCHIVED` (409, editing or assigning an archived profile).
+25. **New endpoints:** `GET /catalog/terminals/eligible-users` (`catalog.manage`) for the cashier picker, and `PUT /catalog/profiles/{id}/products/{product}/attributes` for the product editor's per-profile block (item 6).
+26. **Duplicate does not copy the logo;** the copy starts without one.
+27. **Images are served live, not stored in snapshots.** A snapshot keeps whether a product or profile has an image; the bytes come from the current object.
+28. **Publishing with no changes is allowed** and creates a new version (useful to record a note).
+29. **Terminal assignment PUTs need no `If-Match`:** they replace the whole set, are audited with before and after, and are rare.
+30. **Modifier option ULIDs are new on every save** of a product's modifiers (the groups are replaced as a whole). Published snapshots keep the old IDs, so sales priced against them still work.
+31. **`problems` extension** on Problem Details: `CATALOG_PUBLISH_INVALID` and validate answer `problems: [{path, message, code?}]`; the frontend reads it into `ApiError.problems`.
+32. **Restore keeps the slug** of the current profile.
+33. **Default theme colour** for a new profile is `#2261FA` (the design system's primary, above 4.5:1 on white).
+34. **Demo seeder actor** is the zero ULID (`00000000000000000000000000`), because `published_by` is required and the seeder has no user.
+35. **"POS admin" navigation group** placed after "POS".
+36. **Authorization matrix:** a 403 with an object-level code (`TERMINAL_NOT_ASSIGNED`) counts as "allowed past the permission check" for a role that holds the permission. A role without it must still get `FORBIDDEN`.
+37. **User Accounts extensions** can register a custom renderer per key; Catalog uses it for the terminals list.
+38. **Profile actions** (duplicate, archive, unarchive) live in the builder header, not in the profiles table, because table rows are links.
+39. **Shared row links and reorder names** have a 44 px minimum width as well as height (short names like "Cola" fell below 44 px).
+40. **Focus after a move** stays on the moved row's control (the handle, or the pressed Move button, or the other one at the ends), and is restored after the save redraws the builder.
 
 ## Consequences
 
