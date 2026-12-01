@@ -48,6 +48,16 @@ final class GdImageReencoder implements ImageReencoder
         return $this->output($ok, (string) ob_get_clean());
     }
 
+    public function toWebp(string $bytes, int $maxSide, int $quality = 82): string
+    {
+        $canvas = $this->resampled($bytes, $maxSide, keepAlpha: true);
+
+        ob_start();
+        $ok = imagewebp($canvas, null, max(1, min(100, $quality)));
+
+        return $this->output($ok, (string) ob_get_clean());
+    }
+
     private function resampled(string $bytes, int $maxSide, bool $keepAlpha): \GdImage
     {
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);

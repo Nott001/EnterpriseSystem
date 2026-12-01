@@ -133,12 +133,13 @@ final readonly class AttributeSchema
 
     /**
      * Checks a placement's values against the schema. Unknown keys and wrong types are problems; a missing optional
-     * value is fine. Paths are `<prefix>.<key>`.
+     * value is fine. Paths are `<prefix>.<key>`. Saving a placement skips the required check (publish enforces it),
+     * so tiles can be placed before their values are filled in.
      *
      * @param  array<mixed>|null  $values
      * @return list<Problem>
      */
-    public function check(?array $values, string $prefix): array
+    public function check(?array $values, string $prefix, bool $enforceRequired = true): array
     {
         $values ??= [];
         $problems = [];
@@ -152,7 +153,7 @@ final readonly class AttributeSchema
             $path = "{$prefix}.{$field['key']}";
             $value = $values[$field['key']] ?? null;
             if ($value === null || $value === '') {
-                if ($field['required']) {
+                if ($field['required'] && $enforceRequired) {
                     $problems[] = new Problem($path, "{$field['label']} is required.");
                 }
 

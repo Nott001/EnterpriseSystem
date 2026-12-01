@@ -49,6 +49,7 @@ final class IdentitySeeder extends Seeder
         'employees.read_sensitive' => ['employees', 'Reveal sensitive employee fields', ['SUPER_ADMIN', 'HR']],
         'employees.read_pay_ids' => ['employees', 'Reveal employee government IDs and bank account', ['PAYROLL_OFFICER']],
         'employees.manage' => ['employees', 'Create and update employee records', ['SUPER_ADMIN', 'HR']],
+        'catalog.read' => ['catalog', 'View the POS catalog, profiles and terminals', ['SUPER_ADMIN', 'ADMIN', 'AUDITOR']],
         'catalog.manage' => ['catalog', 'Manage the POS catalog', ['SUPER_ADMIN', 'ADMIN']],
         'pos.sell' => ['sales', 'Sell on a POS terminal', ['SUPERVISOR', 'CASHIER']],
         'pos.authorize' => ['sales', 'Authorize voids, refunds and overrides', ['SUPERVISOR']],

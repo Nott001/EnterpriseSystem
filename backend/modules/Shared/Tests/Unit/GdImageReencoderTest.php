@@ -78,3 +78,16 @@ it('fills transparency with white when converting a PNG to JPEG', function (): v
     $rgb = imagecolorat($decoded, 2, 2);
     expect(($rgb >> 16) & 0xFF)->toBeGreaterThan(240);
 });
+
+it('re-encodes to WebP within the size limit without the EXIF segment', function (): void {
+    $out = (new GdImageReencoder)->toWebp(reencoderJpeg(1600, 400, orientation: 1), 480);
+    $info = getimagesizefromstring($out);
+
+    expect($info[2])->toBe(IMAGETYPE_WEBP)
+        ->and([$info[0], $info[1]])->toBe([480, 120])
+        ->and($out)->not->toContain('SECRET-GPS-MARKER');
+});
+
+it('refuses a non-image when asked for WebP', function (): void {
+    expect(fn () => (new GdImageReencoder)->toWebp('<?php echo 1;', 160))->toThrow(InvalidImage::class);
+});

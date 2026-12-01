@@ -208,3 +208,20 @@ it('passes field errors from a business-rule violation through', function (): vo
     expect($body['code'])->toBe('PASSWORD_POLICY')
         ->and($body['errors'])->toBe(['password' => ['Use at least 12 characters.']]);
 });
+
+it('adds a problems list for domain rules that carry one, dropping malformed entries', function (): void {
+    $request = Request::create('/api/v1/catalog/profiles/x/publish', 'POST');
+    $e = new DomainRuleViolation('CATALOG_PUBLISH_INVALID', 'Fix 2 problems before publishing.', ['problems' => [
+        ['path' => 'pages', 'message' => 'Add at least one subpage.'],
+        ['path' => 'profile.theme_color', 'message' => 'Low contrast.', 'code' => 'CATALOG_THEME_CONTRAST'],
+        ['path' => 7, 'message' => 'bad'],
+        'junk',
+    ]]);
+
+    $body = json_decode((string) app(ProblemDetailsRenderer::class)->render($e, $request)->getContent(), true);
+
+    expect($body['problems'])->toBe([
+        ['path' => 'pages', 'message' => 'Add at least one subpage.'],
+        ['path' => 'profile.theme_color', 'message' => 'Low contrast.', 'code' => 'CATALOG_THEME_CONTRAST'],
+    ])->and(array_keys($body))->toBe(['type', 'title', 'status', 'detail', 'instance', 'code', 'problems', 'trace_id']);
+});

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Modules\Catalog\Database\Seeders\DiscountTypeSeeder;
 use Modules\Identity\Database\Seeders\IdentitySeeder;
 
 /**
@@ -16,5 +17,6 @@ final class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(IdentitySeeder::class);
+        $this->call(DiscountTypeSeeder::class);
     }
 }

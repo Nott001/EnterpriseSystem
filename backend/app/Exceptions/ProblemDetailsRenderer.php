@@ -81,6 +81,10 @@ final class ProblemDetailsRenderer
         if ($errors !== null) {
             $body['errors'] = $errors;
         }
+        $problems = $e instanceof AppException ? self::problems($e->context()['problems'] ?? null) : null;
+        if ($problems !== null) {
+            $body['problems'] = $problems; // Extension member: publish problems with their paths (spec 08 §2).
+        }
         $body['trace_id'] = $traceId;
 
         return new JsonResponse(
@@ -159,6 +163,25 @@ final class ProblemDetailsRenderer
         foreach ($errors as $field => $messages) {
             if (is_string($field) && is_array($messages)) {
                 $clean[$field] = array_values(array_filter($messages, 'is_string'));
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @return list<array{path: string, message: string, code?: string}>|null
+     */
+    private static function problems(mixed $problems): ?array
+    {
+        if (! is_array($problems)) {
+            return null;
+        }
+        $clean = [];
+        foreach ($problems as $problem) {
+            if (is_array($problem) && is_string($problem['path'] ?? null) && is_string($problem['message'] ?? null)) {
+                $clean[] = ['path' => $problem['path'], 'message' => $problem['message']]
+                    + (is_string($problem['code'] ?? null) ? ['code' => $problem['code']] : []);
             }
         }
 
