@@ -32,7 +32,7 @@ return new class extends Migration
                 ->restrictOnDelete()->restrictOnUpdate();
         });
 
-        SchemaMacros::check('pos_authorizations', 'action', "action IN ('void','refund','variance','close_shift')");
+        SchemaMacros::check('pos_authorizations', 'action', "action IN ('void','refund','variance')");
     }
 
     public function down(): void

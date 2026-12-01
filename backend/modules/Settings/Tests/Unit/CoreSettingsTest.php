@@ -18,7 +18,7 @@ it('defines the four spec 06 groups with their keys', function (): void {
     $schema = coreSchema();
     $keys = fn (string $g) => array_map(fn ($d) => $d->key, $schema->group($g));
 
-    expect(CoreSettings::GROUPS)->toBe(['company', 'regional', 'security', 'privacy'])
+    expect(CoreSettings::GROUPS)->toBe(['company', 'regional', 'security', 'privacy', 'pos'])
         ->and($keys('company'))->toBe(['legal_name', 'trade_name', 'address', 'tin', 'contact_email', 'contact_phone', 'receipt_header', 'receipt_footer', 'logo_key'])
         ->and($keys('regional'))->toBe(['timezone', 'date_format', 'currency_display'])
         ->and($keys('security'))->toBe(['idle_minutes', 'absolute_hours', 'cashier_idle_minutes', 'lockout_threshold', 'password_min_length', 'mfa_extra_roles'])

@@ -14,7 +14,7 @@ return new class extends Migration
     {
         Schema::create('pos_cash_counts', function (Blueprint $table): void {
             $table->unsignedBigInteger('shift_id');
-            $table->unsignedInteger('denomination_centavos');
+            $table->unsignedBigInteger('denomination_centavos'); // BIGINT like every *_centavos column (01b §3 lint)
             $table->unsignedInteger('count');
             $table->primary(['shift_id', 'denomination_centavos']);
             $table->foreign('shift_id', 'fk_pos_cash_counts_shift')->references('id')->on('pos_shifts')

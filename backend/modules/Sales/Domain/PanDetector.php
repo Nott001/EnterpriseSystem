@@ -36,7 +36,9 @@ final class PanDetector
     {
         foreach ($fields as $field => $value) {
             if ($value !== null && self::contains($value)) {
-                throw new DomainRuleViolation(self::CODE, 'Remove the card number. This app never records card numbers.', ['field' => $field]);
+                $message = 'Remove the card number. This app never records card numbers.';
+
+                throw new DomainRuleViolation(self::CODE, $message, ['field' => $field, 'errors' => [$field => [$message]]]);
             }
         }
     }
