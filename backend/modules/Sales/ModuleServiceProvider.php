@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Sales;
 
+use Modules\Sales\Contracts\SalesReader;
 use Modules\Sales\Infrastructure\Console\ReceiptBurstCommand;
+use Modules\Sales\Infrastructure\DatabaseSalesReader;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
@@ -12,6 +14,11 @@ use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProv
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
 {
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        SalesReader::class => DatabaseSalesReader::class,
+    ];
+
     /** Permit numbers on a BIR-accredited receipt: letters, digits, spaces, - and /. */
     private const PERMIT_PATTERN = '/^[A-Za-z0-9 \/-]*$/';
 
