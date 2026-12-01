@@ -33,7 +33,7 @@ Changing it breaks the exact search and the uniqueness of SSS and TIN until ever
 
 ## D. `ORIGIN_VERIFY_SECRET`
 
-It is in the Terraform state (ADR 030 item 12 amendment). The site answers 403 between steps 1 and 2, so plan some minutes of downtime.
+It is in the Terraform state (ADR 032 item 12 amendment). The site answers 403 between steps 1 and 2, so plan some minutes of downtime.
 
 1. Apply with `-replace=module.cdn.random_password.origin_verify`.
 2. Deploy the next tag, which renders nginx with the new value.

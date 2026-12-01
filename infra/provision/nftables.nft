@@ -1,5 +1,5 @@
 #!/usr/sbin/nft -f
-# Only root may reach instance metadata, so application code cannot use the host role (ADR 030 item 11).
+# Only root may reach instance metadata, so application code cannot use the host role (ADR 032 item 11).
 table inet erp
 delete table inet erp
 table inet erp {

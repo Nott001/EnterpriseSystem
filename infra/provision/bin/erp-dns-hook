@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# certbot DNS-01 hook for Cloudflare: erp-dns-hook auth|cleanup (ADR 030 item 15). The token goes to curl on stdin,
+# certbot DNS-01 hook for Cloudflare: erp-dns-hook auth|cleanup (ADR 032 item 15). The token goes to curl on stdin,
 # never on the command line.
 set -euo pipefail
 declare -A host; while IFS=$'\t' read -r k v; do host[$k]="$v"; done < <(/usr/local/sbin/erp-params host)

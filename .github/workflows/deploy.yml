@@ -1,4 +1,4 @@
-# Release to the preview environment (spec 13 section 5, SDLC-06, ADR 030 item 16).
+# Release to the preview environment (spec 13 section 5, SDLC-06, ADR 032 item 16).
 # A signed v* tag on main starts a deploy. For a rollback, run this workflow on a v* tag and choose "rollback".
 name: Deploy
 

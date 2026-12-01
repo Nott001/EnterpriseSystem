@@ -27,7 +27,7 @@ variable "secrets_version" {
   type        = number
 }
 
-# Ephemeral values never reach the plan or the state (ADR 030 item 12).
+# Ephemeral values never reach the plan or the state (ADR 032 item 12).
 ephemeral "random_password" "this" {
   for_each = toset(["db-master", "db-migrator", "db-app", "db-readonly", "app-key", "blind-index"])
   length   = each.key == "app-key" ? 32 : 40
@@ -107,8 +107,8 @@ resource "aws_db_instance" "this" {
   #checkov:skip=CKV_AWS_353:Performance Insights does not support this class with MySQL
   #checkov:skip=CKV_AWS_354:Performance Insights is off
   #checkov:skip=CKV_AWS_161:the application connects with database users (01b section 7)
-  #checkov:skip=CKV_AWS_293:off only for the disposable preview (ADR 030 item 9)
-  #checkov:skip=CKV_AWS_133:retention is an input, 1 day on the Free plan (ADR 030 item 6)
+  #checkov:skip=CKV_AWS_293:off only for the disposable preview (ADR 032 item 9)
+  #checkov:skip=CKV_AWS_133:retention is an input, 1 day on the Free plan (ADR 032 item 6)
   #checkov:skip=CKV2_AWS_69:require_secure_transport is set through a dynamic block and covered by a test
   identifier                      = var.name
   engine                          = "mysql"

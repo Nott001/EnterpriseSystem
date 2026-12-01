@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints NAME<TAB>VALUE for one parameter group: app, host or deploy. Root only; see ADR 030 items 11 and 12.
+# Prints NAME<TAB>VALUE for one parameter group: app, host or deploy. Root only; see ADR 032 items 11 and 12.
 set -euo pipefail
 : "${ERP_PARAM_PREFIX:=$(cat /etc/erp/param-prefix)}"
 aws ssm get-parameters-by-path --region ap-southeast-1 --with-decryption --output json --path "$ERP_PARAM_PREFIX/$1" |

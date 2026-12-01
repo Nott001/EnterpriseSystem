@@ -128,7 +128,7 @@ module "budget" {
   anomaly_monitor = var.anomaly_monitor
 }
 
-# --- email (SES sandbox, ADR 030 item 7) ---
+# --- email (SES sandbox, ADR 032 item 7) ---
 
 resource "aws_sesv2_email_identity" "this" {
   email_identity = var.mail_domain

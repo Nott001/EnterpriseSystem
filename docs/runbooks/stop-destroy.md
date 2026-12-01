@@ -1,6 +1,6 @@
 # Stop or destroy the preview
 
-Everything draws on the Free plan credits (ADR 031), so stop what you do not use.
+Everything draws on the Free plan credits (ADR 033), so stop what you do not use.
 
 ## Stop for some days
 

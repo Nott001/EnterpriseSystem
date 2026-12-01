@@ -2,7 +2,7 @@
 
 **Goal:** Terraform, host provisioning, deploy pipeline, backups, monitoring and runbooks for a disposable synthetic-data preview, validated without touching AWS.
 
-**Read with:** `project-prompt-specs/13-aws-deployment.md`, ADR 030, ADR 031.
+**Read with:** `project-prompt-specs/13-aws-deployment.md`, ADR 032, ADR 033.
 
 **Branch and isolation:** `spec/13-aws-deployment` in `.worktrees/spec13`, from `origin/main` (Specs 04–07). Spec 08 is being built in the main checkout; this work does not touch it. Tests use `infra/scripts/wt.sh` with schema `erp_test_spec13`. `make e2e` is not run from here because it resets the shared `erp_dev`. Built sequentially, without subagents.
 
@@ -55,5 +55,5 @@ Terraform 1.11+ with the AWS and random providers (locked), tflint, checkov, She
 
 ## Risks
 - The development disk has about 2 GB free. The AWS provider alone needs several hundred MB, so free about 10 GB before the build.
-- Expected merge conflicts with Spec 08: `docs/specs-progress.md`, `docs/CHANGELOG.md`. ADR 029 belongs to Spec 08; this branch starts at 030. Spec 08's larger upload routes must be added to the preview nginx file when both are merged; a parity test fails until then.
+- Expected merge conflicts with Spec 08: `docs/specs-progress.md`, `docs/CHANGELOG.md`. ADR 029 belongs to Spec 08; this branch used 030 and 031 at first and now uses 032 and 033, because Spec 09 took 030. Spec 08's larger upload routes must be added to the preview nginx file when both are merged; a parity test fails until then.
 - After Spec 08 merges, its demo seeder may run in `staging`; the deploy runs reference seeders, and demo data only when a variable asks for it.

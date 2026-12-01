@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Daily logical dump to the encrypted backups bucket (ADR 030 item 6). The host role can only add dumps.
+# Daily logical dump to the encrypted backups bucket (ADR 032 item 6). The host role can only add dumps.
 set -euo pipefail
 umask 077
 tmp="$(mktemp -d /var/tmp/erp-dump.XXXXXX)"; trap 'rm -rf "$tmp"' EXIT

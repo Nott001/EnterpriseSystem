@@ -1,12 +1,12 @@
-# ADR 030 — Spec 13 grilling decisions
+# ADR 032 — Spec 13 grilling decisions
 
-- **Status:** Accepted (2026-12-01). Items 1–7 are the owner's answers; items 8–17 are proposed with the plan and become accepted when the plan is approved.
+- **Status:** Accepted (2026-12-01). Items 1–7 are the owner's answers; items 8–17 were accepted with the plan. Items 18–24 were recorded during the build, for the owner's review. Commits before the renumbering call this ADR 030 and the next one ADR 031.
 - **Deviates from:** `13-aws-deployment.md` §2, §4, §5 where stated
 
 ## Owner's decisions
 
 1. **Scope.** This session builds and validates offline. Nothing is applied to AWS.
-2. **Account.** A new AWS account on the credit-based Free plan (see ADR 031).
+2. **Account.** A new AWS account on the credit-based Free plan (see ADR 033).
 3. **What is deployed.** A disposable preview of the completed specs with synthetic data only. It is not production. Real data is forbidden.
 4. **Repository.** The owner makes it public, which enables a required reviewer and branch protection.
 5. **DNS.** The domain is registered at Porkbun; Cloudflare hosts all DNS. Records are "DNS only" (not proxied).
@@ -25,6 +25,16 @@
 15. **Origin certificate.** Let's Encrypt by DNS-01. A small hook script calls the Cloudflare API with a token limited to DNS edit on the one zone. A failed renewal raises an alarm. The host must treat this token as sensitive: Cloudflare cannot scope it to one record.
 16. **Deploy trust.** The trigger is a `v*` tag on `main`. The AWS trust policy accepts only the `preview` GitHub environment, which has the owner as reviewer and allows only `v*` tags. The spec's `refs/heads/main` subject would reject tag-triggered runs. Terraform plans use a separate read-only role that cannot read secret parameters; fork pull requests get no AWS access.
 17. **`disable_functions`, `open_basedir`.** They apply to the php-fpm pool only; command-line artisan needs process functions. OPcache preload is left off, because it needs a full restart per release and conflicts with reload on symlink switch.
+
+## Recorded during the build (for the owner's review)
+
+18. **Amends item 12.** The CloudFront origin secret is the exception: the provider has no write-only field for an origin header, so it is in the Terraform state and the plan role can read it. The state bucket is private, encrypted and TLS-only, and the origin also admits only CloudFront addresses.
+19. **Password rotation.** A release gives `app_rw` a second password with `RETAIN CURRENT PASSWORD`, so the live release and one rollback keep working. The owner discards the old one afterwards (key-rotation runbook).
+20. **`X-Robots-Tag: noindex`.** Outside the spec. CloudFront adds it, because a synthetic-data preview should not be in search results. Production removes it.
+21. **Public logs.** Job logs of a public repository are public. The release job prints only the Run Command ID and status, and the plan job prints only resource addresses and counts.
+22. **Rollback of the page.** A release stores its `index.html` beside its archive, and old assets stay in the web bucket, so a rollback can put back the matching page. The deploy role may read only those pages.
+23. **Object ACLs.** Laravel's S3 driver sends `ACL: private`, so the media, exports and backups buckets use `BucketOwnerPreferred` and the runtime role has `s3:PutObjectAcl`. Public access stays blocked at the bucket.
+24. **Host address.** The instance has only its Elastic IP; automatic public addresses are off. nginx answers an unknown host name from its own default server.
 
 ## Consequences
 

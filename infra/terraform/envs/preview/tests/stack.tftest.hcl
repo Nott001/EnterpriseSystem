@@ -81,7 +81,7 @@ run "database" {
   }
   assert {
     condition     = module.database.instance.backup_retention_period == 1
-    error_message = "ADR 030 item 6."
+    error_message = "ADR 032 item 6."
   }
 }
 
@@ -117,7 +117,7 @@ run "cdn" {
   }
   assert {
     condition     = length(module.cdn.custom_error_responses) == 0
-    error_message = "Distribution-wide error pages would corrupt API errors (ADR 030 item 13)."
+    error_message = "Distribution-wide error pages would corrupt API errors (ADR 032 item 13)."
   }
   assert {
     condition     = module.cdn.csp == "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://erp.example.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; require-trusted-types-for 'script'"
@@ -133,11 +133,11 @@ run "iam" {
   command = apply
   assert {
     condition     = module.iam.deploy_subject == "repo:example-org/example-repo:environment:preview"
-    error_message = "ADR 030 item 16."
+    error_message = "ADR 032 item 16."
   }
   assert {
     condition     = module.iam.plan_subject == "repo:example-org/example-repo:pull_request"
-    error_message = "ADR 030 item 16."
+    error_message = "ADR 032 item 16."
   }
   assert {
     condition = alltrue([for s in concat(module.iam.runtime_statements, module.iam.deploy_statements) :
@@ -146,7 +146,7 @@ run "iam" {
   }
   assert {
     condition     = length([for s in module.iam.runtime_statements : s if anytrue([for a in s.actions : startswith(a, "ssm:")])]) == 0
-    error_message = "ADR 030 item 11: the application identity cannot read secrets."
+    error_message = "ADR 032 item 11: the application identity cannot read secrets."
   }
   assert {
     condition     = length([for s in module.iam.runtime_statements : s if s.sid == "AddAuditExports" && jsonencode(s.actions) == jsonencode(["s3:PutObject", "s3:PutObjectAcl"])]) == 1
@@ -166,7 +166,7 @@ run "monitoring" {
   }
   assert {
     condition     = toset(module.budget.thresholds) == toset(["1", "5", "10", "25", "50", "90"])
-    error_message = "INF-06 and ADR 031."
+    error_message = "INF-06 and ADR 033."
   }
 }
 

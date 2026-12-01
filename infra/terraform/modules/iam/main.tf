@@ -55,7 +55,7 @@ locals {
   plan_subject   = "repo:${var.github_repo}:pull_request"
   oidc           = "token.actions.githubusercontent.com"
 
-  # The application's identity (ADR 030 item 11): its own objects and outgoing mail. No parameters, no deletes on
+  # The application's identity (ADR 032 item 11): its own objects and outgoing mail. No parameters, no deletes on
   # backups, no reads of dumps or the audit archive.
   runtime_statements = [
     { sid = "AppFiles", actions = ["s3:GetObject", "s3:PutObject", "s3:PutObjectAcl", "s3:DeleteObject"],

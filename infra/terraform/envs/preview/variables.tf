@@ -27,7 +27,7 @@ variable "github_repo" {
 }
 
 variable "disposable" {
-  description = "No deletion protection, final snapshot or Object Lock (ADR 030 item 9)."
+  description = "No deletion protection, final snapshot or Object Lock (ADR 032 item 9)."
   type        = bool
   default     = true
   validation {

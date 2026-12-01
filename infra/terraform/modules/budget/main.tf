@@ -12,7 +12,7 @@ variable "anomaly_monitor" {
 }
 
 locals {
-  # Net cost after credits (INF-06), and gross cost so credit burn is visible (ADR 031).
+  # Net cost after credits (INF-06), and gross cost so credit burn is visible (ADR 033).
   budgets = {
     net   = { credits = true, limits = ["1", "5", "10"] }
     gross = { credits = false, limits = ["25", "50", "90"] }

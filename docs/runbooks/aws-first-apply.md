@@ -1,6 +1,6 @@
 # First apply on AWS (owner)
 
-Builds the disposable preview (ADR 030). Synthetic data only. Commands run on the owner's machine with Terraform 1.11 or later and the AWS CLI v2. Read [ADR 031](../adr/031-aws-free-tier.md) again on the day: the Free plan terms change.
+Builds the disposable preview (ADR 032). Synthetic data only. Commands run on the owner's machine with Terraform 1.11 or later and the AWS CLI v2. Read [ADR 033](../adr/033-aws-free-tier.md) again on the day: the Free plan terms change.
 
 ## 1. Account (INF-04)
 
@@ -61,7 +61,7 @@ Add its validation CNAME in Cloudflare as **DNS only**. The value is in the AWS 
 terraform -chdir=infra/terraform/envs/preview apply
 ```
 
-If it stops midway, run it again with `secrets_version` raised by one. Passwords are never stored in state, so after a partial apply the database and Parameter Store could otherwise hold different ones. If the Free plan refuses a service, stop and record it in ADR 031. A refused anomaly monitor can be turned off with `anomaly_monitor = false`.
+If it stops midway, run it again with `secrets_version` raised by one. Passwords are never stored in state, so after a partial apply the database and Parameter Store could otherwise hold different ones. If the Free plan refuses a service, stop and record it in ADR 033. A refused anomaly monitor can be turned off with `anomaly_monitor = false`.
 
 Add the rest of the `cloudflare_records` output in Cloudflare as **DNS only**. If the zone already has a CAA record for the root name, add Amazon and Let's Encrypt to it.
 
