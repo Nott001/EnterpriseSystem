@@ -1,0 +1,2641 @@
+[
+ {
+  "name": "POS-01 legacy discounts",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 19100,
+     "modifier_deltas_centavos": [],
+     "qty": 3,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR",
+      "kind": "percent_line",
+      "rate_ppm": 300000,
+      "requires_reference": false
+     }
+    },
+    {
+     "kind": "item",
+     "price_centavos": 9800,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "REGULAR",
+      "kind": "percent_line",
+      "rate_ppm": 100000,
+      "requires_reference": false
+     }
+    }
+   ],
+   "payments": [
+    {
+     "method": "CASH",
+     "amount_centavos": 100000
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 19100,
+     "line_gross_centavos": 57300,
+     "discount_centavos": 17190,
+     "line_net_centavos": 40110,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    },
+    {
+     "unit_price_centavos": 9800,
+     "line_gross_centavos": 19600,
+     "discount_centavos": 1960,
+     "line_net_centavos": 17640,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 5,
+   "gross_total_centavos": 76900,
+   "discount_total_centavos": 19150,
+   "amount_due_centavos": 57750,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": {
+    "paid_cash_centavos": 100000,
+    "paid_noncash_centavos": 0,
+    "paid_total_centavos": 100000,
+    "change_centavos": 42250
+   }
+  }
+ },
+ {
+  "name": "POS-02 bundle and item",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "bundle",
+     "price_centavos": 100000,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": false,
+     "bundle_discount_ppm": 200000,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 12500,
+     "modifier_deltas_centavos": [],
+     "qty": 3,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ],
+   "payments": [
+    {
+     "method": "CASH",
+     "amount_centavos": 200000
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 100000,
+     "line_gross_centavos": 200000,
+     "discount_centavos": 40000,
+     "line_net_centavos": 160000,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    },
+    {
+     "unit_price_centavos": 12500,
+     "line_gross_centavos": 37500,
+     "discount_centavos": 0,
+     "line_net_centavos": 37500,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 5,
+   "gross_total_centavos": 237500,
+   "discount_total_centavos": 40000,
+   "amount_due_centavos": 197500,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": {
+    "paid_cash_centavos": 200000,
+    "paid_noncash_centavos": 0,
+    "paid_total_centavos": 200000,
+    "change_centavos": 2500
+   }
+  }
+ },
+ {
+  "name": "POS-03 modifiers",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 35000,
+     "modifier_deltas_centavos": [
+      12000
+     ],
+     "qty": 2,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "EMPLOYEE",
+      "kind": "percent_line",
+      "rate_ppm": 150000,
+      "requires_reference": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 47000,
+     "line_gross_centavos": 94000,
+     "discount_centavos": 14100,
+     "line_net_centavos": 79900,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 2,
+   "gross_total_centavos": 94000,
+   "discount_total_centavos": 14100,
+   "amount_due_centavos": 79900,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": null
+  }
+ },
+ {
+  "name": "POS-04 VAT and statutory",
+  "input": {
+   "tax_mode": "vat_inclusive",
+   "vat_ppm": 120000,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 11200,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR_PWD_STATUTORY",
+      "kind": "statutory_senior_pwd",
+      "rate_ppm": 200000,
+      "requires_reference": true
+     },
+     "reference": "SC-12345"
+    },
+    {
+     "kind": "item",
+     "price_centavos": 22400,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "NONE",
+      "kind": "none",
+      "rate_ppm": 0,
+      "requires_reference": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 11200,
+     "line_gross_centavos": 11200,
+     "discount_centavos": 3200,
+     "line_net_centavos": 8000,
+     "vat_exempt": true,
+     "vat_exemption_centavos": 1200
+    },
+    {
+     "unit_price_centavos": 22400,
+     "line_gross_centavos": 22400,
+     "discount_centavos": 0,
+     "line_net_centavos": 22400,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 2,
+   "gross_total_centavos": 33600,
+   "discount_total_centavos": 3200,
+   "amount_due_centavos": 30400,
+   "vatable_sales_centavos": 20000,
+   "vat_amount_centavos": 2400,
+   "vat_exempt_sales_centavos": 8000,
+   "payment": null
+  }
+ },
+ {
+  "name": "POS-05 rounding half up",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 3333,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "REGULAR",
+      "kind": "percent_line",
+      "rate_ppm": 100000,
+      "requires_reference": false
+     }
+    },
+    {
+     "kind": "item",
+     "price_centavos": 5,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "REGULAR",
+      "kind": "percent_line",
+      "rate_ppm": 100000,
+      "requires_reference": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 3333,
+     "line_gross_centavos": 3333,
+     "discount_centavos": 333,
+     "line_net_centavos": 3000,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    },
+    {
+     "unit_price_centavos": 5,
+     "line_gross_centavos": 5,
+     "discount_centavos": 1,
+     "line_net_centavos": 4,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 2,
+   "gross_total_centavos": 3338,
+   "discount_total_centavos": 334,
+   "amount_due_centavos": 3004,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": null
+  }
+ },
+ {
+  "name": "POS-06 insufficient payment",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 19100,
+     "modifier_deltas_centavos": [],
+     "qty": 3,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR",
+      "kind": "percent_line",
+      "rate_ppm": 300000,
+      "requires_reference": false
+     }
+    },
+    {
+     "kind": "item",
+     "price_centavos": 9800,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "REGULAR",
+      "kind": "percent_line",
+      "rate_ppm": 100000,
+      "requires_reference": false
+     }
+    }
+   ],
+   "payments": [
+    {
+     "method": "CASH",
+     "amount_centavos": 50000
+    }
+   ]
+  },
+  "expected": {
+   "error": "PAYMENT_INSUFFICIENT"
+  }
+ },
+ {
+  "name": "POS-07 split tender",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "bundle",
+     "price_centavos": 100000,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": false,
+     "bundle_discount_ppm": 200000,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 12500,
+     "modifier_deltas_centavos": [],
+     "qty": 3,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ],
+   "payments": [
+    {
+     "method": "CARD_EXTERNAL",
+     "amount_centavos": 100000
+    },
+    {
+     "method": "CASH",
+     "amount_centavos": 100000
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 100000,
+     "line_gross_centavos": 200000,
+     "discount_centavos": 40000,
+     "line_net_centavos": 160000,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    },
+    {
+     "unit_price_centavos": 12500,
+     "line_gross_centavos": 37500,
+     "discount_centavos": 0,
+     "line_net_centavos": 37500,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 5,
+   "gross_total_centavos": 237500,
+   "discount_total_centavos": 40000,
+   "amount_due_centavos": 197500,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": {
+    "paid_cash_centavos": 100000,
+    "paid_noncash_centavos": 100000,
+    "paid_total_centavos": 200000,
+    "change_centavos": 2500
+   }
+  }
+ },
+ {
+  "name": "POS-08 non-cash over the amount due",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "bundle",
+     "price_centavos": 100000,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": false,
+     "bundle_discount_ppm": 200000,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 12500,
+     "modifier_deltas_centavos": [],
+     "qty": 3,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ],
+   "payments": [
+    {
+     "method": "CARD_EXTERNAL",
+     "amount_centavos": 200000
+    }
+   ]
+  },
+  "expected": {
+   "error": "NONCASH_EXCEEDS_DUE"
+  }
+ },
+ {
+  "name": "POS-09 statutory discount without a reference",
+  "input": {
+   "tax_mode": "vat_inclusive",
+   "vat_ppm": 120000,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 11200,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR_PWD_STATUTORY",
+      "kind": "statutory_senior_pwd",
+      "rate_ppm": 200000,
+      "requires_reference": true
+     },
+     "reference": "  "
+    }
+   ]
+  },
+  "expected": {
+   "error": "DISCOUNT_REFERENCE_REQUIRED"
+  }
+ },
+ {
+  "name": "POS-10 percent discount on a bundle",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "bundle",
+     "price_centavos": 100000,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": false,
+     "bundle_discount_ppm": 200000,
+     "discount": {
+      "code": "REGULAR",
+      "kind": "percent_line",
+      "rate_ppm": 100000,
+      "requires_reference": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "error": "DISCOUNT_NOT_ELIGIBLE"
+  }
+ },
+ {
+  "name": "percent discount on a product that is not discount eligible",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 5000,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": false,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR",
+      "kind": "percent_line",
+      "rate_ppm": 300000,
+      "requires_reference": false
+     }
+    }
+   ]
+  },
+  "expected": {
+   "error": "DISCOUNT_NOT_ELIGIBLE"
+  }
+ },
+ {
+  "name": "statutory discount on a profile without VAT",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 11200,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR_PWD_STATUTORY",
+      "kind": "statutory_senior_pwd",
+      "rate_ppm": 200000,
+      "requires_reference": true
+     },
+     "reference": "SC-1"
+    }
+   ]
+  },
+  "expected": {
+   "error": "DISCOUNT_NOT_ALLOWED"
+  }
+ },
+ {
+  "name": "quantity 0 is out of range",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 0,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ]
+  },
+  "expected": {
+   "error": "QTY_OUT_OF_RANGE"
+  }
+ },
+ {
+  "name": "quantity 10000 is out of range",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 10000,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ]
+  },
+  "expected": {
+   "error": "QTY_OUT_OF_RANGE"
+  }
+ },
+ {
+  "name": "quantity 9999 is allowed",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 100000,
+     "modifier_deltas_centavos": [],
+     "qty": 9999,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 100000,
+     "line_gross_centavos": 999900000,
+     "discount_centavos": 0,
+     "line_net_centavos": 999900000,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 9999,
+   "gross_total_centavos": 999900000,
+   "discount_total_centavos": 0,
+   "amount_due_centavos": 999900000,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": null
+  }
+ },
+ {
+  "name": "a line over ten million pesos is out of range",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 1000000000,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ]
+  },
+  "expected": {
+   "error": "LINE_AMOUNT_OUT_OF_RANGE"
+  }
+ },
+ {
+  "name": "an empty cart",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": []
+  },
+  "expected": {
+   "error": "CART_EMPTY"
+  }
+ },
+ {
+  "name": "exact cash gives no change",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 19100,
+     "modifier_deltas_centavos": [],
+     "qty": 3,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "SENIOR",
+      "kind": "percent_line",
+      "rate_ppm": 300000,
+      "requires_reference": false
+     }
+    },
+    {
+     "kind": "item",
+     "price_centavos": 9800,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "REGULAR",
+      "kind": "percent_line",
+      "rate_ppm": 100000,
+      "requires_reference": false
+     }
+    }
+   ],
+   "payments": [
+    {
+     "method": "CASH",
+     "amount_centavos": 57750
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 19100,
+     "line_gross_centavos": 57300,
+     "discount_centavos": 17190,
+     "line_net_centavos": 40110,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    },
+    {
+     "unit_price_centavos": 9800,
+     "line_gross_centavos": 19600,
+     "discount_centavos": 1960,
+     "line_net_centavos": 17640,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 5,
+   "gross_total_centavos": 76900,
+   "discount_total_centavos": 19150,
+   "amount_due_centavos": 57750,
+   "vatable_sales_centavos": 0,
+   "vat_amount_centavos": 0,
+   "vat_exempt_sales_centavos": 0,
+   "payment": {
+    "paid_cash_centavos": 57750,
+    "paid_noncash_centavos": 0,
+    "paid_total_centavos": 57750,
+    "change_centavos": 0
+   }
+  }
+ },
+ {
+  "name": "VAT-inclusive cart without exempt lines",
+  "input": {
+   "tax_mode": "vat_inclusive",
+   "vat_ppm": 120000,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 11200,
+     "modifier_deltas_centavos": [],
+     "qty": 2,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": {
+      "code": "NONE",
+      "kind": "none",
+      "rate_ppm": 0,
+      "requires_reference": false
+     }
+    }
+   ],
+   "payments": [
+    {
+     "method": "CASH",
+     "amount_centavos": 30000
+    }
+   ]
+  },
+  "expected": {
+   "lines": [
+    {
+     "unit_price_centavos": 11200,
+     "line_gross_centavos": 22400,
+     "discount_centavos": 0,
+     "line_net_centavos": 22400,
+     "vat_exempt": false,
+     "vat_exemption_centavos": 0
+    }
+   ],
+   "total_qty": 2,
+   "gross_total_centavos": 22400,
+   "discount_total_centavos": 0,
+   "amount_due_centavos": 22400,
+   "vatable_sales_centavos": 20000,
+   "vat_amount_centavos": 2400,
+   "vat_exempt_sales_centavos": 0,
+   "payment": {
+    "paid_cash_centavos": 30000,
+    "paid_noncash_centavos": 0,
+    "paid_total_centavos": 30000,
+    "change_centavos": 7600
+   }
+  }
+ },
+ {
+  "name": "201 lines is too many",
+  "input": {
+   "tax_mode": "none",
+   "vat_ppm": 0,
+   "lines": [
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    },
+    {
+     "kind": "item",
+     "price_centavos": 100,
+     "modifier_deltas_centavos": [],
+     "qty": 1,
+     "discount_eligible": true,
+     "bundle_discount_ppm": null,
+     "discount": null
+    }
+   ]
+  },
+  "expected": {
+   "error": "CART_TOO_LARGE"
+  }
+ }
+]

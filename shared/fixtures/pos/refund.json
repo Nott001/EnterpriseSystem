@@ -1,0 +1,61 @@
+[
+ {
+  "name": "POS-11 refund 1 of 3",
+  "input": {
+   "line_net_centavos": 40110,
+   "qty": 3,
+   "refunded_qty": 0,
+   "refunded_amount_centavos": 0,
+   "refund_qty": 1
+  },
+  "expected": 13370
+ },
+ {
+  "name": "POS-11 then the last 2 of 3 take the remainder",
+  "input": {
+   "line_net_centavos": 40110,
+   "qty": 3,
+   "refunded_qty": 1,
+   "refunded_amount_centavos": 13370,
+   "refund_qty": 2
+  },
+  "expected": 26740
+ },
+ {
+  "name": "a whole line at once",
+  "input": {
+   "line_net_centavos": 40110,
+   "qty": 3,
+   "refunded_qty": 0,
+   "refunded_amount_centavos": 0,
+   "refund_qty": 3
+  },
+  "expected": 40110
+ },
+ {
+  "name": "more than remains",
+  "input": {
+   "line_net_centavos": 40110,
+   "qty": 3,
+   "refunded_qty": 2,
+   "refunded_amount_centavos": 26740,
+   "refund_qty": 2
+  },
+  "expected": {
+   "error": "REFUND_EXCEEDS_REMAINING"
+  }
+ },
+ {
+  "name": "zero quantity",
+  "input": {
+   "line_net_centavos": 40110,
+   "qty": 3,
+   "refunded_qty": 0,
+   "refunded_amount_centavos": 0,
+   "refund_qty": 0
+  },
+  "expected": {
+   "error": "QTY_OUT_OF_RANGE"
+  }
+ }
+]
