@@ -109,7 +109,7 @@ ci-php: ## Pint, PHPStan, Deptrac, Pest with coverage >= 80% on Domain/Applicati
 	$(PHP) ./vendor/bin/pint --test
 	$(PHP) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) ./vendor/bin/deptrac analyse --no-progress
-	$(PHP) ./vendor/bin/pest --coverage --min=80
+	$(PHP) php -d memory_limit=1G ./vendor/bin/pest --coverage --min=80
 
 ci-js: ## ESLint, Prettier, tsc, Vitest, production build and size budget
 	$(NODE) sh -c "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run size"

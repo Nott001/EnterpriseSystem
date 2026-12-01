@@ -1,6 +1,6 @@
 # Spec 13 — AWS deployment: report
 
-- **Branch:** `spec/13-aws-deployment`, from `main` at `84bd267` (Specs 04–07). Not pushed.
+- **Branch:** `spec/13-aws-deployment`, from `main` at `84bd267` (Specs 04–07), with `main` at `41adf3c` (Spec 08) merged in on 2026-12-02 at the owner's request. Not pushed.
 - **Plan:** `docs/superpowers/plans/2026-12-01-spec-13-aws-deployment.md`. Built sequentially, without subagents.
 - **Decisions:** ADR 032 (items 18–24 for review) and ADR 033.
 - **Date:** 2026-12-02
@@ -38,8 +38,8 @@
 
 ## 3. Test and analysis output
 
-- **Host test** (`make ci-host`): 91 checks, all passed. At 84 checks it also passed with production-only Composer packages. All passed again on the result of merging this branch with `main` after Spec 08 (extracted to a folder; no merge was made), including Spec 08's demo seeder and upload routes.
-- **PHP:** 1077 tests passed; Pint, PHPStan and Deptrac clean; OpenAPI 62 operations match; `composer audit` clean. Coverage 96.5 % (floor 80 %). The first run failed two rate limit tests, because the local `.env` has the e2e value 1000; they pass with the documented 120.
+- **Host test** (`make ci-host`): 91 checks, all passed. At 84 checks it also passed with production-only Composer packages. All passed again after `main` was merged in, including Spec 08's demo seeder and upload routes.
+- **PHP (after the merge):** 1174 tests passed (1077 before); Pint, PHPStan and Deptrac clean; OpenAPI 106 operations match; `composer audit` clean. Coverage 95.5 % (floor 80 %). The coverage report ran out of PHP's 256 MB after the merge, which would have failed CI, so `make ci-php` now gives Pest 1 GB, as PHPStan already had. The first run failed two rate limit tests, because the local `.env` has the e2e value 1000; they pass with the documented 120.
 - **Semgrep:** 0 findings, after three real matches were removed by design. **Gitleaks:** clean. **ShellCheck:** clean, also on the workflow scripts.
 - **Not run:** JavaScript gates and Playwright (no frontend change; `make e2e` would reset the shared `erp_dev`), the migration round trip (no migrations), the ZAP scan and the container versions of Terraform, tflint, checkov and ShellCheck (disk space; the same versions ran as binaries). Their first run is on GitHub.
 
