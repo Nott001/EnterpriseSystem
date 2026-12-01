@@ -187,7 +187,29 @@ async function toApiError(response) {
     traceId: typeof problem.trace_id === 'string' ? problem.trace_id : null,
     retryAfter: retryAfterSeconds(response.headers.get('Retry-After')),
     problems: problemItems(problem.problems),
+    extensions: extensionMembers(problem),
   });
+}
+
+const STANDARD_MEMBERS = new Set([
+  'type',
+  'title',
+  'status',
+  'detail',
+  'instance',
+  'code',
+  'errors',
+  'problems',
+  'trace_id',
+]);
+
+/**
+ * The problem's non-standard members (e.g. `quote` with 409 PRICE_CHANGED).
+ * @param {Record<string, unknown>} problem
+ * @returns {Record<string, unknown>}
+ */
+function extensionMembers(problem) {
+  return Object.fromEntries(Object.entries(problem).filter(([key]) => !STANDARD_MEMBERS.has(key)));
 }
 
 /**

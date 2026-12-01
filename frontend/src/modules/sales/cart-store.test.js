@@ -5,7 +5,10 @@ import {
   addItem,
   applyDiscountToAll,
   cartTotals,
+  addPayment,
   clearCart,
+  removePayment,
+  reset,
   emptyCart,
   removeLine,
   restoreCart,
@@ -227,5 +230,22 @@ describe('cart store properties (seeded random operation sequences)', () => {
         cart.lines.map((l) => [l.productId, l.qty, l.discount?.code ?? null]),
       );
     }
+  });
+
+  it('adds and removes split tenders, at most 5, and reset empties the sale', () => {
+    let cart = addItem(emptyCart(PROFILE), BURGER);
+    cart = addPayment(cart, {
+      method: 'CARD_EXTERNAL',
+      amount_centavos: 5_000,
+      reference_no: 'A1',
+      card_brand: 'Visa',
+      card_last4: '4242',
+    });
+    cart = addPayment(cart, { method: 'CASH', amount_centavos: 10_000 });
+    expect(cartTotals(cart, true).totals?.payment?.change_centavos).toBe(3_800);
+    expect(removePayment(cart, 0).payments).toEqual([{ method: 'CASH', amount_centavos: 10_000 }]);
+    for (let i = 0; i < 3; i++) cart = addPayment(cart, { method: 'CASH', amount_centavos: 1 });
+    expect(() => addPayment(cart, { method: 'CASH', amount_centavos: 1 })).toThrow(/at most 5/);
+    expect(reset(cart).lines).toEqual([]);
   });
 });

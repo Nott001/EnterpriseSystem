@@ -46,6 +46,7 @@ function identity(productId, pageId, modifiers) {
   return [productId, pageId ?? '', ...modifiers.map((m) => m.optionId).sort()].join('|');
 }
 
+const MAX_PAYMENTS = 5;
 let counter = 0;
 const nextKey = () => `l${(counter += 1)}`;
 
@@ -196,12 +197,40 @@ export function setPayments(cart, payments) {
 }
 
 /**
+ * Adds a tender (split payment: at most 5, as the server allows).
+ * @param {Cart} cart
+ * @param {Payment} payment
+ * @returns {Cart}
+ */
+export function addPayment(cart, payment) {
+  if (cart.payments.length >= MAX_PAYMENTS) {
+    throw new SaleRuleError('PAYMENT_INVALID', `A sale can have at most ${MAX_PAYMENTS} payments.`);
+  }
+  return setPayments(cart, [...cart.payments, payment]);
+}
+
+/**
+ * @param {Cart} cart
+ * @param {number} index
+ * @returns {Cart}
+ */
+export function removePayment(cart, index) {
+  return setPayments(
+    cart,
+    cart.payments.filter((_, i) => i !== index),
+  );
+}
+
+/**
  * @param {Cart} cart
  * @returns {Cart}
  */
 export function clearCart(cart) {
   return with_(cart, { lines: Object.freeze([]), payments: Object.freeze([]) });
 }
+
+/** Spec 09 §8 names the action `reset`. */
+export const reset = clearCart;
 
 /**
  * The cart in the calculator's shape.

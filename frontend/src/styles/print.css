@@ -110,4 +110,30 @@
   .receipt hr {
     border-top: 1px dashed black !important;
   }
+
+  /* POS receipt print (spec 09 §8, ADR 030 item 17): only the receipt, on 58 mm or 80 mm roll paper. */
+  html[data-printing='receipt'] body > :not(.pos-print-root) {
+    display: none !important;
+  }
+  html[data-printing='receipt'] .pos-print-root {
+    display: block !important;
+  }
+  .pos-print-root .receipt--58 {
+    page: receipt58;
+  }
+  .pos-print-root .receipt--80 {
+    page: receipt80;
+    width: 80mm;
+    font-size: 9pt;
+  }
+}
+
+@page receipt58 {
+  size: 58mm auto;
+  margin: 0;
+}
+
+@page receipt80 {
+  size: 80mm auto;
+  margin: 0;
 }
