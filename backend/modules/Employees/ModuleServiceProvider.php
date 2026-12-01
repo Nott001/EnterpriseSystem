@@ -6,6 +6,12 @@ namespace Modules\Employees;
 
 use Modules\Audit\Contracts\ClassificationRegistry;
 use Modules\Employees\Application\EmployeeFields;
+use Modules\Employees\Application\Photos\EmployeePhotoStorage;
+use Modules\Employees\Contracts\EmployeeDirectory;
+use Modules\Employees\Infrastructure\DatabaseEmployeeDirectory;
+use Modules\Employees\Infrastructure\EmployeeLookupAdapter;
+use Modules\Employees\Infrastructure\S3EmployeePhotoStorage;
+use Modules\Identity\Contracts\EmployeeLookup;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
@@ -19,6 +25,14 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
      * gives an employee number of at most 20 (01b CODE(20)) until the counter outgrows its width.
      */
     public const NUMBER_PATTERN = '/^(?:[A-Z0-9_\/-]|\{YYYY\}|\{YY\})*\{seq:[3-6]\}(?:[A-Z0-9_\/-]|\{YYYY\}|\{YY\})*$/';
+
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        EmployeeDirectory::class => DatabaseEmployeeDirectory::class,
+        EmployeePhotoStorage::class => S3EmployeePhotoStorage::class,
+        // Registered before Identity (providers load alphabetically); Identity binds its null lookup with singletonIf.
+        EmployeeLookup::class => EmployeeLookupAdapter::class,
+    ];
 
     public function boot(): void
     {

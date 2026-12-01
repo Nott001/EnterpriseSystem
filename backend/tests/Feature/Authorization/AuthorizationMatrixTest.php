@@ -41,7 +41,7 @@ it('enforces the seeded permission matrix on every permission route', function (
     $routes = AuthorizationMatrix::permissionRoutes();
     $problems = [];
     foreach ($routes as $r) {
-        $allowed = array_diff($r['permissions'], $granted) === [];
+        $allowed = AuthorizationMatrix::allows($r['permissions'], $granted);
         $response = matrixCall($this, $r['method'], $r['uri'], AuthorizationMatrix::path($r['uri'], $target->ulid));
         $status = $response->getStatusCode();
         // Non-JSON answers (the audit CSV export streams text/csv) carry no problem code.

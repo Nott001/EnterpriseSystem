@@ -6,6 +6,7 @@ namespace Modules\Audit\Application;
 
 use Modules\Audit\Contracts\ActorDirectory;
 use Modules\Audit\Contracts\AuditLogger;
+use Modules\Shared\Application\Csv\CsvCell;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
@@ -85,9 +86,9 @@ final readonly class ExportAuditLogs
         ];
     }
 
-    /** VAL-06: a cell a spreadsheet would read as a formula gets a leading apostrophe. */
+    /** VAL-06 (shared with every other CSV export). */
     public static function guard(string $cell): string
     {
-        return $cell !== '' && in_array($cell[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$cell : $cell;
+        return CsvCell::guard($cell);
     }
 }
