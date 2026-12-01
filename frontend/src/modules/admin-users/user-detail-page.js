@@ -469,12 +469,12 @@ function extensionSections(extensions) {
     const headingId = `user-extension-${key.replace(/[^A-Za-z0-9_-]/g, '-')}`;
     const custom = extensionRenderer(key);
     if (custom) {
-      return html`<section class="card" data-extension="${key}" aria-labelledby="${headingId}">
+      return html`<section class="card" data-extension="${key}">
         <div class="card__head"><h2 class="card__title" id="${headingId}">${title}</h2></div>
         <div class="card__body">${custom(data)}</div>
       </section>`;
     }
-    return html`<section class="card" data-extension="${key}" aria-labelledby="${headingId}">
+    return html`<section class="card" data-extension="${key}">
       <div class="card__head"><h2 class="card__title" id="${headingId}">${title}</h2></div>
       <div class="card__body">
         <dl class="detail-list">

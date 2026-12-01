@@ -152,13 +152,13 @@ export function createBuilderPage(getDeps = posAdminDeps) {
       let previewPageId = selectedPageId;
 
       const fragment = html`<div data-head></div>
-        <p><a href="/pos-admin">Back to profiles</a></p>
+        <p><a class="btn btn--ghost btn--sm" href="/pos-admin">Back to profiles</a></p>
         <div class="alert alert--danger" role="alert" tabindex="-1" data-alert hidden>
           <span data-form-alert-text></span>
         </div>
-        <section class="card" data-problems hidden aria-labelledby="builder-problems-title">
+        <section class="card" data-problems hidden>
           <div class="card__head">
-            <h2 class="card__title" id="builder-problems-title">Fix these before publishing</h2>
+            <h2 class="card__title">Fix these before publishing</h2>
           </div>
           <div class="card__body"><ul class="problem-list" data-problem-list></ul></div>
         </section>
@@ -181,8 +181,8 @@ export function createBuilderPage(getDeps = posAdminDeps) {
                   <div class="card__body stack" data-items></div>
                 </section>
               </div>
-              <section class="card builder__preview" aria-labelledby="builder-preview-title">
-                <div class="card__head"><h2 class="card__title" id="builder-preview-title">Preview</h2></div>
+              <section class="card builder__preview">
+                <div class="card__head"><h2 class="card__title">Preview</h2></div>
                 <div class="card__body">
                   <div class="preview" data-preview>
                     <div class="preview__head" data-preview-head></div>
@@ -321,7 +321,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
           label: `Products on ${page.name}`,
           disabled: !editable(),
           name: (/** @type {any} */ item) => item.product.name,
-          key: (/** @type {any} */ item) => `${item.product.id}:${item.position}`,
+          key: (/** @type {any} */ item) => item.product.id,
           empty: 'No products on this subpage yet.',
           content: (/** @type {any} */ item, index) =>
             html`<span class="reorder__name">${item.product.name}</span>
@@ -367,7 +367,34 @@ export function createBuilderPage(getDeps = posAdminDeps) {
         );
       };
 
+      /**
+       * Where focus is inside a reorder list, so a redraw after saving can put it back on the same control of
+       * the same row (WCAG 2.4.3: a move must not drop focus to the page).
+       */
+      const focusMark = () => {
+        const active = document.activeElement;
+        if (!(active instanceof HTMLElement) || !container.contains(active)) return null;
+        const row = active.closest('[data-key]');
+        const list = active.closest('ul.reorder');
+        const control = ['data-handle', 'data-up', 'data-down', 'data-select-page'].find((a) => active.hasAttribute(a));
+        if (!row || !list || !control) return null;
+        return { list: list.getAttribute('aria-label') ?? '', key: row.getAttribute('data-key') ?? '', control };
+      };
+      /** @param {ReturnType<typeof focusMark>} mark */
+      const restoreFocus = (mark) => {
+        if (!mark) return;
+        const list = Array.from(container.querySelectorAll('ul.reorder')).find(
+          (l) => l.getAttribute('aria-label') === mark.list,
+        );
+        const row = list?.querySelector(`[data-key="${CSS.escape(mark.key)}"]`);
+        if (!row) return;
+        const wanted = /** @type {HTMLButtonElement | null} */ (row.querySelector(`[${mark.control}]`));
+        const fallback = /** @type {HTMLButtonElement | null} */ (row.querySelector('[data-handle]'));
+        (wanted && !wanted.disabled ? wanted : fallback)?.focus();
+      };
+
       const refresh = () => {
+        const mark = focusMark();
         if (!profile.pages.some((/** @type {any} */ p) => p.id === selectedPageId))
           selectedPageId = profile.pages[0]?.id ?? '';
         drawHead();
@@ -375,6 +402,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
         drawItems();
         drawPreview();
         drawSettings();
+        restoreFocus(mark);
       };
 
       /** @param {any} page @param {any[]} items */
@@ -556,7 +584,6 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             </app-form-field>
             <app-form-field label="Tile colour" hint="Leave empty for the theme colour. White text must reach 4.5:1.">
               <span class="color-field">
-                <input type="color" aria-label="Pick a tile colour" data-color-picker />
                 <input
                   class="input"
                   name="tile_color"
@@ -565,6 +592,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
                   autocomplete="off"
                   spellcheck="false"
                 />
+                <input type="color" aria-label="Pick a tile colour" data-color-picker />
               </span>
             </app-form-field>
             ${
@@ -669,8 +697,8 @@ export function createBuilderPage(getDeps = posAdminDeps) {
                 hint="Used for tiles and the header. White text must reach a contrast of 4.5:1."
               >
                 <span class="color-field">
-                  <input type="color" aria-label="Pick a theme colour" data-theme-picker />
                   <input class="input" name="theme_color" maxlength="7" autocomplete="off" spellcheck="false" />
+                  <input type="color" aria-label="Pick a theme colour" data-theme-picker />
                 </span>
               </app-form-field>
               <div class="stack" data-logo></div>

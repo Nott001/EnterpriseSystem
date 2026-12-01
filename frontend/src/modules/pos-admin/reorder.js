@@ -39,7 +39,12 @@ export function createReorderList(options) {
   );
 
   /** @param {number} from @param {number} to @param {boolean} [refocus] */
-  const move = async (from, to, refocus = true) => {
+  /**
+   * @param {number} from
+   * @param {number} to
+   * @param {'handle' | 'up' | 'down'} [focus] The control of the moved row to focus, before saving starts.
+   */
+  const move = async (from, to, focus = 'handle') => {
     if (to < 0 || to >= items.length || from === to) return;
     const next = items.slice();
     const [item] = next.splice(from, 1);
@@ -47,11 +52,15 @@ export function createReorderList(options) {
     items = next;
     render();
     announce(`${options.name(item)} moved to position ${to + 1} of ${items.length}.`);
-    if (refocus) {
-      /** @type {HTMLElement | null} */ (
-        root.querySelector(`[data-key="${CSS.escape(options.key(item))}"] [data-handle]`)
-      )?.focus();
-    }
+    const row = root.querySelector(`[data-key="${CSS.escape(options.key(item))}"]`);
+    const wanted = /** @type {HTMLButtonElement | null} */ (
+      row?.querySelector(focus === 'handle' ? '[data-handle]' : `[data-${focus}]`)
+    );
+    const other = /** @type {HTMLButtonElement | null} */ (
+      row?.querySelector(focus === 'up' ? '[data-down]' : '[data-up]')
+    );
+    // At the ends the pressed button is disabled; the other one keeps focus in the row.
+    (wanted && !wanted.disabled ? wanted : other)?.focus();
     await options.onMove(items.slice(), item);
   };
 
@@ -109,21 +118,9 @@ export function createReorderList(options) {
     const target = /** @type {HTMLElement} */ (event.target);
     const index = indexOfRow(target);
     if (index < 0) return;
-    if (target.closest('[data-up]')) void move(index, index - 1, false).then(() => focusMove(index - 1, 'up'));
-    else if (target.closest('[data-down]')) void move(index, index + 1, false).then(() => focusMove(index + 1, 'down'));
+    if (target.closest('[data-up]')) void move(index, index - 1, 'up');
+    else if (target.closest('[data-down]')) void move(index, index + 1, 'down');
   });
-
-  /** Keeps focus on the same move button after the row moved, or on the other one at the ends. @param {number} index @param {'up' | 'down'} dir */
-  const focusMove = (index, dir) => {
-    const row = root.children[index];
-    const preferred = /** @type {HTMLButtonElement | null} */ (
-      row?.querySelector(dir === 'up' ? '[data-up]' : '[data-down]')
-    );
-    const other = /** @type {HTMLButtonElement | null} */ (
-      row?.querySelector(dir === 'up' ? '[data-down]' : '[data-up]')
-    );
-    (preferred && !preferred.disabled ? preferred : other)?.focus();
-  };
 
   root.addEventListener('keydown', (event) => {
     const target = /** @type {HTMLElement} */ (event.target);

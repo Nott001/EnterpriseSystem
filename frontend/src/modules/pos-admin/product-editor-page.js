@@ -413,7 +413,8 @@ export function createProductEditorPage(getDeps = posAdminDeps) {
               : null,
           )}
           <p>
-            <a href="/pos-admin/products">Back to products</a>${p ? html` · ${activeTag(Boolean(p.active))}` : null}
+            <a class="btn btn--ghost btn--sm" href="/pos-admin/products">Back to products</a
+            >${p ? html` · ${activeTag(Boolean(p.active))}` : null}
           </p>
           <div class="stack">
             <section class="card">
@@ -512,12 +513,11 @@ export function createProductEditorPage(getDeps = posAdminDeps) {
                   : usage.map(
                       (/** @type {any} */ u) =>
                         html`<form class="stack" novalidate data-usage="${u.profile_id}">
-                          <h3 class="card__subtitle">
-                            <a href="${`/pos-admin/profiles/${u.profile_id}`}">${u.profile_name}</a>
-                          </h3>
+                          <h3 class="card__subtitle">${u.profile_name}</h3>
                           <p class="text-muted">
                             On ${u.pages.join(', ')}. Price
                             ${u.price_override_centavos === null ? `${money(p.base_price_centavos)} (library)` : money(u.price_override_centavos)}.
+                            <a href="${`/pos-admin/profiles/${u.profile_id}`}">Open ${u.profile_name} in the builder</a>
                           </p>
                           ${
                             (u.attribute_schema ?? []).length === 0

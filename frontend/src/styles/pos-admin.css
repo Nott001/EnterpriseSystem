@@ -67,9 +67,9 @@
   border-radius: var(--radius-md);
 }
 .reorder__name {
+  min-width: var(--control-md);
   font-weight: 600;
   overflow-wrap: anywhere;
-  min-width: 0;
 }
 .reorder__meta {
   color: var(--text-muted);
@@ -182,6 +182,8 @@
   align-items: center;
 }
 .color-field input[type='color'] {
+  flex: none;
+  box-sizing: border-box;
   width: var(--control-md);
   height: var(--control-md);
   padding: 2px;
