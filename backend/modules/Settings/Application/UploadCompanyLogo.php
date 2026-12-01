@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Settings\Application;
 
+use Modules\Shared\Application\Images\ImageReencoder;
+use Modules\Shared\Application\Images\InvalidImage;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 

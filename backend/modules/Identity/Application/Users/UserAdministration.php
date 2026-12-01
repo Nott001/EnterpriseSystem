@@ -7,6 +7,7 @@ namespace Modules\Identity\Application\Users;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Mail;
+use Modules\Identity\Contracts\EmployeeLookup;
 use Modules\Identity\Contracts\Events\MfaChanged;
 use Modules\Identity\Contracts\Events\RolesChanged;
 use Modules\Identity\Contracts\Events\UserCreated;
@@ -25,6 +26,7 @@ use Modules\Identity\Infrastructure\Persistence\RoleRepository;
 use Modules\Identity\Infrastructure\Persistence\SessionRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
+use Modules\Shared\Application\Exceptions\Conflict;
 use Modules\Shared\Application\Exceptions\PreconditionFailed;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
@@ -58,10 +60,11 @@ final readonly class UserAdministration
         private InitialPasswordGenerator $passwords,
         private SendsPasswordResetLink $resetLinks,
         private Hasher $hasher,
+        private EmployeeLookup $employees,
     ) {}
 
     /**
-     * @param  array{username: string, display_name: string, email?: string|null, roles: list<string>, status?: string, must_change_password?: bool, initial_password?: string, reason?: string|null}  $input
+     * @param  array{username: string, display_name: string, email?: string|null, roles: list<string>, status?: string, must_change_password?: bool, initial_password?: string, reason?: string|null, employee_id?: string|null}  $input
      * @return array{0: UserRecord, 1: string|null} the user and, for a generated password, the one-time password
      */
     public function create(array $input, UserIdentity $actor): array
@@ -76,17 +79,19 @@ final readonly class UserAdministration
             throw self::validation('initial_password', 'An account without an email can only get a one-time password.');
         }
         $newRoles = $this->roles->infoByCodes($input['roles']);
+        $employee = $this->employeeFor($input['employee_id'] ?? null);
 
         $password = $initial === self::INITIAL_GENERATED
             ? $this->passwords->generate(new PasswordContext($username, $email, $displayName))
             : null;
 
-        $user = $this->superAdmins->serialised(function () use ($username, $displayName, $email, $status, $input, $newRoles, $reason, $password, $actor): UserRecord {
+        $user = $this->superAdmins->serialised(function () use ($username, $displayName, $email, $status, $input, $newRoles, $reason, $password, $actor, $employee): UserRecord {
             if ($status === UserRecord::STATUS_ACTIVE && self::holdsSuperAdmin($newRoles)) {
                 $this->superAdmins->assertChange(+1);
             }
             RoleGrantRules::assertCanSetRoles($actor->ulid, '', $actor->permissions, $newRoles, [], $reason);
             $this->assertUnique($username, $email, null);
+            $this->assertEmployeeFree($employee, null);
 
             try {
                 $user = $this->users->create(
@@ -98,9 +103,11 @@ final readonly class UserAdministration
                     status: $status,
                     mustChangePassword: $input['must_change_password'] ?? true,
                     createdBy: $actor->ulid,
+                    employeeUlid: $employee,
                 );
             } catch (UniqueConstraintViolationException) {
                 $this->assertUnique($username, $email, null);
+                $this->assertEmployeeFree($employee, null);
 
                 throw self::taken('USERNAME_TAKEN', 'username', 'This username is already taken.');
             }
@@ -118,11 +125,12 @@ final readonly class UserAdministration
         return [$user, $password];
     }
 
-    /** @param array{display_name?: string, email?: string|null} $input */
+    /** @param array{display_name?: string, email?: string|null, employee_id?: string|null} $input */
     public function update(UserRecord $target, int $expectedVersion, array $input, UserIdentity $actor): UserRecord
     {
         $previousAddress = null;
-        $updated = $this->transactions->run(function () use ($target, $expectedVersion, $input, $actor, &$previousAddress): UserRecord {
+        $employee = array_key_exists('employee_id', $input) ? $this->employeeFor($input['employee_id']) : null;
+        $updated = $this->transactions->run(function () use ($target, $expectedVersion, $input, $actor, $employee, &$previousAddress): UserRecord {
             $user = $this->lockTarget($target);
             if ($user->version !== $expectedVersion) {
                 throw new PreconditionFailed;
@@ -147,12 +155,18 @@ final readonly class UserAdministration
                     $previousAddress = $oldAddress;
                 }
             }
+            if (array_key_exists('employee_id', $input) && $employee !== $user->employee_ulid) {
+                $this->assertEmployeeFree($employee, $user->id);
+                $user->employee_ulid = $employee;
+            }
             if (! $user->isDirty()) {
                 return $user;
             }
             try {
                 $this->users->save($user);
             } catch (UniqueConstraintViolationException) {
+                $this->assertEmployeeFree($employee, $user->id);
+
                 throw self::emailTaken();
             }
             $this->recorder->audit('user.updated', $user, $before, UserChangeRecorder::snapshot($user, $roles));
@@ -330,6 +344,31 @@ final readonly class UserAdministration
             if ($role->isPrivileged) {
                 throw new DomainRuleViolation('ROLE_GRANT_FORBIDDEN', 'Only a Super Admin can change an account that holds a privileged role.');
             }
+        }
+    }
+
+    /** The employee ULID to link (null for none), checked through EmployeeLookup (ADR 024, spec 07). */
+    private function employeeFor(?string $employeeUlid): ?string
+    {
+        if ($employeeUlid === null || $employeeUlid === '') {
+            return null;
+        }
+        if (! $this->employees->isAvailable() || $this->employees->find($employeeUlid) === null) {
+            $message = 'Choose an employee from the list.';
+
+            throw new DomainRuleViolation('EMPLOYEE_NOT_FOUND', $message, ['errors' => ['employee_id' => [$message]]]);
+        }
+
+        return $employeeUlid;
+    }
+
+    /** One account per employee (uq_iam_users_employee_ulid). */
+    private function assertEmployeeFree(?string $employeeUlid, ?int $exceptId): void
+    {
+        if ($employeeUlid !== null && $this->users->employeeLinked($employeeUlid, $exceptId)) {
+            $message = 'This employee already has a user account.';
+
+            throw new Conflict('EMPLOYEE_ALREADY_LINKED', $message, ['errors' => ['employee_id' => [$message]]]);
         }
     }
 

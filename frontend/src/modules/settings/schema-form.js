@@ -53,6 +53,11 @@ const LABELS = {
   dpo_name: { label: 'Data Protection Officer name' },
   dpo_contact: { label: 'Data Protection Officer contact' },
   npc_registration_no: { label: 'NPC registration number' },
+  number_pattern: {
+    label: 'Employee number pattern',
+    hint: 'Capital letters, digits, -, _ and /, with {YYYY} or {YY} for the year and one {seq:N} (N from 3 to 6). For example EMP-{YYYY}-{seq:4}.',
+  },
+  min_hire_age: { label: 'Minimum age at hire', hint: 'In years, 15 to 30.' },
 };
 
 /** Display text for enum values that are codes. */

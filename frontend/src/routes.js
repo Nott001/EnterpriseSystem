@@ -15,6 +15,7 @@ import {
 } from './modules/errors/error-pages.js';
 import { accountRoutes } from './routes.account.js';
 import { auditRoutes } from './modules/audit/register.js';
+import { peopleRoutes } from './modules/people/register.js';
 import { settingsRoutes } from './modules/settings/register.js';
 
 /** @typedef {import('./core/router.js').Route} Route */
@@ -87,6 +88,9 @@ routes.push(...accountRoutes);
 
 // Settings and the audit log viewer (spec 06).
 routes.push(...settingsRoutes, ...auditRoutes);
+
+// Employees, departments and positions (spec 07).
+routes.push(...peopleRoutes);
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {
   routes.push({

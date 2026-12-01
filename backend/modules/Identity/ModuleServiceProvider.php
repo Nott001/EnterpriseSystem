@@ -55,7 +55,6 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         BreachedPasswordList::class => FileBreachedPasswordList::class,
-        EmployeeLookup::class => NullEmployeeLookup::class,
         UserAccountExtensionSlot::class => InMemoryUserAccountExtensionSlot::class,
         UserDirectory::class => DatabaseUserDirectory::class,
         AccountSecurity::class => DatabaseAccountSecurity::class,
@@ -70,6 +69,10 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         $this->app->scoped(ActorResolver::class, fn ($app) => $app->make(SessionCurrentUser::class));
         $this->app->scoped(PermissionChecker::class, fn ($app) => $app->make(SessionCurrentUser::class));
         $this->app->scoped(Authorizer::class, CurrentUserAuthorizer::class);
+
+        // The Employees module (registered first: providers load in name order) binds the real lookup in spec 07;
+        // this null one is only the fallback.
+        $this->app->singletonIf(EmployeeLookup::class, NullEmployeeLookup::class);
     }
 
     public function boot(): void

@@ -79,7 +79,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @property {() => Promise<Me | null>} load Loads the current user; null when signed out.
  * @property {() => boolean} isAuthenticated
  * @property {() => SessionStageName | null} stage
- * @property {(code: string) => boolean} can
+ * @property {(code: string) => boolean} can True when granted; `a|b` means either (as the API's guards).
  * @property {(code: string) => boolean} hasPermission Alias of `can` (router, app-shell).
  * @property {() => boolean} mfaPending Signed in, but a sign-in step is still owed (stage ≠ complete).
  * @property {() => User | null} user
@@ -129,6 +129,9 @@ export function createSession() {
   let me = null;
   /** @type {Set<string>} */
   let granted = new Set();
+
+  /** @param {string} code A permission, or alternatives `a|b`. */
+  const allows = (code) => code.split('|').some((c) => c !== '' && granted.has(c));
   /** @type {number | null} idle timeout length in ms, learned from /auth/me */
   let idleMs = null;
   /** @type {number | null} */
@@ -201,8 +204,8 @@ export function createSession() {
     },
     isAuthenticated: () => me !== null,
     stage: () => me?.session.stage ?? null,
-    can: (code) => granted.has(code),
-    hasPermission: (code) => granted.has(code),
+    can: (code) => allows(code),
+    hasPermission: (code) => allows(code),
     mfaPending: () => me !== null && me.session.stage !== 'complete',
     user: () => me?.user ?? null,
     me: () => me,

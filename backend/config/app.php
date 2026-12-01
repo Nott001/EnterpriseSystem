@@ -105,7 +105,7 @@ return [
     |
     */
 
-    'cipher' => 'AES-256-CBC',
+    'cipher' => 'AES-256-GCM', // CRY-03, ADR 028 item 1
 
     'key' => env('APP_KEY'),
 

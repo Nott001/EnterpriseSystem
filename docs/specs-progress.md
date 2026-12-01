@@ -8,8 +8,8 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 00–03 | Master prompt, architecture, database, API and security standards | Read always | — | — |
 | 04 | Foundation and walking skeleton | Merged into `main` (PR #1, 2026-11-30) | `spec/04-foundation` (deleted) | [spec-04-foundation](reports/spec-04-foundation.md) |
 | 05 | Identity and access | Merged into `main` (PR #1, 2026-11-30) | `spec/05-identity-access` (deleted) | [spec-05-identity-access](reports/spec-05-identity-access.md) |
-| 06 | Admin shell, settings and audit viewer | Built; awaiting the owner's review (not pushed) | `spec/06-admin-shell-settings-audit` | [spec-06-admin-shell-settings-audit](reports/spec-06-admin-shell-settings-audit.md) |
-| 07 | Employees | Not started | — | — |
+| 06 | Admin shell, settings and audit viewer | Merged into `main` (PR #7, 2026-12-01) | `spec/06-admin-shell-settings-audit` | [spec-06-admin-shell-settings-audit](reports/spec-06-admin-shell-settings-audit.md) |
+| 07 | Employees | Merged into `main` (PR #8, 2026-12-01) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
 | 08 | POS catalog and builder | Not started | — | — |
 | 09 | POS selling | Not started | — | — |
 | 10 | Payroll | Not started | — | — |
@@ -39,3 +39,9 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Acceptance criteria:** all 8 met; evidence is in the report.
 - **Open items:** a screen reader pass; the CSP `trusted-types` allow-list; keyset paging for the audit log. See "Known limitations" and "What later specs need" in the report.
 
+## Spec 07 — Employees
+
+- **Decisions:** ADR 028 (items 1–15 from the grilling, 16–21 recorded during the build) in `docs/adr/`.
+- **Plan:** `docs/superpowers/plans/2026-12-01-spec-07-employees.md`.
+- **Acceptance criteria:** all 9 met; evidence is in the report.
+- **Open items:** the owner's decision on who may link a user account to an employee (security finding 1); a screen reader pass; showing and changing the link on the user detail page. See "Known limitations" and "What later specs need" in the report.

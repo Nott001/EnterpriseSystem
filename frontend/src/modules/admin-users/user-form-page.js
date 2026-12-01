@@ -5,7 +5,8 @@
  * - "Send a reset link" is the default initial password; "Show a one-time password" is the
  *   only choice while the email is empty. A generated password is shown once in a modal.
  * - Privileged roles need `users.grant_privileged` and reveal a required reason.
- * - The employee link stays hidden until spec 07 (ADR 024).
+ * - With `employees.read_directory`, an employee picker links the account (spec 07); a profile's
+ *   "Create user account" link prefills it with `?employee=<id>`.
  */
 import { bindForm } from '../../core/forms.js';
 import { html } from '../../core/html.js';
@@ -13,6 +14,7 @@ import '../../components/app-form-field.js';
 import { toast } from '../../components/app-toast.js';
 import { goTo, identityDeps } from '../account/deps.js';
 import { errorText, formAlert, isFieldError, showAlert, showSecrets, withFieldErrors } from '../account/shared.js';
+import { createEmployeePicker } from './employee-picker.js';
 import { createRoleChooser } from './role-chooser.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
@@ -23,6 +25,8 @@ import { createRoleChooser } from './role-chooser.js';
 export const CREATE_ERROR_FIELDS = {
   USERNAME_TAKEN: 'username',
   EMAIL_TAKEN: 'email',
+  EMPLOYEE_NOT_FOUND: 'employee_id',
+  EMPLOYEE_ALREADY_LINKED: 'employee_id',
   ROLE_GRANT_FORBIDDEN: 'roles',
   SUPER_ADMIN_LIMIT: 'roles',
 };
@@ -84,6 +88,7 @@ export function createUserFormPage(getDeps = identityDeps) {
                   <input class="input" type="email" name="email" autocomplete="off" maxlength="254" />
                 </app-form-field>
               </div>
+              <div data-employee></div>
               <div data-roles></div>
               <div class="form-grid">
                 <app-form-field label="Status">
@@ -122,6 +127,16 @@ export function createUserFormPage(getDeps = identityDeps) {
         </div>`;
 
       /** @type {HTMLElement} */ (fragment.querySelector('[data-roles]')).replaceWith(chooser.fragment);
+      const picker = deps.session.can('employees.read_directory')
+        ? createEmployeePicker({
+            api: deps.api,
+            can: (code) => deps.session.can(code),
+            preselect: new URLSearchParams(location.search).get('employee'),
+          })
+        : null;
+      const employeeSlot = /** @type {HTMLElement} */ (fragment.querySelector('[data-employee]'));
+      if (picker) employeeSlot.replaceWith(picker.fragment);
+      else employeeSlot.remove();
       const form = /** @type {HTMLFormElement} */ (fragment.querySelector('form'));
       const alert = /** @type {HTMLElement} */ (form.querySelector('[data-form-alert]'));
       const email = /** @type {HTMLInputElement} */ (form.querySelector('input[name="email"]'));
@@ -147,6 +162,7 @@ export function createUserFormPage(getDeps = identityDeps) {
       email.addEventListener('input', syncInitialPassword);
       syncInitialPassword();
 
+      await picker?.ready();
       container.replaceChildren(fragment);
       if (loadError) showAlert(alert, loadError);
 
@@ -181,6 +197,7 @@ export function createUserFormPage(getDeps = identityDeps) {
               .checked,
             initial_password: emailValue && resetLink.checked ? 'reset_link' : 'generated',
             ...(reason ? { reason } : {}),
+            ...(picker?.value() ? { employee_id: picker.value() } : {}),
           };
 
           let result;

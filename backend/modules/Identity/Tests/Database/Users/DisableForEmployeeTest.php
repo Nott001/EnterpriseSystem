@@ -57,3 +57,17 @@ it('does nothing when no account is linked to the employee', function (): void {
 
     expect($this->user->refresh()->status)->toBe(UserRecord::STATUS_ACTIVE);
 });
+
+it('reports the linked account with its username and status, and leaves out employees without one', function (): void {
+    $accounts = app(UserAccounts::class)->linkedAccounts([OPS03_EMPLOYEE, '01JD5Z8Q3N4M6P7R8S9T0V1W2Z']);
+
+    expect(array_keys($accounts))->toBe([OPS03_EMPLOYEE])
+        ->and($accounts[OPS03_EMPLOYEE]->username)->toBe('ops.three')
+        ->and($accounts[OPS03_EMPLOYEE]->userUlid)->toBe($this->user->ulid)
+        ->and($accounts[OPS03_EMPLOYEE]->active)->toBeTrue()
+        ->and(app(UserAccounts::class)->linkedAccounts([]))->toBe([]);
+
+    app(UserAccounts::class)->disableForEmployee(OPS03_EMPLOYEE, 'Separated');
+
+    expect(app(UserAccounts::class)->linkedAccounts([OPS03_EMPLOYEE])[OPS03_EMPLOYEE]->active)->toBeFalse();
+});

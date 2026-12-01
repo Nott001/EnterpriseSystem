@@ -1,6 +1,7 @@
 # ADR 026 — Spec 06 grilling decisions
 
 - **Status:** Accepted (2026-11-30, Spec 06 grilling). The owner accepted every recommended answer.
+- **Amended by:** ADR 028 item 9 (the image re-encoder moves to Shared).
 - **Amends:** ADR 019 (settings read access), ADR 020 (lockout threshold), ADR 021 (timeout setting keys), ADR 025 item 8 (`/` page).
 
 ## Context

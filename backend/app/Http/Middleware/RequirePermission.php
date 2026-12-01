@@ -14,7 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * `permission:<code>[,<code>…]` (AC-01, AC-06): nobody signed in → 401 UNAUTHENTICATED; any listed
- * permission not granted → 403 FORBIDDEN.
+ * permission not granted → 403 FORBIDDEN. An item `a|b` is satisfied by either permission (spec 07: reveal and
+ * export accept employees.read_sensitive or employees.read_pay_ids).
  */
 final class RequirePermission
 {
@@ -33,8 +34,12 @@ final class RequirePermission
             throw new AuthenticationException;
         }
 
-        foreach ($required as $permission) {
-            if (! $this->permissions->allows($permission)) {
+        foreach ($required as $item) {
+            $anyOf = array_filter(explode('|', $item), fn (string $p) => $p !== '');
+            if ($anyOf === []) {
+                throw new \LogicException("Empty permission alternative in '{$item}'.");
+            }
+            if (array_filter($anyOf, fn (string $p) => $this->permissions->allows($p)) === []) {
                 throw new Forbidden;
             }
         }

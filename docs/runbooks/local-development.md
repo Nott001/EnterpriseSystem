@@ -39,6 +39,10 @@ There are no default accounts (AUTH-08). After `make fresh`, run `make admin` (o
 
 Since Spec 06 the setup also publishes privacy notice v1, acknowledges it, sets the idle timeout to 30 minutes and saves the Super Admin's browser session to `frontend/e2e/.auth/root-state.json`. The shell, settings, admin-shell and error-page specs reuse that session; the privacy-ack and audit specs create their own HR and Auditor users. Don't edit files under `frontend/` while `make e2e` runs: the containers share that folder.
 
+Since Spec 07 the employee specs create their departments and positions with codes unique to the project and run, so the nine projects can share the database. To rerun only some specs without the whole matrix, repeat the `make e2e` steps by hand (`make fresh`, create `e2e.root` into `root.json`, build) and then run `docker compose --profile tools run --rm -T playwright npx playwright test e2e/employees.spec.js`: the `identity-setup` project still runs first, because the other projects depend on it.
+
+The full matrix shares one Super Admin session across many tests and can exceed the default API limit of 120 requests a minute (429 `RATE_LIMITED`). The CI e2e job sets `RATE_LIMIT_API_PER_MINUTE=1000`; do the same in your local `.env` before `make e2e`, then run `docker compose up -d php` so the container picks it up (the PHP container reads configuration from its environment, not from `backend/.env`).
+
 ## Adding things
 
 - **A table:** migration in the owning module's `Database/Migrations` using the `SchemaMacros` helpers, then grants for it in `infra/db/grants.sql` in the same change (the grants test fails otherwise). The schema linter enforces 01b.

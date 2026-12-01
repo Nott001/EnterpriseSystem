@@ -25,5 +25,7 @@ return [
     // Routes that take multipart/form-data instead of JSON (02 §2: multipart only on upload endpoints).
     'upload_routes' => [
         'POST api/v1/settings/company/logo',
+        // Employees (spec 07): the photo upload; the route parameter is named {employee}.
+        'POST api/v1/employees/{employee}/photo',
     ],
 ];

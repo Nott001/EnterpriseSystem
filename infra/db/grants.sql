@@ -45,6 +45,12 @@ GRANT UPDATE, DELETE ON `{{DB}}`.`iam_password_resets` TO 'app_rw'@'%';
 -- Login attempts are never edited, only purged after 90 days.
 GRANT DELETE ON `{{DB}}`.`iam_login_attempts` TO 'app_rw'@'%';
 
+-- Employees (spec 07). Records are archived, never deleted (01b rule 3): no DELETE. Sequences are only advanced.
+GRANT UPDATE ON `{{DB}}`.`hr_departments`        TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`hr_positions`          TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`hr_employee_sequences` TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`hr_employees`          TO 'app_rw'@'%';
+
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).
 GRANT SELECT ON `{{DB}}`.`jobs`           TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`job_batches`    TO 'app_readonly'@'%';
@@ -70,3 +76,13 @@ GRANT SELECT (`id`, `ulid`, `username`, `email_bidx`, `display_name`, `status`, 
 GRANT SELECT (`user_id`, `confirmed_at`, `last_used_step`) ON `{{DB}}`.`iam_mfa` TO 'app_readonly'@'%';
 GRANT SELECT (`id`, `user_id`, `used_at`) ON `{{DB}}`.`iam_recovery_codes` TO 'app_readonly'@'%';
 GRANT SELECT (`id`, `user_id`, `expires_at`, `used_at`, `created_at`) ON `{{DB}}`.`iam_password_resets` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`hr_departments`        TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`hr_positions`          TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`hr_employee_sequences` TO 'app_readonly'@'%';
+-- hr_employees: no *_enc, no blind indexes, no photo key, and not civil_status or dependents (SPI, ADR 028 item 4).
+GRANT SELECT (`id`, `ulid`, `employee_no`, `first_name`, `middle_name`, `surname`, `suffix`, `sex`, `city`, `province`,
+              `zip_code`, `department_id`, `position_id`, `employment_status`, `date_hired`, `date_separated`,
+              `separation_reason`, `status`, `basic_rate_centavos`, `honorarium_rate_centavos`, `other_rate_centavos`,
+              `default_basic_hours_x100`, `payroll_group`, `bank_name`, `photo_consent_at`, `created_by`, `version`,
+              `created_at`, `updated_at`)
+      ON `{{DB}}`.`hr_employees` TO 'app_readonly'@'%';

@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Event;
 use Modules\Settings\Application\CachedSettingsReader;
 use Modules\Settings\Application\CompanyLogoStorage;
 use Modules\Settings\Application\CoreSettings;
-use Modules\Settings\Application\ImageReencoder;
 use Modules\Settings\Application\InMemorySettingsSchema;
 use Modules\Settings\Application\MarkdownRenderer;
 use Modules\Settings\Application\PrivacyNoticeStore;
@@ -23,7 +22,6 @@ use Modules\Settings\Infrastructure\DatabasePrivacyNotices;
 use Modules\Settings\Infrastructure\DatabaseSettingsGroupStore;
 use Modules\Settings\Infrastructure\DatabaseSettingsStore;
 use Modules\Settings\Infrastructure\ForgetChangedSetting;
-use Modules\Settings\Infrastructure\GdImageReencoder;
 use Modules\Settings\Infrastructure\S3CompanyLogoStorage;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
@@ -37,7 +35,6 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         PrivacyNotices::class => DatabasePrivacyNotices::class,
         PrivacyNoticeStore::class => DatabasePrivacyNotices::class,
         MarkdownRenderer::class => CommonMarkRenderer::class,
-        ImageReencoder::class => GdImageReencoder::class,
         CompanyLogoStorage::class => S3CompanyLogoStorage::class,
     ];
 

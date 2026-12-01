@@ -8,7 +8,7 @@ use Modules\Identity\Application\Users\UserAdministration;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Shared\Http\StrictFormRequest;
 
-/** No employee link until spec 07 binds a real EmployeeLookup (ADR 024). */
+/** `employee_id` links the account to an employee; UserAdministration checks it through EmployeeLookup (ADR 024, spec 07). */
 final class CreateUserRequest extends StrictFormRequest
 {
     /** @return array<string, mixed> */
@@ -25,6 +25,7 @@ final class CreateUserRequest extends StrictFormRequest
             'must_change_password' => ['sometimes', 'boolean'],
             'initial_password' => ['sometimes', 'string', 'in:'.UserAdministration::INITIAL_RESET_LINK.','.UserAdministration::INITIAL_GENERATED],
             'reason' => ['nullable', 'string', 'max:500'],
+            'employee_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9A-HJKMNP-TV-Z]{26}$/'],
         ];
     }
 }

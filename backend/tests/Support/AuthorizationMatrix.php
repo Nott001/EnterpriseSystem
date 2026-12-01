@@ -70,6 +70,23 @@ final class AuthorizationMatrix
         return $rows;
     }
 
+    /**
+     * True when every guard item is granted; an item "a|b" needs either (RequirePermission).
+     *
+     * @param  list<string>  $required
+     * @param  list<string>  $granted
+     */
+    public static function allows(array $required, array $granted): bool
+    {
+        foreach ($required as $item) {
+            if (array_intersect(explode('|', $item), $granted) === []) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** @return list<string> */
     public static function permissionsOf(string $role): array
     {

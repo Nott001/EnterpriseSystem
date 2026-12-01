@@ -44,7 +44,7 @@ final class SchemaLinter
     public const REFERENCE_TABLES = ['iam_roles', 'iam_permissions', 'iam_role_permissions'];
 
     /** Business records that are disabled, never deleted (01b rule 3): app_rw may UPDATE but not DELETE. */
-    public const NO_DELETE_TABLES = ['iam_users'];
+    public const NO_DELETE_TABLES = ['iam_users', 'hr_departments', 'hr_positions', 'hr_employee_sequences', 'hr_employees'];
 
     /** Rows are inserted and later purged, never edited (iam_login_attempts: 90-day retention). */
     public const PURGE_ONLY_TABLES = ['iam_login_attempts'];

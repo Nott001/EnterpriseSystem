@@ -37,6 +37,8 @@ tags:
     description: The dashboard (spec 06).
   - name: Settings
     description: System settings, the company logo and the privacy notice (spec 06).
+  - name: Employees
+    description: Employee records, departments and positions (spec 07).
 security:
   - cookieAuth: []
 paths:
@@ -755,6 +757,12 @@ paths:
                   - 'null'
                   maxLength: 500
                   description: Why. Required when a privileged role is granted or removed.
+                employee_id:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[0-9A-HJKMNP-TV-Z]{26}$
+                  description: Links the account to an employee (spec 07). One account per employee; EMPLOYEE_NOT_FOUND (422) or EMPLOYEE_ALREADY_LINKED (409).
               required:
               - username
               - display_name
@@ -816,6 +824,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -843,6 +853,12 @@ paths:
                   - 'null'
                   maxLength: 254
                   format: email
+                employee_id:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[0-9A-HJKMNP-TV-Z]{26}$
+                  description: Links the account to another employee, or null to unlink (spec 07). EMPLOYEE_NOT_FOUND (422) or EMPLOYEE_ALREADY_LINKED (409).
   /users/{id}/roles:
     parameters:
     - name: id
@@ -1989,6 +2005,1024 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /employees:
+    get:
+      operationId: listEmployees
+      tags:
+      - Employees
+      summary: List employees.
+      description: Spec 07. SPI is masked in every response; see ADR 028.
+      x-permission: employees.read|employees.read_directory
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - name: filter[q]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Prefix of surname, first name or employee number.
+      - name: filter[gov_id]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Exact SSS or TIN; only for callers who may reveal government IDs (else 403).
+      - name: filter[department]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Department ULID.
+      - name: filter[position]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Position ULID.
+      - name: filter[employment_status]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+        description: active or separated.
+      - name: filter[city]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[province]
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: One page of employees. Callers with only employees.read_directory get id, employee_no and display_name.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: registerEmployee
+      tags:
+      - Employees
+      summary: Register an employee.
+      description: Spec 07. SPI is masked in every response; see ADR 028.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: &id003
+                first_name:
+                  type: string
+                  maxLength: 100
+                middle_name:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                surname:
+                  type: string
+                  maxLength: 100
+                suffix:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 10
+                sex:
+                  type: string
+                  enum:
+                  - male
+                  - female
+                birthdate:
+                  type: string
+                  format: date
+                civil_status:
+                  type: string
+                  enum:
+                  - single
+                  - married
+                  - widowed
+                  - separated
+                dependents:
+                  type: integer
+                  minimum: 0
+                  maximum: 20
+                mobile:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                personal_email:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 254
+                  format: email
+                street:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 200
+                barangay:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                city:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                province:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                zip_code:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[0-9]{4}$
+                sss:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                  description: 10 digits; spaces and hyphens allowed.
+                tin:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                  description: 9 or 12 digits; spaces and hyphens allowed.
+                philhealth:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                  description: 12 digits.
+                pagibig:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                  description: 12 digits.
+                department_id: &id001
+                  $ref: '#/components/schemas/Ulid'
+                position_id: *id001
+                employment_status:
+                  type: string
+                  enum:
+                  - regular
+                  - probationary
+                  - contractual
+                  - part_time
+                  - project
+                date_hired:
+                  type: string
+                  format: date
+                basic_rate_centavos: &id002
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                  description: Centavos (₱0 to ₱1,000,000).
+                honorarium_rate_centavos: *id002
+                other_rate_centavos: *id002
+                default_basic_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                  description: Hours × 100 (0 to 999.99 h).
+                payroll_group:
+                  type: string
+                  enum:
+                  - SEMI_MONTHLY
+                bank_name:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                bank_account:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 34
+                emergency_name:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                emergency_relationship:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 50
+                emergency_phone:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 20
+                education_attainment:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 100
+                education_school:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 150
+                education_year:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 1900
+                  maximum: 2100
+              required:
+              - first_name
+              - surname
+              - sex
+              - birthdate
+              - civil_status
+              - department_id
+              - position_id
+              - employment_status
+              - date_hired
+      responses:
+        '201':
+          description: The new employee, with its number.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/{employee}:
+    parameters: &id004
+    - name: employee
+      in: path
+      required: true
+      schema: *id001
+    get:
+      operationId: getEmployee
+      tags:
+      - Employees
+      summary: Show an employee (SPI masked).
+      description: Spec 07. SPI is masked in every response; see ADR 028.
+      x-permission: employees.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The employee, with an ETag.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateEmployee
+      tags:
+      - Employees
+      summary: Edit an employee.
+      description: 'Partial: absent keys are unchanged; null clears an optional field.'
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties: *id003
+      responses:
+        '200':
+          description: The updated employee.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/{employee}/reveal:
+    parameters: *id004
+    post:
+      operationId: revealEmployeeFields
+      tags:
+      - Employees
+      summary: Reveal sensitive fields (needs re-authentication).
+      description: Spec 07. SPI is masked in every response; see ADR 028.
+      x-permission: employees.read_sensitive|employees.read_pay_ids + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - fields
+              properties:
+                fields:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: The plaintext values. employees.read_pay_ids may reveal sss, tin, philhealth, pagibig and bank_account only.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/{employee}/archive:
+    parameters: *id004
+    post:
+      operationId: archiveEmployee
+      tags:
+      - Employees
+      summary: Separate an employee and disable the linked account (needs re-authentication).
+      description: Spec 07. SPI is masked in every response; see ADR 028.
+      x-permission: employees.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - date_separated
+              - reason
+              properties:
+                date_separated:
+                  type: string
+                  format: date
+                reason:
+                  type: string
+                  maxLength: 255
+      responses:
+        '200':
+          description: The separated employee.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/{employee}/reinstate:
+    parameters: *id004
+    post:
+      operationId: reinstateEmployee
+      tags:
+      - Employees
+      summary: Reinstate a separated employee (needs re-authentication).
+      description: Spec 07. SPI is masked in every response; see ADR 028.
+      x-permission: employees.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - reason
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: The reinstated employee; a linked account stays disabled.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /departments:
+    get:
+      operationId: listDepartments
+      tags:
+      - Employees
+      summary: List departments, sorted by code, each with its ETag.
+      description: Spec 07; see ADR 028.
+      x-permission: employees.read|employees.read_directory
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - &id001
+        name: filter[active]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - '1'
+          - '0'
+      responses:
+        '200':
+          description: Every department.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createDepartment
+      tags:
+      - Employees
+      summary: Create a department.
+      description: Spec 07; see ADR 028.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - code
+              - name
+              properties:
+                code: &id003
+                  type: string
+                  pattern: ^[A-Z0-9_-]{1,16}$
+                name:
+                  type: string
+                  maxLength: 100
+                active:
+                  type: boolean
+      responses:
+        '201':
+          description: The new department.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /departments/{department}:
+    parameters:
+    - name: department
+      in: path
+      required: true
+      schema: &id002
+        $ref: '#/components/schemas/Ulid'
+    patch:
+      operationId: updateDepartment
+      tags:
+      - Employees
+      summary: Edit or deactivate a department (the code is fixed).
+      description: Spec 07; see ADR 028.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: The updated department.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /positions:
+    get:
+      operationId: listPositions
+      tags:
+      - Employees
+      summary: List positions, sorted by code, each with its ETag.
+      description: Spec 07; see ADR 028.
+      x-permission: employees.read|employees.read_directory
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - *id001
+      - name: filter[department]
+        in: query
+        required: false
+        schema: *id002
+      responses:
+        '200':
+          description: Every position.
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPosition
+      tags:
+      - Employees
+      summary: Create a position.
+      description: Spec 07; see ADR 028.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - code
+              - title
+              properties:
+                code: *id003
+                title:
+                  type: string
+                  maxLength: 100
+                active:
+                  type: boolean
+                department_id:
+                  oneOf:
+                  - *id002
+                  - type: 'null'
+      responses:
+        '201':
+          description: The new position.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /positions/{position}:
+    parameters:
+    - name: position
+      in: path
+      required: true
+      schema: *id002
+    patch:
+      operationId: updatePosition
+      tags:
+      - Employees
+      summary: Edit or deactivate a position (the code is fixed).
+      description: Spec 07; see ADR 028.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title:
+                  type: string
+                  maxLength: 100
+                active:
+                  type: boolean
+                department_id:
+                  oneOf:
+                  - *id002
+                  - type: 'null'
+      responses:
+        '200':
+          description: The updated position.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/{employee}/photo:
+    parameters:
+    - name: employee
+      in: path
+      required: true
+      schema: *id002
+    get:
+      operationId: getEmployeePhoto
+      tags:
+      - Employees
+      summary: Download the photo (private).
+      description: Spec 07; see ADR 028.
+      x-permission: employees.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - thumb
+          - full
+          default: full
+      responses:
+        '200':
+          description: The JPEG.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: uploadEmployeePhoto
+      tags:
+      - Employees
+      summary: Upload a photo with consent.
+      description: 'multipart/form-data: photo (JPEG, PNG or WebP, at most 5 MB) and consent=1. Re-encoded to an 800 px JPEG and a 96 px thumbnail without metadata.'
+      x-permission: employees.manage
+      x-rate-limit: uploads
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - photo
+              - consent
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                consent:
+                  type: string
+                  enum:
+                  - '1'
+      responses:
+        '200':
+          description: The employee.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: deleteEmployeePhoto
+      tags:
+      - Employees
+      summary: Remove the photo and withdraw consent.
+      description: Spec 07; see ADR 028.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The employee.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/export:
+    get:
+      operationId: exportEmployees
+      tags:
+      - Employees
+      summary: Export employees as CSV (needs re-authentication).
+      description: The list filters plus columns[] and reason (1–500 characters, stored in the employee.exported audit row). A sensitive column needs the matching reveal permission and an explicit tick (ADR 028 item 12). More than 10,000 rows gives 422 EXPORT_TOO_LARGE. Every cell is guarded against CSV injection (VAL-06).
+      x-permission: reports.employees + reauth
+      x-rate-limit: exports
+      x-audited: true
+      parameters:
+      - name: reason
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 500
+      - name: columns[]
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: filter[q]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[gov_id]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[department]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[position]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[employment_status]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[city]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[province]
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The CSV file.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /employees/{employee}/timeline:
+    parameters:
+    - name: employee
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getEmployeeTimeline
+      tags:
+      - Employees
+      summary: The employee's audit history, 50 newest first.
+      description: 'Changes are as stored in the audit log: PI and SPI already redacted.'
+      x-permission: employees.read
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The history.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     cookieAuth:
