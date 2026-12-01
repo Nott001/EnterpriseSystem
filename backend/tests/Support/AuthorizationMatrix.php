@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  */
 final class AuthorizationMatrix
 {
+    /** 403 codes that mean "permitted, but not this object" (ADR 029 item 13); the matrix still requires FORBIDDEN for a missing permission. */
+    public const OBJECT_LEVEL_CODES = ['TERMINAL_NOT_ASSIGNED'];
+
     /**
      * @return list<array{method: string, uri: string, permissions: list<string>}>
      */
@@ -100,6 +103,9 @@ final class AuthorizationMatrix
     /** Fills route parameters ({id}, {anything}) with the fixture ULID. */
     public static function path(string $uri, string $fixtureUlid): string
     {
+        // Numeric parameters (a profile's {version}) take 1; every other parameter takes the fixture ULID.
+        $uri = str_replace('{version}', '1', $uri);
+
         return '/'.preg_replace('/\{[^}]+\}/', $fixtureUlid, $uri);
     }
 }

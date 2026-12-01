@@ -33,7 +33,7 @@ describe('navRegistry', () => {
 
     const groups = nav.groups(can(['users.read', 'settings.read', 'dashboard.view']));
 
-    expect(NAV_GROUPS).toEqual(['Dashboard', 'POS', 'People', 'Payroll', 'Reports', 'Administration']);
+    expect(NAV_GROUPS).toEqual(['Dashboard', 'POS', 'POS admin', 'People', 'Payroll', 'Reports', 'Administration']);
     expect(groups.map((g) => g.group)).toEqual(['Dashboard', 'Administration']);
     expect(groups[1].items.map((i) => i.label)).toEqual(['Users', 'Settings']);
   });

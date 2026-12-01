@@ -224,6 +224,28 @@ describe('createApiClient', () => {
     expect(error.message).toBe('1 field needs attention.');
   });
 
+  it('keeps well-formed path-specific problems of a publish failure (spec 08)', async () => {
+    const body = {
+      status: 422,
+      code: 'CATALOG_PUBLISH_INVALID',
+      title: 'This profile cannot be published yet.',
+      problems: [
+        { path: 'pages', message: 'Add at least one subpage.' },
+        { path: 'pages.0.items.2.attributes.isbn', message: 'ISBN is not valid.', code: 'X' },
+        { path: 3, message: 'dropped' },
+        'dropped',
+      ],
+    };
+    const { fn } = fakeFetch([jsonResponse(422, body)]);
+    const error = await createApiClient({ fetch: fn })
+      .post('/catalog/profiles/x/publish', {})
+      .catch((e) => e);
+    expect(error.problems).toEqual([
+      { path: 'pages', message: 'Add at least one subpage.' },
+      { path: 'pages.0.items.2.attributes.isbn', message: 'ISBN is not valid.', code: 'X' },
+    ]);
+  });
+
   it('gives an error without a problem body a generic code and message', async () => {
     const { fn } = fakeFetch([new Response('<html>Bad gateway</html>', { status: 502 })]);
     const error = await createApiClient({ fetch: fn })

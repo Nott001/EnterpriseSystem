@@ -22,7 +22,8 @@ it('shows a user with an ETag', function (): void {
         ->assertHeader('ETag', '"'.$user->ulid.':1"')
         ->assertJsonPath('meta.etag', '"'.$user->ulid.':1"')
         ->assertJsonPath('data.username', 'ana.cruz')
-        ->assertJsonPath('data.extensions', []);
+        // Auditors hold catalog.read, so Catalog's terminals section shows (ADR 029 item 3); this user has none.
+        ->assertJsonPath('data.extensions.terminals.data.terminals', []);
 });
 
 it('shows only the extensions the viewer may see', function (): void {
@@ -58,7 +59,8 @@ it('shows only the extensions the viewer may see', function (): void {
 
     $this->getJson('/api/v1/users/'.$user->ulid)
         ->assertOk()
-        ->assertJsonPath('data.extensions', ['pos' => ['title' => 'POS', 'data' => ['for' => $user->ulid]]]);
+        ->assertJsonPath('data.extensions.pos', ['title' => 'POS', 'data' => ['for' => $user->ulid]])
+        ->assertJsonMissingPath('data.extensions.payroll');
 });
 
 it('answers 404 for an unknown user', function (): void {

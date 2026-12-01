@@ -679,11 +679,12 @@ app-money-input {
   flex-direction: row-reverse;
 }
 
-/* Row link on the title cell: a 44px target (ADR 008). */
+/* Row link on the title cell: a 44px target (ADR 008), also for short names such as "Cola". */
 .table__link {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-md);
+  min-width: var(--control-md);
 }
 
 /* Last column pinned (actions), from the design system. */
@@ -1495,6 +1496,10 @@ body:has(dialog.modal[open]) {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+/* Children keep their height and the drawer scrolls; shrinking let a long nav overlap the theme switch at 568px tall. */
+.app__drawer[open] > * {
+  flex-shrink: 0;
 }
 .app__drawer::backdrop {
   background: var(--scrim);
