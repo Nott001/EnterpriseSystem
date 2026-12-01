@@ -5,6 +5,7 @@
  * Sensitive columns are offered only when the caller may reveal them.
  */
 import { announce } from '../../core/a11y.js';
+import { ApiError } from '../../core/errors.js';
 import { html } from '../../core/html.js';
 import '../../components/app-form-field.js';
 import '../../components/app-modal.js';
@@ -114,14 +115,19 @@ export function openExportDialog({ deps, filters, revealable }) {
     ok.setAttribute('aria-busy', 'true');
     try {
       const response = await deps.raw('GET', '/employees/export', {
-        query: { reason: text, columns, filter: filters },
+        // Indexed keys (columns[0]=…) so Laravel reads an array; the client joins plain arrays with commas.
+        query: { reason: text, columns: Object.fromEntries(columns.map((c, i) => [i, c])), filter: filters },
         accept: 'text/csv',
       });
       saveBlob(await response.blob(), downloadName(response.headers.get('Content-Disposition'), 'employees.csv'));
       announce('The CSV file is downloading.');
       modal.close('confirm');
     } catch (e) {
-      error.textContent = errorText(e);
+      // A field error names the problem better than the summary title ("1 field needs attention").
+      const fieldMessage = e instanceof ApiError ? Object.values(e.errors).flat()[0] : undefined;
+      if (fieldMessage && e instanceof ApiError && e.errors.reason)
+        reasonField.setAttribute('error', String(fieldMessage));
+      error.textContent = fieldMessage ? String(fieldMessage) : errorText(e);
       error.hidden = false;
       announce(error.textContent, 'assertive');
     } finally {

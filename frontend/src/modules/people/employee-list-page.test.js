@@ -133,8 +133,10 @@ describe('employee list page', () => {
     const [method, path, opts] = raw.mock.calls[0];
     expect([method, path]).toEqual(['GET', '/employees/export']);
     expect(opts.query.reason).toBe('Headcount');
-    expect(opts.query.columns).toContain('city');
-    expect(opts.query.columns).toContain('employee_no');
+    // Indexed keys (columns[0]=…): the API client joins plain arrays with commas, which the API refuses.
+    expect(Array.isArray(opts.query.columns)).toBe(false);
+    expect(Object.values(opts.query.columns)).toContain('city');
+    expect(Object.values(opts.query.columns)).toContain('employee_no');
     expect(opts.accept).toBe('text/csv');
   });
 

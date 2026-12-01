@@ -194,11 +194,9 @@ export function createPeopleSettingsPage(getDeps = peopleDeps) {
 
       /** @param {UnitKind} kind */
       const sectionMarkup = (kind) =>
-        html`<section class="card" data-section="${kind.path}" aria-labelledby="${`people-${kind.path}-title`}">
+        html`<section class="card" data-section="${kind.path}">
           <div class="card__head">
-            <h2 class="card__title" id="${`people-${kind.path}-title`}">
-              ${kind === DEPARTMENTS ? 'Departments' : 'Positions'}
-            </h2>
+            <h2 class="card__title">${kind === DEPARTMENTS ? 'Departments' : 'Positions'}</h2>
             <button type="button" class="btn btn--neutral btn--sm" data-add>
               <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-plus"></use></svg>
               <span>${`Add ${kind.noun}`}</span>
