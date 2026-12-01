@@ -51,6 +51,22 @@ GRANT UPDATE ON `{{DB}}`.`hr_positions`          TO 'app_rw'@'%';
 GRANT UPDATE ON `{{DB}}`.`hr_employee_sequences` TO 'app_rw'@'%';
 GRANT UPDATE ON `{{DB}}`.`hr_employees`          TO 'app_rw'@'%';
 
+-- Catalog (spec 08). Products, profiles, discount types and terminals are archived or disabled, never deleted
+-- (01b rule 3, ADR 029 item 5). Pages and the child rows below are draft structure that the builder replaces
+-- whole, so they may be deleted. cat_profile_versions is append-only: no UPDATE/DELETE.
+GRANT UPDATE ON `{{DB}}`.`cat_products`       TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`cat_discount_types` TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`cat_profiles`       TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`cat_terminals`      TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_bundle_components`      TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_modifier_groups`        TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_modifier_options`       TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_profile_discount_types` TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_pages`                  TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_page_items`             TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_terminal_profiles`      TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`cat_terminal_users`         TO 'app_rw'@'%';
+
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).
 GRANT SELECT ON `{{DB}}`.`jobs`           TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`job_batches`    TO 'app_readonly'@'%';
@@ -86,3 +102,18 @@ GRANT SELECT (`id`, `ulid`, `employee_no`, `first_name`, `middle_name`, `surname
               `default_basic_hours_x100`, `payroll_group`, `bank_name`, `photo_consent_at`, `created_by`, `version`,
               `created_at`, `updated_at`)
       ON `{{DB}}`.`hr_employees` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_products`               TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_bundle_components`      TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_modifier_groups`        TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_modifier_options`       TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_discount_types`         TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_profiles`               TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_profile_discount_types` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_pages`                  TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_page_items`             TO 'app_readonly'@'%';
+-- cat_profile_versions: no *_hash column (01b §7).
+GRANT SELECT (`id`, `profile_id`, `version`, `snapshot`, `published_by`, `published_at`, `note`)
+      ON `{{DB}}`.`cat_profile_versions` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_terminals`              TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_terminal_profiles`      TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`cat_terminal_users`         TO 'app_readonly'@'%';
