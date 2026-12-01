@@ -15,7 +15,7 @@ output "cloudflare_records" {
 }
 
 output "github_variables" {
-  description = "Set as variables of the GitHub environment (not secrets)."
+  description = "Set as variables of the GitHub repository (not secrets). The plan job runs outside the environment."
   value = {
     AWS_DEPLOY_ROLE  = module.iam.role_arns.deploy
     AWS_PLAN_ROLE    = module.iam.role_arns.plan
@@ -25,6 +25,7 @@ output "github_variables" {
     INSTANCE_ID      = module.compute.instance.id
     RELEASE_DOCUMENT = module.compute.document
     APP_DOMAIN       = var.app_domain
+    MAIL_DOMAIN      = var.mail_domain
     TF_STATE_BUCKET  = "erp-lite-tfstate-${local.account_id}"
   }
 }

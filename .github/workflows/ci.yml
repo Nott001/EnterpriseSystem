@@ -124,3 +124,38 @@ jobs:
         run: docker compose exec -T php composer install --no-interaction --no-progress --prefer-dist
       - name: Round-trip the migrations
         run: make ci-migrations
+
+  infra:
+    name: Infrastructure (Terraform, checkov, ShellCheck, host test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start PHP and install the production dependencies
+        # The same packages as a release, so the host test proves that a release needs no development package.
+        run: |
+          make setup up
+          docker compose exec -T php composer install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist
+      - name: Terraform, tflint, checkov, ShellCheck
+        run: make ci-infra
+      - name: Provision, deploy and roll back on Amazon Linux 2023
+        run: make ci-host
+
+  zap:
+    name: ZAP baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Start the stack
+        run: |
+          make setup up
+          docker compose exec -T php composer install --no-interaction --no-progress --prefer-dist
+          docker compose run --rm -T node npm ci --no-audit --no-fund
+          docker compose run --rm -T node npm run build
+      - name: OWASP ZAP baseline scan and smoke test
+        run: make ci-zap
