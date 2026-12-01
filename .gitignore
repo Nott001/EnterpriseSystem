@@ -25,3 +25,11 @@ test-results/
 .worktrees/
 # Spec 05 e2e credentials (synthetic, written by make e2e)
 frontend/e2e/.auth/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfplan
