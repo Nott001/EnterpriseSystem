@@ -40,7 +40,7 @@ final readonly class ReceiptBuilder
                 $needsSignature = $needsSignature || $line->discount_kind === 'statutory_senior_pwd';
             }
             $outLines[] = [
-                'id' => (int) $line->id, 'line_no' => (int) $line->line_no, 'product_id' => (string) $line->product_ulid,
+                'line_no' => (int) $line->line_no, 'product_id' => (string) $line->product_ulid,
                 'sku' => (string) $line->sku, 'name' => (string) $line->name,
                 'attributes' => $line->attributes === null ? [] : json_decode((string) $line->attributes, true, 8, JSON_THROW_ON_ERROR),
                 'modifiers' => ($modifiers[$line->id] ?? collect())->map(fn ($m) => ['name' => (string) $m->name, 'price_delta_centavos' => (int) $m->price_delta_centavos])->values()->all(),

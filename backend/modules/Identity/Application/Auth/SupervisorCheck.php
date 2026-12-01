@@ -56,9 +56,10 @@ final readonly class SupervisorCheck implements SupervisorCredentials
             $subject = new AuditSubject(ModuleServiceProvider::SUBJECT_USER, $user->ulid);
             $lockedFor = $this->failures->lockedFor($user);
             if ($lockedFor !== null) {
+                // As at login: only the correct password learns that the account is locked.
                 $this->audit->record('auth.supervisor_check', $subject, outcome: AuditOutcome::Denied);
 
-                return ['user' => null, 'lockedFor' => $lockedFor];
+                return ['user' => null, 'lockedFor' => $passwordOk && hash_equals($user->password_hash, $checkedHash) ? $lockedFor : null];
             }
             $ok = $passwordOk && hash_equals($user->password_hash, $checkedHash) && $user->isActive() && ! $user->must_change_password;
             if ($ok && $this->mfa->isConfirmed($user->id)) {
@@ -67,7 +68,9 @@ final readonly class SupervisorCheck implements SupervisorCredentials
             }
             $this->audit->record('auth.supervisor_check', $subject, outcome: $ok ? AuditOutcome::Success : AuditOutcome::Failed);
             if (! $ok) {
-                return ['user' => null, 'lockedFor' => $this->failures->register($user, $ip)];
+                $this->failures->register($user, $ip); // The failure that locks the account still answers "invalid".
+
+                return ['user' => null, 'lockedFor' => null];
             }
             $this->failures->clear($user);
 

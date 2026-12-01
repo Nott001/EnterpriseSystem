@@ -32,7 +32,9 @@ Route::name('pos.')->prefix('pos')->group(function () use ($ulid, $sell, $operat
     Route::post('quotes', [SalesController::class, 'quote'])->middleware($sell)->name('quotes');
     Route::post('sales', [SalesController::class, 'store'])->middleware([$sell, 'throttle:pos-sale', 'idempotent'])->name('sales.store');
     Route::get('sales', [SalesController::class, 'index'])->middleware($read)->name('sales.index');
-    Route::prefix('sales/{sale}')->where(['sale' => $ulid])->name('sales.')->group(function () use ($read): void {
+    Route::prefix('sales/{sale}')->where(['sale' => $ulid])->name('sales.')->group(function () use ($read, $sell): void {
+        Route::post('void', [SalesController::class, 'void'])->middleware([$sell, 'idempotent'])->name('void');
+        Route::post('refunds', [SalesController::class, 'refund'])->middleware([$sell, 'idempotent'])->name('refunds');
         Route::get('/', [SalesController::class, 'show'])->middleware($read)->name('show');
         Route::get('receipt', [SalesController::class, 'receipt'])->middleware($read)->name('receipt');
     });

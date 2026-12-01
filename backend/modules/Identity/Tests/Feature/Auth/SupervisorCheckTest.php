@@ -44,11 +44,12 @@ it('returns null for a wrong password, an unknown user or a disabled account, an
 });
 
 it('counts failures toward the normal lockout (AUTH-04, ADR 030 item 4)', function (): void {
-    for ($i = 0; $i < 4; $i++) {
+    for ($i = 0; $i < 5; $i++) {
         expect($this->check->verify('sup.reyes', 'wrong password here', null, null))->toBeNull();
     }
 
-    expect(fn () => $this->check->verify('sup.reyes', 'wrong password here', null, null))->toThrow(Locked::class)
+    // As at login, only the correct password learns about the lock.
+    expect($this->check->verify('sup.reyes', 'wrong password here', null, null))->toBeNull()
         ->and(fn () => $this->check->verify('sup.reyes', self::TEST_PASSWORD, null, null))->toThrow(Locked::class);
 });
 

@@ -8,10 +8,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Sales\Application\CartPricer;
 use Modules\Sales\Application\ReceiptBuilder;
+use Modules\Sales\Application\Refunds;
 use Modules\Sales\Application\SaleQueries;
 use Modules\Sales\Application\Sales;
+use Modules\Sales\Application\Voids;
 use Modules\Sales\Http\Requests\QuoteRequest;
+use Modules\Sales\Http\Requests\RefundRequest;
 use Modules\Sales\Http\Requests\SaleRequest;
+use Modules\Sales\Http\Requests\VoidRequest;
 use Modules\Sales\Infrastructure\Persistence\SaleRecord;
 use Modules\Shared\Application\ListQuery;
 
@@ -30,6 +34,8 @@ final class SalesController
         private readonly SaleQueries $queries,
         private readonly ReceiptBuilder $receipts,
         private readonly SalesPresenter $presenter,
+        private readonly Voids $voids,
+        private readonly Refunds $refunds,
     ) {}
 
     public function quote(QuoteRequest $request): JsonResponse
@@ -63,6 +69,29 @@ final class SalesController
     public function show(string $sale): JsonResponse
     {
         return self::one($this->receipts->build($this->queries->find($sale), false));
+    }
+
+    public function void(VoidRequest $request, string $sale): JsonResponse
+    {
+        /** @var array{reason: string, authorization_id?: string|null} $input */
+        $input = $request->validated();
+        $record = $this->voids->void($sale, $input['reason'], $input['authorization_id'] ?? null);
+
+        return self::one($this->receipts->build($record, false));
+    }
+
+    public function refund(RefundRequest $request, string $sale): JsonResponse
+    {
+        /** @var array{lines: list<array{line_no: int, qty: int}>, method: string, reference_no?: string|null, reason: string, authorization_id?: string|null} $input */
+        $input = $request->validated();
+        $result = $this->refunds->refund($sale, $input['lines'], $input['method'], $input['reference_no'] ?? null, $input['reason'], $input['authorization_id'] ?? null);
+        $refund = $result['refund'];
+
+        return self::one([
+            'id' => $refund->ulid, 'sale_id' => $result['sale']->ulid, 'sale_status' => $result['sale']->status, 'method' => $refund->method,
+            'reference_no' => $refund->reference_no, 'amount_centavos' => $refund->amount_centavos, 'reason' => $refund->reason,
+            'refunded_at' => SalesPresenter::iso($refund->refunded_at), 'lines' => $result['lines'],
+        ], 201);
     }
 
     public function receipt(Request $request, string $sale): JsonResponse
