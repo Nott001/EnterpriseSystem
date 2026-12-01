@@ -22,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed — Spec 08
 
 - Row links in tables and reorder names have a 44 px minimum width as well as height.
+- The phone navigation drawer scrolls instead of shrinking its sections, so a long menu no longer covers the theme switch.
 - The authorization matrix accepts an object-level 403 code (`TERMINAL_NOT_ASSIGNED`) from a role that holds the route's permission.
 
 ### Added — Spec 07: Employees
