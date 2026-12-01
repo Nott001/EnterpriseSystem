@@ -175,7 +175,7 @@ if (!customElements.get('pos-receipt')) customElements.define('pos-receipt', Pos
 
 /**
  * Prints only this receipt: a print root holds a copy, `data-printing="receipt"` hides everything else
- * (print.css), and the root goes away after printing.
+ * (print.css), and both go away once `window.print()` returns (it blocks until the print dialog closes).
  * @param {any} receipt
  * @param {ReceiptWidth} width
  */
@@ -184,18 +184,12 @@ export function printReceipt(receipt, width) {
   root.className = 'pos-print-root';
   root.append(receiptContent(receipt, width));
   document.body.append(root);
-  const html_ = document.documentElement;
-  html_.dataset.printing = 'receipt';
-  const done = () => {
-    delete html_.dataset.printing;
-    root.remove();
-    window.removeEventListener('afterprint', done);
-  };
-  window.addEventListener('afterprint', done);
+  const page = document.documentElement;
+  page.dataset.printing = 'receipt';
   try {
     window.print();
   } finally {
-    // Browsers without afterprint (and test environments) clean up right away.
-    if (!('onafterprint' in window)) done();
+    delete page.dataset.printing;
+    root.remove();
   }
 }

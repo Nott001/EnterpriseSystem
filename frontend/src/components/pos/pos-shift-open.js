@@ -16,7 +16,7 @@ export class PosShiftOpen extends HTMLElement {
   connectedCallback() {
     if (this.firstElementChild) return;
     this.replaceChildren(
-      html`<section class="card stack" aria-labelledby="pos-shift-open-h">
+      html`<section class="card stack" aria-label="Open a shift">
         <h2 id="pos-shift-open-h" class="card__title">Open a shift</h2>
         <p class="text-muted">Count the cash in the drawer and enter it as the opening float.</p>
         <form class="stack" novalidate>

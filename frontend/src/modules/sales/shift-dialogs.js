@@ -124,18 +124,20 @@ export function showReading(reading, closed) {
     size: 'md',
     submitLabel: 'Done',
     cancelLabel: null,
-    fields: html`${
-      closed
-        ? html`<dl class="totals">
-            ${row('Counted cash', formatCentavos(closed.counted_cash_centavos ?? 0))}
-            <div class="totals__row totals__row--grand">
-              <dt>Variance</dt>
-              <dd>${formatCentavos(closed.variance_centavos ?? 0)}</dd>
-            </div>
-          </dl>`
-        : null
-    }
-    ${readingContent(reading)}`,
+    fields: html`<div class="stack" role="region" aria-label="Reading details" tabindex="0">
+      ${
+        closed
+          ? html`<dl class="totals">
+              ${row('Counted cash', formatCentavos(closed.counted_cash_centavos ?? 0))}
+              <div class="totals__row totals__row--grand">
+                <dt>Variance</dt>
+                <dd>${formatCentavos(closed.variance_centavos ?? 0)}</dd>
+              </div>
+            </dl>`
+          : null
+      }
+      ${readingContent(reading)}
+    </div>`,
     submit: () => true,
   });
 }

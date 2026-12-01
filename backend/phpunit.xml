@@ -23,6 +23,12 @@
             <directory>modules/*/Tests/Database</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <!-- ADR 030 item 15: timing runs stay out of the default suite; `make bench` runs them. -->
+            <group>benchmark</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>modules/*/Domain</directory>

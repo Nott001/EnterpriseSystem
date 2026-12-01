@@ -249,7 +249,7 @@ export function createRegisterPage(getDeps = registerDeps) {
         }
         body.replaceChildren(
           html`<div class="pos-center">
-            <section class="card stack" aria-labelledby="pos-pick-h">
+            <section class="card stack" aria-label="Choose a terminal">
               <h2 class="card__title" id="pos-pick-h">Choose a terminal</h2>
               <ul class="pos-terminal-list">
                 ${terminals.map(
@@ -690,7 +690,10 @@ export function createRegisterPage(getDeps = registerDeps) {
               showAlert('Complete or clear the current sale before closing the shift.');
               return;
             }
-            const result = await closeShiftDialog(api, { shift, byOther: shift.cashier?.id !== user()?.id });
+            // The expected cash comes from the shift as it is now, not as it was when the page loaded.
+            await refreshShift();
+            const fresh = state.context?.shift ?? shift;
+            const result = await closeShiftDialog(api, { shift: fresh, byOther: fresh.cashier?.id !== user()?.id });
             if (!result) return;
             if (state.cart) deps.storage?.removeItem(storageKey(state.cart.profileId));
             state.cart = null;

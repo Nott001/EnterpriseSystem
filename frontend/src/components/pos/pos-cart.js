@@ -43,7 +43,7 @@ export class PosCart extends HTMLElement {
           </h2>
           <button type="button" class="btn btn--danger-ghost btn--sm" data-clear>Clear sale</button>
         </div>
-        <div role="list" class="cart__lines" aria-labelledby="${this.#headingId}" data-lines></div>
+        <div role="list" class="cart__lines" aria-label="Sale lines" data-lines></div>
         <p class="cart__empty" data-empty>Tap a product or search to start a sale.</p>
         <p class="alert alert--danger" role="alert" data-error hidden></p>
         <dl class="totals" aria-label="Totals" data-totals></dl>`,

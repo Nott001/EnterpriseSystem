@@ -13,7 +13,7 @@ SPECTRAL := stoplight/spectral:6.17.1@sha256:3b05e6cd9d43375c454cc0c022e91b32858
 SEMGREP  := semgrep/semgrep:1.186.0@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
 GITLEAKS := zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -87,6 +87,10 @@ e2e: ## Reset erp_dev, create e2e.root, build the SPA with the gallery, run the 
 	  || { echo "could not create e2e.root"; exit 1; }
 	$(NODE) sh -c "VITE_ENABLE_GALLERY=true npm run build"
 	$(PW) npx playwright test
+
+bench: ## Benchmarks (ADR 030 item 15): 100 sequential POST /pos/sales, p95 under 400 ms
+	$(PHP) ./vendor/bin/pest --group=benchmark
+	@cat backend/storage/logs/pos-sale-benchmark.json
 
 admin: ## Create a Super Admin interactively (prints a one-time password once)
 	$(DC) exec php php artisan iam:create-super-admin

@@ -91,7 +91,8 @@ export class PosPaymentPanel extends HTMLElement {
     const headingId = `${this.#id}-h`;
     this.classList.add('tender');
     this.setAttribute('role', 'region');
-    this.setAttribute('aria-labelledby', headingId);
+    // aria-label, not aria-labelledby: Firefox crashes under axe with labelled-by regions (Spec 08 finding).
+    this.setAttribute('aria-label', 'Payment');
     this.replaceChildren(
       html`<h2 class="cart__title" id="${headingId}">Payment</h2>
         ${
