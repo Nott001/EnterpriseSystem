@@ -78,7 +78,8 @@ final class AuthController
                 'absolute_expires_at' => self::iso((is_int($started) ? $started : $now) + $timeouts->absoluteSeconds()),
                 'reauth_until' => is_int($reauth) && $reauth > $now ? self::iso($reauth) : null,
             ],
-            'terminal' => null,
+            // The bound POS terminal's ULID (spec 09); its name and code come from GET /pos/context.
+            'terminal' => $identity->terminalUlid === null ? null : ['id' => $identity->terminalUlid],
             // ADR 026 item 11: the frontend formats dates and money with these, and shows the environment badge.
             'regional' => [
                 'timezone' => $settings->get('regional', 'timezone'),
