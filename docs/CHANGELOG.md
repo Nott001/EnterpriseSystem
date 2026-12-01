@@ -38,6 +38,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - nginx allows 6 MB on the logo upload route only; the PHP image includes GD (ADR 027).
 - `.stack` columns can shrink, so wide tables scroll inside their region.
 
+### Fixed — Spec 06 CI
+
+- A 429 on `GET /auth/me` no longer signs the user out in the browser: the session waits for
+  Retry-After (at most 10 s) and asks once more. A 401 still means signed out.
+- The general API limit can be set with `RATE_LIMIT_API_PER_MINUTE` (default 120). The CI e2e job sets
+  it to 1000, because one worker drives the shared Super Admin session through every test and passed
+  120 per minute (chromium-768 was sent to sign-in mid-run).
+
 ### Added — Spec 05: Identity and access
 
 - **Sign-in:** username and password (Argon2id, NIST 800-63B policy with an offline breached-password list),
