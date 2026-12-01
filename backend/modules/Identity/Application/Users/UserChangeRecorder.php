@@ -68,6 +68,7 @@ final readonly class UserChangeRecorder
             'status' => $user->status,
             'must_change_password' => $user->must_change_password,
             'roles' => $roleCodes,
+            'employee_id' => $user->employee_ulid,
         ];
     }
 }

@@ -27,6 +27,11 @@ async function renderList(permissions, rows = [sampleListItem()], extra = {}) {
   const backend = fakeBackend({
     'GET /employees': { body: listBody(rows) },
     'GET /departments': DEPARTMENTS,
+    'GET /positions': {
+      body: {
+        data: [{ id: '01KB0POS000000000000000001', code: 'CLERK', title: 'Clerk', active: true, department: null }],
+      },
+    },
     ...extra,
   });
   const raw = vi.fn(
@@ -146,5 +151,30 @@ describe('employee list page', () => {
       'GET /employees': problem('INTERNAL', 'Something went wrong', 500),
     });
     expect(container.querySelector('[data-form-alert]')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('filters by position, city and province from the "More filters" panel', async () => {
+    const { container, calls } = await renderList(['employees.read']);
+    typeInto(container.querySelector('select[name="position"]'), '01KB0POS000000000000000001');
+    await flush();
+    typeInto(container.querySelector('input[name="city"]'), 'Pasig');
+    typeInto(container.querySelector('input[name="province"]'), 'Metro Manila');
+    /** @type {HTMLFormElement} */ (container.querySelector('form[data-more-filters]')).requestSubmit();
+    await flush();
+    const query = lastList(calls)?.query;
+    expect(query?.get('filter[position]')).toBe('01KB0POS000000000000000001');
+    expect(query?.get('filter[city]')).toBe('Pasig');
+    expect(query?.get('filter[province]')).toBe('Metro Manila');
+  });
+
+  it('offers the exact government ID search only to users who may reveal SSS or TIN', async () => {
+    const plain = await renderList(['employees.read']);
+    expect(plain.container.querySelector('input[name="gov_id"]')).toBeNull();
+    document.body.replaceChildren();
+    const { container, calls } = await renderList(['employees.read', 'employees.read_pay_ids']);
+    typeInto(container.querySelector('input[name="gov_id"]'), '123-456-789');
+    /** @type {HTMLFormElement} */ (container.querySelector('form[data-more-filters]')).requestSubmit();
+    await flush();
+    expect(lastList(calls)?.query.get('filter[gov_id]')).toBe('123-456-789');
   });
 });

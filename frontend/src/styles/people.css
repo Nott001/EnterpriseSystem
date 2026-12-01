@@ -73,3 +73,44 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* A masked field in the edit form with its Replace button below the control. */
+.replace-field {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+}
+.replace-field > app-form-field {
+  width: 100%;
+}
+
+/* The list's "More filters" panel: one column on phones, up to four across on wide screens. */
+.filters-more {
+  margin-bottom: var(--space-4);
+}
+.filters-more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-md);
+  cursor: pointer;
+}
+.filters-more__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
+@media (min-width: 720px) {
+  .filters-more__form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .filters-more__form {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.filters-more__form .btn-row {
+  grid-column: 1 / -1;
+}

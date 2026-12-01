@@ -72,6 +72,7 @@ final readonly class UserRepository
         string $status = UserRecord::STATUS_ACTIVE,
         bool $mustChangePassword = true,
         ?string $createdBy = null,
+        ?string $employeeUlid = null,
     ): UserRecord {
         $now = $this->clock->now();
         $user = new UserRecord([
@@ -83,6 +84,7 @@ final readonly class UserRepository
             'must_change_password' => $mustChangePassword,
             'failed_attempts' => 0,
             'created_by' => $createdBy,
+            'employee_ulid' => $employeeUlid,
             'version' => 1,
             'created_at' => $now,
             'updated_at' => $now,
@@ -91,6 +93,15 @@ final readonly class UserRepository
         $user->save();
 
         return $user;
+    }
+
+    /** True when another account is already linked to this employee. */
+    public function employeeLinked(string $employeeUlid, ?int $exceptId = null): bool
+    {
+        return UserRecord::query()
+            ->where('employee_ulid', $employeeUlid)
+            ->when($exceptId !== null, fn ($q) => $q->whereKeyNot($exceptId))
+            ->exists();
     }
 
     /** Sets email_enc and email_bidx (or clears both). Persist with save(). */

@@ -10,6 +10,7 @@
 import { announce } from '../../core/a11y.js';
 import { html } from '../../core/html.js';
 import '../../components/app-data-table.js';
+import '../../components/app-form-field.js';
 import '../../styles/people.css';
 import { peopleDeps } from './deps.js';
 import { openExportDialog } from './export-dialog.js';
@@ -95,12 +96,17 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
       const deps = getDeps();
       const full = deps.session.can('employees.read');
       const canExport = full && deps.session.can('reports.employees');
-      /** @type {{ q: string, status: string, department: string, employment_status: string, sort: string, page: number, size: number }} */
+      const govSearch = full && revealableFor(deps.session).some((f) => f === 'sss' || f === 'tin');
+      /** @type {Record<'q' | 'status' | 'department' | 'employment_status' | 'position' | 'city' | 'province' | 'gov_id' | 'sort', string> & { page: number, size: number }} */
       const state = {
         q: '',
         status: 'active',
         department: '',
         employment_status: '',
+        position: '',
+        city: '',
+        province: '',
+        gov_id: '',
         sort: 'surname',
         page: 1,
         size: 25,
@@ -162,6 +168,37 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
               : null
           }
         </div>
+        ${
+          full
+            ? html`<details class="filters-more">
+                <summary class="btn btn--ghost">More filters</summary>
+                <form class="filters-more__form" data-more-filters novalidate>
+                  <app-form-field label="Position">
+                    <select class="select" name="position">
+                      <option value="">All positions</option>
+                    </select>
+                  </app-form-field>
+                  <app-form-field label="City or municipality">
+                    <input class="input" name="city" autocomplete="off" maxlength="100" />
+                  </app-form-field>
+                  <app-form-field label="Province">
+                    <input class="input" name="province" autocomplete="off" maxlength="100" />
+                  </app-form-field>
+                  ${
+                    govSearch
+                      ? html`<app-form-field label="SSS number or TIN" hint="Exact match on the full number.">
+                          <input class="input" name="gov_id" autocomplete="off" inputmode="numeric" maxlength="20" />
+                        </app-form-field>`
+                      : null
+                  }
+                  <div class="btn-row">
+                    <button type="submit" class="btn btn--primary">Apply filters</button>
+                    <button type="reset" class="btn btn--neutral">Clear</button>
+                  </div>
+                </form>
+              </details>`
+            : null
+        }
         <div class="alert alert--danger" role="alert" tabindex="-1" data-form-alert hidden>
           <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-alert"></use></svg>
           <span data-form-alert-text></span>
@@ -189,6 +226,10 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
         status: state.status || undefined,
         department: state.department || undefined,
         employment_status: state.employment_status || undefined,
+        position: state.position || undefined,
+        city: state.city || undefined,
+        province: state.province || undefined,
+        gov_id: state.gov_id || undefined,
       });
 
       const load = async () => {
@@ -230,6 +271,21 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
           void load();
         });
       }
+      const more = /** @type {HTMLFormElement | null} */ (container.querySelector('[data-more-filters]'));
+      const readMore = () => {
+        if (!more) return;
+        const data = new FormData(more);
+        for (const key of /** @type {const} */ (['position', 'city', 'province', 'gov_id'])) {
+          state[key] = String(data.get(key) ?? '').trim();
+        }
+        state.page = 1;
+        void load();
+      };
+      more?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        readMore();
+      });
+      more?.addEventListener('reset', () => setTimeout(readMore, 0));
       table.addEventListener('app-table-query', (event) => {
         const { page, size, sort } = /** @type {CustomEvent<{ page: number, size: number, sort: string }>} */ (event)
           .detail;
@@ -241,7 +297,12 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
       });
 
       const department = /** @type {HTMLSelectElement | null} */ (container.querySelector('select[name="department"]'));
-      await Promise.all([department ? loadDepartments(deps, department) : null, load()]);
+      const position = /** @type {HTMLSelectElement | null} */ (container.querySelector('select[name="position"]'));
+      await Promise.all([
+        department ? loadOptions(deps, '/departments', department, (d) => d.name) : null,
+        position ? loadOptions(deps, '/positions', position, (p) => p.title) : null,
+        load(),
+      ]);
     },
     destroy() {
       generation++;
@@ -250,18 +311,21 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
 }
 
 /**
+ * Fills a filter select from a list endpoint; on failure it stays at "All …" and the list still works.
  * @param {PeopleDeps} deps
+ * @param {string} path
  * @param {HTMLSelectElement} select
+ * @param {(row: any) => string} label
  */
-async function loadDepartments(deps, select) {
+async function loadOptions(deps, path, select, label) {
   try {
-    const result = await deps.api.get('/departments');
+    const result = await deps.api.get(path);
     const rows = Array.isArray(result.data) ? result.data : [];
     select.append(
-      html`${rows.map((d) => html`<option value="${d.id}">${d.name}${d.active ? '' : ' (inactive)'}</option>`)}`,
+      html`${rows.map((r) => html`<option value="${r.id}">${label(r)}${r.active ? '' : ' (inactive)'}</option>`)}`,
     );
   } catch {
-    // The filter stays at "All departments"; the list still works.
+    // Keep "All …".
   }
 }
 

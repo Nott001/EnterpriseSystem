@@ -17,10 +17,11 @@ import { createUserFormPage } from './user-form-page.js';
 /**
  * @param {{ permissions?: string[], create?: any }} [options]
  */
-async function renderForm({ permissions = ['users.read', 'users.manage'], create } = {}) {
+async function renderForm({ permissions = ['users.read', 'users.manage'], create, extra = {} } = {}) {
   const backend = fakeBackend({
     'GET /roles': { body: { data: SAMPLE_ROLES } },
     'POST /users': create ?? { status: 201, body: { data: sampleUser({ id: '01JDNEWUSER000000000000001' }) } },
+    ...extra,
   });
   const session = fakeSession({ permissions });
   const navigate = vi.fn();
@@ -237,5 +238,89 @@ describe('create user form', () => {
     await flush();
     expect(document.querySelector('app-modal')).toBeNull();
     expect(navigate).toHaveBeenCalledWith('/admin/users/01JDNEWUSER000000000000002');
+  });
+});
+
+describe('employee picker on the create user form', () => {
+  const EMP = '01KB0EMP000000000000000001';
+  const LIST = {
+    'GET /employees': {
+      body: {
+        data: [{ id: EMP, employee_no: 'EMP-2026-0001', display_name: 'Dela Cruz, Maria S.' }],
+        meta: { page: { number: 1, size: 10, total: 1, total_pages: 1 } },
+      },
+    },
+  };
+
+  beforeEach(() => {
+    document.body.replaceChildren();
+    history.replaceState(null, '', '/admin/users/new');
+  });
+
+  it('is hidden without employees.read_directory', async () => {
+    const { container } = await renderForm();
+    expect(container.querySelector('[data-employee-picker]')).toBeNull();
+  });
+
+  it('searches active employees by name or number and sends the chosen employee_id', async () => {
+    const { container, calls } = await renderForm({
+      permissions: ['users.read', 'users.manage', 'employees.read_directory'],
+      extra: LIST,
+    });
+    const picker = /** @type {HTMLElement} */ (container.querySelector('[data-employee-picker]'));
+    typeInto(/** @type {HTMLInputElement} */ (picker.querySelector('input[type="search"]')), 'dela');
+    buttonNamed(picker, 'Find')?.click();
+    await flush();
+    const search = calls.find((c) => c.path === '/employees');
+    expect(search?.query.get('filter[q]')).toBe('dela');
+    expect(search?.query.get('filter[status]')).toBe('active');
+    const select = /** @type {HTMLSelectElement} */ (picker.querySelector('select[name="employee_id"]'));
+    expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual([
+      'No employee',
+      'EMP-2026-0001 · Dela Cruz, Maria S.',
+    ]);
+    typeInto(select, EMP);
+    fillBasics(container);
+    submit(form(container));
+    await flush();
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ employee_id: EMP });
+  });
+
+  it('leaves employee_id out when no employee is chosen', async () => {
+    const { container, calls } = await renderForm({
+      permissions: ['users.read', 'users.manage', 'employees.read_directory'],
+    });
+    fillBasics(container);
+    submit(form(container));
+    await flush();
+    expect(calls.find((c) => c.method === 'POST')?.body).not.toHaveProperty('employee_id');
+  });
+
+  it('is prefilled from ?employee= when coming from a profile', async () => {
+    history.replaceState(null, '', `/admin/users/new?employee=${EMP}`);
+    const { container } = await renderForm({
+      permissions: ['users.read', 'users.manage', 'employees.read_directory', 'employees.read'],
+      extra: {
+        [`GET /employees/${EMP}`]: {
+          body: { data: { id: EMP, employee_no: 'EMP-2026-0001', display_name: 'Dela Cruz, Maria S.' } },
+        },
+      },
+    });
+    const select = /** @type {HTMLSelectElement} */ (container.querySelector('select[name="employee_id"]'));
+    expect(select.value).toBe(EMP);
+    expect(select.selectedOptions[0].textContent).toContain('EMP-2026-0001');
+  });
+
+  it('shows EMPLOYEE_ALREADY_LINKED next to the picker', async () => {
+    const { container } = await renderForm({
+      permissions: ['users.read', 'users.manage', 'employees.read_directory'],
+      create: problem('EMPLOYEE_ALREADY_LINKED', 'This employee already has a user account.', 409, {
+        employee_id: ['This employee already has a user account.'],
+      }),
+    });
+    fillBasics(container);
+    submit(form(container));
+    await flush();
+    expect(container.querySelector('select[name="employee_id"]')?.getAttribute('aria-invalid')).toBe('true');
   });
 });

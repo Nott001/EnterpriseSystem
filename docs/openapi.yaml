@@ -757,6 +757,12 @@ paths:
                   - 'null'
                   maxLength: 500
                   description: Why. Required when a privileged role is granted or removed.
+                employee_id:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[0-9A-HJKMNP-TV-Z]{26}$
+                  description: Links the account to an employee (spec 07). One account per employee; EMPLOYEE_NOT_FOUND (422) or EMPLOYEE_ALREADY_LINKED (409).
               required:
               - username
               - display_name
@@ -818,6 +824,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -845,6 +853,12 @@ paths:
                   - 'null'
                   maxLength: 254
                   format: email
+                employee_id:
+                  type:
+                  - string
+                  - 'null'
+                  pattern: ^[0-9A-HJKMNP-TV-Z]{26}$
+                  description: Links the account to another employee, or null to unlink (spec 07). EMPLOYEE_NOT_FOUND (422) or EMPLOYEE_ALREADY_LINKED (409).
   /users/{id}/roles:
     parameters:
     - name: id
