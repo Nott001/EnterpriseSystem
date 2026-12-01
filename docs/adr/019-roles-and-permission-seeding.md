@@ -1,7 +1,7 @@
 # ADR 019 — Seed the full permission matrix and the DPO role
 
 - **Status:** Accepted (2026-11-30, Spec 05 grilling)
-- **Amended by:** ADR 026 item 2 (`settings.read` gives Auditors read access to settings); ADR 028 item 3 (`employees.read_directory` and `employees.read_pay_ids`; IT Admin and Payroll Officer narrowed).
+- **Amended by:** ADR 026 item 2 (`settings.read` gives Auditors read access to settings); ADR 028 item 3 (`employees.read_directory` and `employees.read_pay_ids`; IT Admin and Payroll Officer narrowed); ADR 029 item 1 (`catalog.read` for Super Admin, Admin and Auditor).
 
 ## Context
 

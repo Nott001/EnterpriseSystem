@@ -20,6 +20,26 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Runbooks:** first apply, deploy, rollback, restore and drill log, key rotation, server access, stop and destroy,
   Argon2id tuning.
 
+### Added — Spec 08: POS catalog and builder
+
+- **Product library** (`/pos-admin/products`): items and bundles with SKU, barcode, price (1 centavo to ₱10,000,000), tax mode, modifier groups and options, bundle components and a WebP image; archive instead of delete; price changes audited with before and after.
+- **Profiles and builder** (`/pos-admin`, `/pos-admin/profiles/:id`): theme colour (4.5:1 against white) and logo, subpages, placements with price overrides, tile colours and custom fields (`text` with formats including ISBN, `number`, `select`, `boolean`), allowed discount types, a live preview built from the shared `pos-tile-grid`, validation with path-specific problems, publish with step-up, version history, view and restore as draft, duplicate, archive and unarchive.
+- **Reorder:** drag with Pointer Events, plus move buttons and arrow keys on a handle, announced in a live region; focus stays on the moved row.
+- **Discount types** (`/pos-admin/discounts`): seeded SENIOR, EMPLOYEE, REGULAR, NONE and the disabled `SENIOR_PWD_STATUTORY` (VAT-inclusive profiles only).
+- **Terminals** (`/pos-admin/terminals`): profiles with one default and assigned cashiers; the user account page lists a user's terminals.
+- **Layout API:** `GET /pos/terminals/{id}/layout` for assigned cashiers (403 `TERMINAL_NOT_ASSIGNED` otherwise), with an ETag and 304; drafts never reach it.
+- **`CatalogReader`** for Spec 09: layouts, server-side line pricing by published version, discount types and terminals; `CatalogPublished` after commit.
+- **Permission** `catalog.read` (Super Admin, Admin, Auditor); a "POS admin" navigation group.
+- **Shared components** `pos-tile`, `pos-tile-grid` and `pos-page-tabs`.
+- **Demo data** (local and staging): Food, Books and Pizza profiles on terminals T01 and T02.
+- **Tests:** domain, feature, schema and grant tests; Vitest for components and pages; e2e for the acceptance criteria in all 9 Playwright projects.
+
+### Changed — Spec 08
+
+- Row links in tables and reorder names have a 44 px minimum width as well as height.
+- The phone navigation drawer scrolls instead of shrinking its sections, so a long menu no longer covers the theme switch.
+- The authorization matrix accepts an object-level 403 code (`TERMINAL_NOT_ASSIGNED`) from a role that holds the route's permission.
+
 ### Added — Spec 07: Employees
 
 - **Employee records** (`/people/employees`): registration with an immutable number from the

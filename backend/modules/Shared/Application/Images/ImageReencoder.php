@@ -23,4 +23,11 @@ interface ImageReencoder
      * @throws InvalidImage With a message safe to show the user.
      */
     public function toJpeg(string $bytes, int $maxSide, int $quality = 85): string;
+
+    /**
+     * Same checks, then WebP (alpha kept) no larger than $maxSide, for catalog images (VAL-05, ADR 029 item 9).
+     *
+     * @throws InvalidImage With a message safe to show the user.
+     */
+    public function toWebp(string $bytes, int $maxSide, int $quality = 82): string;
 }

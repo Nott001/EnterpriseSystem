@@ -12,6 +12,8 @@ const files = [
   'settings/privacy-notice-editor.js',
   'settings/logo-field.js',
   'audit/audit-filters.js',
+  'pos-admin/builder-page.js',
+  'pos-admin/product-editor-page.js',
 ];
 
 describe('Spec 06 cards avoid the Firefox aria-labelledby crash', () => {

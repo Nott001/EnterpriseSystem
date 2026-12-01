@@ -14,4 +14,12 @@ interface UserDirectory
 
     /** The ULID of the user with this username (any status), or null. */
     public function ulidForUsername(string $username): ?string;
+
+    /**
+     * Active users holding at least one of the permissions through their roles (ADR 029 item 4), sorted by name.
+     *
+     * @param  list<string>  $permissions
+     * @return array<string, array{username: string, display_name: string}> ulid => names
+     */
+    public function withAnyPermission(array $permissions): array;
 }

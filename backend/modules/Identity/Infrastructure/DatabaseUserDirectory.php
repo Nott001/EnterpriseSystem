@@ -25,4 +25,28 @@ final class DatabaseUserDirectory implements UserDirectory
 
         return is_string($ulid) ? $ulid : null;
     }
+
+    public function withAnyPermission(array $permissions): array
+    {
+        if ($permissions === []) {
+            return [];
+        }
+        $rows = DB::table('iam_users as u')
+            ->where('u.status', 'active')
+            ->whereExists(fn ($q) => $q->select(DB::raw(1))
+                ->from('iam_user_roles as ur')
+                ->join('iam_role_permissions as rp', 'rp.role_id', '=', 'ur.role_id')
+                ->join('iam_permissions as p', 'p.id', '=', 'rp.permission_id')
+                ->whereColumn('ur.user_id', 'u.id')
+                ->whereIn('p.code', array_values($permissions)))
+            ->orderBy('u.display_name')->orderBy('u.username')
+            ->get(['u.ulid', 'u.username', 'u.display_name']);
+
+        $users = [];
+        foreach ($rows as $row) {
+            $users[(string) $row->ulid] = ['username' => (string) $row->username, 'display_name' => (string) $row->display_name];
+        }
+
+        return $users;
+    }
 }

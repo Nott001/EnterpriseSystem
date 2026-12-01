@@ -27,5 +27,8 @@ return [
         'POST api/v1/settings/company/logo',
         // Employees (spec 07): the photo upload; the route parameter is named {employee}.
         'POST api/v1/employees/{employee}/photo',
+        // Catalog (spec 08, ADR 029 item 9): product images and profile logos.
+        'POST api/v1/catalog/products/{product}/image',
+        'POST api/v1/catalog/profiles/{profile}/logo',
     ],
 ];

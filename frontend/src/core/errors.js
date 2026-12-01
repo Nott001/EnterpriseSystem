@@ -13,11 +13,14 @@
  * @property {Record<string, string[]>} [errors] Field errors keyed by request field name.
  * @property {string | null} [traceId] Server `trace_id`, for support.
  * @property {number | null} [retryAfter] Seconds to wait, from `Retry-After`.
+ * @property {ApiProblemItem[]} [problems] Path-specific problems (spec 08 publish: `CATALOG_PUBLISH_INVALID`).
  */
+
+/** @typedef {{ path: string, message: string, code?: string }} ApiProblemItem */
 
 export class ApiError extends Error {
   /** @param {ApiErrorInit} init */
-  constructor({ status, code, title, detail = null, errors = {}, traceId = null, retryAfter = null }) {
+  constructor({ status, code, title, detail = null, errors = {}, traceId = null, retryAfter = null, problems = [] }) {
     super(detail || title);
     this.name = 'ApiError';
     /** @type {number} */
@@ -34,5 +37,7 @@ export class ApiError extends Error {
     this.traceId = traceId;
     /** @type {number | null} */
     this.retryAfter = retryAfter;
+    /** @type {ApiProblemItem[]} */
+    this.problems = problems;
   }
 }
