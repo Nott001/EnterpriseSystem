@@ -36,7 +36,7 @@ function spec10Ulid(string $prefix): string
 function spec10RuleSet(): int
 {
     return (int) DB::table('pay_rule_sets')->insertGetId([
-        'ulid' => spec10Ulid('RS'), 'code' => 'PH_2025', 'version' => 1, 'name' => 'PH', 'definition' => '{}',
+        'ulid' => spec10Ulid('RS'), 'code' => 'SCHEMA_TEST', 'version' => 1, 'name' => 'Schema test', 'definition' => '{}',
         'status' => 'active', 'effective_from' => '2025-01-01', 'created_by' => SPEC10_ULID,
         'created_at' => SPEC10_NOW, 'updated_at' => SPEC10_NOW,
     ]);
