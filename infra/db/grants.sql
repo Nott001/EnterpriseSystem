@@ -87,6 +87,20 @@ GRANT UPDATE ON `{{DB}}`.`pay_entries`   TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`pay_entry_lines` TO 'app_rw'@'%';
 GRANT UPDATE ON `{{DB}}`.`pay_loans`     TO 'app_rw'@'%';
 
+-- Reporting (spec 11). Projections are derived data: rebuild deletes and recomputes them (ADR 035 item 6), and
+-- the processed-event markers with them. Exports are purged with their files after 24 h (01b §8). Access reviews
+-- are business records (no DELETE) and are locked after sign-off in the domain (01b §4.5).
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_processed_events`     TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_sales_daily`          TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_sales_product_daily`  TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_sales_discount_daily` TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_sales_payment_daily`  TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_payroll_entries`      TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_headcount_daily`      TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_exports`              TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`rpt_access_reviews`      TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`rpt_access_review_items` TO 'app_rw'@'%';
+
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).
 GRANT SELECT ON `{{DB}}`.`jobs`           TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`job_batches`    TO 'app_readonly'@'%';
@@ -161,3 +175,13 @@ GRANT SELECT ON `{{DB}}`.`pay_entry_lines` TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`pay_loans`       TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`pay_loan_ledger` TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`pay_payslips`    TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_processed_events` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_sales_daily` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_sales_product_daily` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_sales_discount_daily` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_sales_payment_daily` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_payroll_entries` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_headcount_daily` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_exports` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_access_reviews` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`rpt_access_review_items` TO 'app_readonly'@'%';

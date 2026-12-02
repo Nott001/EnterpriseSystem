@@ -759,6 +759,7 @@ rpt_sales_payment_daily
 rpt_payroll_entries
   entry_ulid CODE(26) PRIMARY KEY · run_ulid CODE(26) · period_code CODE(16) · pay_date DATE
   employee_ulid XREF · employee_no CODE(20) · employee_name STR(200) · department_name STR(100) · position_title STR(100)
+  basic_hours_x100 HRS · honorarium_hours_x100 HRS · other_hours_x100 HRS   — for the payroll register (ADR 035 item 9)
   gross_centavos · sss_centavos · philhealth_centavos · pagibig_centavos · taxable_centavos · tax_centavos
   loans_centavos · other_deductions_centavos · total_deductions_centavos · net_centavos   (all MONEY)
   idx (pay_date) · idx (employee_ulid, pay_date) · idx (run_ulid)

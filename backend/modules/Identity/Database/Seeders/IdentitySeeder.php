@@ -59,6 +59,8 @@ final class IdentitySeeder extends Seeder
         'reports.sales' => ['reporting', 'View sales reports', ['SUPER_ADMIN', 'ADMIN', 'SUPERVISOR', 'AUDITOR']],
         'reports.payroll' => ['reporting', 'View payroll reports', ['SUPER_ADMIN', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'AUDITOR']],
         'reports.employees' => ['reporting', 'View employee reports', ['SUPER_ADMIN', 'ADMIN', 'HR', 'AUDITOR']],
+        'reports.sales_all' => ['reporting', 'View sales reports for every terminal, not only assigned ones', ['SUPER_ADMIN', 'ADMIN', 'AUDITOR']],
+        'sales.read_discount_references' => ['sales', 'Export senior and PWD discount reference numbers', ['SUPER_ADMIN', 'ADMIN', 'AUDITOR']],
         'privacy.manage' => ['privacy', 'Manage privacy operations', ['SUPER_ADMIN']],
         'self.payslips' => ['payroll', 'View own payslips', self::ALL_ROLES],
         'self.profile' => ['identity', 'Manage own profile, password, MFA and sessions', self::ALL_ROLES],

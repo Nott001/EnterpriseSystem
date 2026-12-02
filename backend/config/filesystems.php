@@ -30,6 +30,22 @@ return [
             'throw' => true,
             'report' => false,
         ],
+
+        // Report exports (spec 11 §4, ADR 035 item 13): private, under exports/{user}/{ulid}. Production uses the
+        // Spec 13 exports bucket; locally the MinIO bucket.
+        'exports' => [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION', 'ap-southeast-1'),
+            'bucket' => env('AWS_EXPORTS_BUCKET', env('AWS_BUCKET')),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            'root' => 'exports',
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => false,
+        ],
     ],
 
     'links' => [],
