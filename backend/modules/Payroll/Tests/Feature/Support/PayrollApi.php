@@ -95,6 +95,15 @@ trait PayrollApi
         $this->postJson("/api/v1/payroll/runs/{$runId}/release", [], ['Idempotency-Key' => (string) Str::uuid()])->assertOk();
     }
 
+    /** An EMPLOYEE account linked to $employeeUlid. */
+    protected function linkedEmployeeUser(string $employeeUlid): UserRecord
+    {
+        $user = $this->makeUser(['EMPLOYEE']);
+        DB::table('iam_users')->where('id', $user->id)->update(['employee_ulid' => $employeeUlid, 'version' => DB::raw('version + 1')]);
+
+        return $user->fresh() ?? $user;
+    }
+
     protected function reauthAs(UserRecord $user): void
     {
         $this->switchTo($user);

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Payroll\Http\LoansController;
+use Modules\Payroll\Http\PayslipsController;
 use Modules\Payroll\Http\PeriodsController;
 use Modules\Payroll\Http\PreviewController;
 use Modules\Payroll\Http\RuleSetsController;
@@ -23,6 +25,13 @@ Route::name('payroll.')->prefix('payroll')->group(function () use ($ulid, $rules
     Route::post('preview', PreviewController::class)->middleware('permission:payroll.prepare|payroll.rules.manage')->name('preview');
     Route::get('periods', [PeriodsController::class, 'index'])->middleware($prepare)->name('periods.index');
     Route::post('periods', [PeriodsController::class, 'store'])->middleware($prepare)->name('periods.store');
+
+    Route::get('payslips/{payslip}', [PayslipsController::class, 'show'])->where('payslip', $ulid)
+        ->middleware('permission:payroll.prepare|payroll.approve|reports.payroll|self.payslips')->name('payslips.show');
+    Route::get('loans', [LoansController::class, 'index'])->middleware($prepare)->name('loans.index');
+    Route::post('loans', [LoansController::class, 'store'])->middleware($prepare)->name('loans.store');
+    Route::get('loans/{loan}', [LoansController::class, 'show'])->where('loan', $ulid)->middleware($prepare)->name('loans.show');
+    Route::patch('loans/{loan}', [LoansController::class, 'update'])->where('loan', $ulid)->middleware($prepare)->name('loans.update');
 
     Route::get('runs', [RunsController::class, 'index'])->middleware($runsRead)->name('runs.index');
     Route::post('runs', [RunsController::class, 'store'])->middleware($prepare)->name('runs.store');
@@ -46,3 +55,5 @@ Route::name('payroll.')->prefix('payroll')->group(function () use ($ulid, $rules
         Route::post('activate', [RuleSetsController::class, 'activate'])->middleware([$rules, 'reauth'])->name('activate');
     });
 });
+
+Route::get('me/payslips', [PayslipsController::class, 'mine'])->middleware('permission:self.payslips')->name('me.payslips');
