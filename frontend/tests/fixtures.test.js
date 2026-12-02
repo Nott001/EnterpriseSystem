@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadFixtures } from './fixtures-loader.js';
-import { fixtureRunners, unmappedFixtures } from './fixture-runners.js';
+import { fixtureRunners, isServerOnly, unmappedFixtures } from './fixture-runners.js';
 
 const fixtures = loadFixtures();
 
@@ -19,7 +19,13 @@ describe('shared fixtures harness', () => {
     expect(unmappedFixtures(['money/format', 'pos/not-yet-mapped'])).toEqual(['pos/not-yet-mapped']);
   });
 
-  for (const [key, cases] of Object.entries(fixtures)) {
+  it('leaves server-only payroll fixtures to the PHP suite', () => {
+    expect(unmappedFixtures(['payroll/legacy-2019'])).toEqual([]);
+    expect(isServerOnly('payroll/legacy-2019')).toBe(true);
+    expect(isServerOnly('money/format')).toBe(false);
+  });
+
+  for (const [key, cases] of Object.entries(fixtures).filter(([key]) => !isServerOnly(key))) {
     describe(key, () => {
       it('is a non-empty array of named cases', () => {
         expect(Array.isArray(cases)).toBe(true);

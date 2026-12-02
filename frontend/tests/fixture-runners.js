@@ -14,10 +14,24 @@ export const fixtureRunners = {
 };
 
 /**
- * Fixture keys that have no runner.
+ * Fixture domains computed only on the server. Payroll math exists only in PHP; the UI calls the preview
+ * endpoint (01 §7, spec 10 §1), so the PHP suite alone runs these files.
+ */
+export const SERVER_ONLY_DOMAINS = ['payroll'];
+
+/**
+ * @param {string} key
+ * @returns {boolean}
+ */
+export function isServerOnly(key) {
+  return SERVER_ONLY_DOMAINS.includes(key.split('/')[0] ?? '');
+}
+
+/**
+ * Fixture keys that have no runner (server-only domains excepted).
  * @param {string[]} keys
  * @returns {string[]}
  */
 export function unmappedFixtures(keys) {
-  return keys.filter((key) => !Object.hasOwn(fixtureRunners, key));
+  return keys.filter((key) => !isServerOnly(key) && !Object.hasOwn(fixtureRunners, key));
 }

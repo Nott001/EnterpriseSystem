@@ -1,0 +1,13 @@
+[
+  {
+    "name": "PAY-M1 monthly 30,000 basic",
+    "rule_set": "PH_2025_MONTHLY",
+    "input": { "basic_rate_centavos": 3000000, "basic_hours_x100": 100 },
+    "expected": {
+      "gross_centavos": 3000000, "sss_centavos": 150000, "philhealth_centavos": 75000, "pagibig_centavos": 20000,
+      "taxable_centavos": 2755000, "tax_centavos": 100750, "contributions_total_centavos": 345750,
+      "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+      "total_deductions_centavos": 345750, "net_centavos": 2654250, "error": null
+    }
+  }
+]

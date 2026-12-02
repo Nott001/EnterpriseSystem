@@ -1,0 +1,13 @@
+[
+  {
+    "name": "PAY-P2T the official 2019 SSS table",
+    "rule_set": "LEGACY_2019_TABLE",
+    "input": { "basic_rate_centavos": 10000, "basic_hours_x100": 8000 },
+    "expected": {
+      "gross_centavos": 800000, "sss_centavos": 29070, "philhealth_centavos": 13750, "pagibig_centavos": 10000,
+      "taxable_centavos": 800000, "tax_centavos": 0, "contributions_total_centavos": 52820,
+      "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+      "total_deductions_centavos": 52820, "net_centavos": 747180, "error": null
+    }
+  }
+]
