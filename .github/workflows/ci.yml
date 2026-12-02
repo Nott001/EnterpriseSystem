@@ -157,5 +157,7 @@ jobs:
           docker compose exec -T php composer install --no-interaction --no-progress --prefer-dist
           docker compose run --rm -T node npm ci --no-audit --no-fund
           docker compose run --rm -T node npm run build
+      - name: Build the database
+        run: make fresh
       - name: OWASP ZAP baseline scan and smoke test
         run: make ci-zap

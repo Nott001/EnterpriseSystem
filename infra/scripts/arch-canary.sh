@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # Plants two forbidden imports, proves the arch test and Deptrac both fail, then removes them.
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 PURITY=backend/modules/Shared/Domain/Canary.php
 CROSS=backend/modules/Audit/Domain/Canary.php
-cleanup() { rm -f "$PURITY" "$CROSS"; }
-trap cleanup EXIT
+trap 'rm -f "$PURITY" "$CROSS"' EXIT
 
 cat > "$PURITY" <<'PHP'
 <?php
