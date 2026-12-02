@@ -38,6 +38,16 @@ export async function open(page, path) {
  * @param {import('@playwright/test').Page} page
  */
 export async function expectNoA11yViolations(page) {
+  // Check the settled page: axe samples colours, so a dialog or drawer still fading in reads as low contrast.
+  // Endless animations (spinners) are left alone.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const violations = results.violations.map((v) => ({
     id: v.id,
