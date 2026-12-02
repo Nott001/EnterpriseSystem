@@ -170,8 +170,8 @@ function render(deps, drawer, runId, entry, editable, onSaved) {
       ${editable ? html`<button type="button" class="btn btn--ghost" data-remove>Remove<span class="visually-hidden"> this adjustment</span></button>` : html`<span></span>`}
     </div>`;
 
-  // The breakdown is a plain section, not a labelled region: Firefox's page process crashed computing the name of a
-  // region inside this modal drawer (Spec 10 e2e). Its h2 still marks it for screen readers.
+  // aria-label, not aria-labelledby, on the breakdown region: Firefox crashes under axe on regions named by
+  // aria-labelledby (known since Spec 08; Spec 09 report).
   const fragment = html`<div class="stack">
     <div class="tag-row">
       ${statusTag(ENTRY_STATUS, entry.status)}
@@ -238,8 +238,8 @@ function render(deps, drawer, runId, entry, editable, onSaved) {
             : null
         }
       </form>
-      <section class="stack">
-        <h2 class="card__title" id="entry-breakdown-title">Breakdown</h2>
+      <section class="stack" aria-label="Breakdown">
+        <h2 class="card__title">Breakdown</h2>
         <p class="text-muted" role="status" data-preview-status>
           ${entry.status === 'draft' ? 'Not computed yet. Change any input to preview.' : 'As last computed.'}
         </p>
