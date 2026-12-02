@@ -12,8 +12,13 @@ use Modules\Payroll\Contracts\Events\PayRunReleased;
 use Modules\Reporting\Application\Exports\ExportRegistry;
 use Modules\Reporting\Application\FailedJobs;
 use Modules\Reporting\Application\InMemoryDashboardWidgetRegistry;
+use Modules\Reporting\Application\Widgets\HeadcountWidget;
+use Modules\Reporting\Application\Widgets\PayrollStatusWidget;
+use Modules\Reporting\Application\Widgets\PendingActionsWidget;
 use Modules\Reporting\Application\Widgets\SecurityWidget;
 use Modules\Reporting\Application\Widgets\SystemWidget;
+use Modules\Reporting\Application\Widgets\TodaySalesWidget;
+use Modules\Reporting\Application\Widgets\TopProductsWidget;
 use Modules\Reporting\Contracts\DashboardWidgetRegistry;
 use Modules\Reporting\Infrastructure\Console\HeadcountSnapshotCommand;
 use Modules\Reporting\Infrastructure\Console\PurgeExportsCommand;
@@ -56,6 +61,9 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
             $registry = new InMemoryDashboardWidgetRegistry;
             $registry->register($app->make(SecurityWidget::class));
             $registry->register($app->make(SystemWidget::class));
+            foreach ([TodaySalesWidget::class, TopProductsWidget::class, PayrollStatusWidget::class, HeadcountWidget::class, PendingActionsWidget::class] as $widget) {
+                $registry->register($app->make($widget));
+            }
 
             return $registry;
         });
