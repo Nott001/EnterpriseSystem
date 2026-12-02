@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace Modules\Reporting;
 
 use Illuminate\Support\Facades\Event;
+use Modules\Employees\Contracts\Events\EmployeeArchived;
+use Modules\Employees\Contracts\Events\EmployeeRegistered;
+use Modules\Employees\Contracts\Events\EmployeeUpdated;
+use Modules\Payroll\Contracts\Events\PayRunReleased;
 use Modules\Reporting\Application\FailedJobs;
 use Modules\Reporting\Application\InMemoryDashboardWidgetRegistry;
 use Modules\Reporting\Application\Widgets\SecurityWidget;
 use Modules\Reporting\Application\Widgets\SystemWidget;
 use Modules\Reporting\Contracts\DashboardWidgetRegistry;
+use Modules\Reporting\Infrastructure\Console\HeadcountSnapshotCommand;
 use Modules\Reporting\Infrastructure\DatabaseFailedJobs;
+use Modules\Reporting\Infrastructure\Listeners\ProjectHeadcount;
+use Modules\Reporting\Infrastructure\Listeners\ProjectPayRun;
 use Modules\Reporting\Infrastructure\Listeners\ProjectRefund;
 use Modules\Reporting\Infrastructure\Listeners\ProjectSale;
 use Modules\Reporting\Infrastructure\Listeners\ProjectVoid;
@@ -31,6 +38,10 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         SaleCompleted::class => ProjectSale::class,
         SaleVoided::class => ProjectVoid::class,
         RefundIssued::class => ProjectRefund::class,
+        PayRunReleased::class => ProjectPayRun::class,
+        EmployeeRegistered::class => ProjectHeadcount::class,
+        EmployeeUpdated::class => ProjectHeadcount::class,
+        EmployeeArchived::class => ProjectHeadcount::class,
     ];
 
     public function register(): void
@@ -51,6 +62,10 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
 
         foreach (self::LISTENERS as $event => $listener) {
             Event::listen($event, $listener);
+        }
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([HeadcountSnapshotCommand::class]);
         }
     }
 }
