@@ -433,8 +433,31 @@ export function createRunPage(getDeps = payrollDeps) {
           runId: id,
           entryId,
           editable: canEditEntries(),
-          onSaved: () => void load().catch((error) => showAlert(alert, errorText(error))),
+          onSaved: () =>
+            void load()
+              .then(() => refocus(entryId))
+              .catch((error) => showAlert(alert, errorText(error))),
         });
+
+      /**
+       * After a save the grid is drawn again, so the drawer's opener is gone: put focus back on this entry's button
+       * (the grid's or the card's, whichever shows) instead of leaving it on the page body.
+       * @param {string} entryId
+       */
+      const refocus = (entryId) => {
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const buttons = /** @type {HTMLElement[]} */ (
+          Array.from(container.querySelectorAll(`[data-open="${CSS.escape(entryId)}"]`))
+        );
+        const button = buttons.find((b) => b.offsetParent !== null) ?? buttons[0];
+        if (!button) return;
+        if (button.hasAttribute('data-cell')) {
+          const [r, c] = /** @type {string} */ (button.getAttribute('data-cell')).split(':').map(Number);
+          focusCell([r, c]);
+        } else {
+          button.focus();
+        }
+      };
 
       /** @param {HTMLInputElement} input */
       const saveHours = async (input) => {

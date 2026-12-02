@@ -407,6 +407,21 @@ describe('entry drawer', () => {
     expect(document.querySelector('app-drawer')).toBeNull();
   });
 
+  it('returns focus to the entry after a save redraws the grid', async () => {
+    const { container } = await openDrawer({
+      [`PATCH /payroll/runs/${RUN_ID}/entries/${ENTRY_ID}`]: {
+        body: { data: { ...sampleEntryDetail(), status: 'draft' } },
+      },
+    });
+    const drawer = document.querySelector('app-drawer');
+    typeInto(byLabel(drawer, 'Basic hours'), '80');
+    buttonNamed(drawer, 'Save entry').click();
+    await flush();
+    await flush();
+    expect(document.querySelector('app-drawer')).toBeNull();
+    expect(document.activeElement).toBe(container.querySelector(`[data-cell][data-open="${ENTRY_ID}"]`));
+  });
+
   it('rejects a zero adjustment before sending', async () => {
     const { drawer, calls } = await openDrawer();
     buttonNamed(drawer, 'Add adjustment').click();

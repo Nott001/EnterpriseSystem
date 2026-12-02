@@ -112,7 +112,9 @@ function activateDialog(deps, ruleSet) {
  * @param {any} ruleSet
  */
 export function sandbox(deps, ruleSet) {
-  const fragment = html`<section class="card" aria-labelledby="sandbox-title">
+  // Not a labelled region, like the entry drawer's breakdown: Firefox's page process crashed computing the name of a
+  // region holding the live breakdown (Spec 10 e2e). The h2 still marks the section for screen readers.
+  const fragment = html`<section class="card">
     <div class="card__body stack">
       <h2 class="card__title" id="sandbox-title">Calculator sandbox</h2>
       <p class="text-muted">Try pay against ${ruleSet.code} v${String(ruleSet.version)}. Nothing is saved.</p>
