@@ -29,7 +29,7 @@ export function createRuleSetsPage(getDeps = payrollDeps) {
           latest effective date on or before the period end. To change rules, open one and clone it to a draft.
         </p>
         ${formAlert()}
-        <app-data-table caption="Rule sets" caption-hidden></app-data-table>`;
+        <app-data-table caption="Rule sets" caption-hidden row-href="/payroll/rule-sets/{id}"></app-data-table>`;
       const table = /** @type {AppDataTable} */ (fragment.querySelector('app-data-table'));
       const alert = /** @type {HTMLElement} */ (fragment.querySelector('[data-form-alert]'));
       table.columns = [
@@ -37,7 +37,7 @@ export function createRuleSetsPage(getDeps = payrollDeps) {
           key: 'code',
           label: 'Rule set',
           card: 'title',
-          format: (code, r) => html`<a href="/payroll/rule-sets/${r.id}">${code} v${String(r.version)}</a>`,
+          format: (code, r) => `${code} v${String(r.version)}`,
         },
         { key: 'status', label: 'Status', card: 'tag', format: (s) => statusTag(RULE_SET_STATUS, s) },
         { key: 'name', label: 'Name' },

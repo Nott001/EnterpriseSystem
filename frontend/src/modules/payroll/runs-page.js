@@ -63,27 +63,43 @@ export function newRunDialog(deps) {
 
   /** @type {HTMLFormElement | null} */
   let formRef = null;
-  const loadPeriods = async () => {
+  /** The group and year the period list shows, and the latest request: a reply to an older one is dropped. */
+  let shown = '';
+  let request = 0;
+  /**
+   * Lists the open periods for the chosen group and year. A change event that leaves both as they were (the year
+   * field losing focus, say) keeps the list and the chosen period; `force` reloads after generating periods.
+   * @param {{ force?: boolean }} [options]
+   */
+  const loadPeriods = async ({ force = false } = {}) => {
     const form = /** @type {HTMLFormElement} */ (formRef);
     const select = /** @type {HTMLSelectElement} */ (form.elements.namedItem('period_id'));
     const note = /** @type {HTMLElement} */ (form.querySelector('[data-period-note]'));
     const group = valueOf(form, 'payroll_group');
     const y = valueOf(form, 'year');
-    select.replaceChildren();
+    if (!force && `${group}:${y}` === shown) return;
+    shown = `${group}:${y}`;
+    const mine = ++request;
     if (!/^\d{4}$/.test(y)) {
+      select.replaceChildren();
       note.textContent = 'Enter a four-digit year.';
       return;
     }
     try {
       const periods =
         (await deps.api.get('/payroll/periods', { query: { filter: { payroll_group: group, year: y } } })).data ?? [];
+      if (mine !== request) return;
+      const chosen = select.value;
       const open = periods.filter((/** @type {any} */ p) => !p.run);
+      select.replaceChildren();
       for (const p of open) {
         const option = document.createElement('option');
         option.value = p.id;
         option.textContent = `${p.code}: ${dateText(p.start_date)} – ${dateText(p.end_date)}, paid ${dateText(p.pay_date)}`;
         select.append(option);
       }
+      const keep = open.findIndex((/** @type {any} */ p) => p.id === chosen);
+      select.selectedIndex = open.length === 0 ? -1 : Math.max(keep, 0);
       note.textContent =
         periods.length === 0
           ? `No ${GROUPS[group].toLowerCase()} periods for ${y} yet. Generate them first.`
@@ -91,7 +107,7 @@ export function newRunDialog(deps) {
             ? `Every ${GROUPS[group].toLowerCase()} period in ${y} already has a run.`
             : '';
     } catch (error) {
-      note.textContent = errorText(error);
+      if (mine === request) note.textContent = errorText(error);
     }
   };
 
@@ -121,7 +137,7 @@ export function newRunDialog(deps) {
             year: Number(valueOf(form, 'year')),
             payroll_group: valueOf(form, 'payroll_group'),
           });
-          await loadPeriods();
+          await loadPeriods({ force: true });
           note.textContent = result.meta?.created
             ? `${result.meta.created} periods created.`
             : 'The periods already exist.';
@@ -189,7 +205,7 @@ export function createRunsPage(getDeps = payrollDeps) {
           </app-form-field>
         </div>
         ${formAlert()}
-        <app-data-table caption="Pay runs" caption-hidden></app-data-table>`;
+        <app-data-table caption="Pay runs" caption-hidden row-href="/payroll/runs/{id}"></app-data-table>`;
       const table = /** @type {AppDataTable} */ (fragment.querySelector('app-data-table'));
       const alert = /** @type {HTMLElement} */ (fragment.querySelector('[data-form-alert]'));
       const status = /** @type {HTMLSelectElement} */ (fragment.querySelector('select[name="status"]'));
@@ -198,7 +214,7 @@ export function createRunsPage(getDeps = payrollDeps) {
           key: 'period',
           label: 'Period',
           card: 'title',
-          format: (p, r) => html`<a href="/payroll/runs/${r.id}">${p.code}</a>`,
+          format: (p) => p.code,
         },
         { key: 'status', label: 'Status', card: 'tag', format: (s) => statusTag(RUN_STATUS, s) },
         { key: 'payroll_group', label: 'Group', format: (g) => GROUPS[g] ?? g },

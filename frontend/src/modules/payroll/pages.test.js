@@ -126,6 +126,37 @@ describe('runs page', () => {
       rule_set_override_reason: 'Board resolution 12',
     });
   });
+
+  it('keeps the chosen period when the year field fires change without a new year', async () => {
+    const period = (/** @type {string} */ id, /** @type {string} */ code) => ({
+      id,
+      code,
+      start_date: '2026-12-01',
+      end_date: '2026-12-15',
+      pay_date: '2026-12-15',
+      run: null,
+    });
+    const { container, calls } = await render(createRunsPage, {
+      'GET /payroll/runs': { body: { data: [], meta: { page: { total: 0 } } } },
+      'GET /payroll/periods': { body: { data: [period('P1', '2026-01-A'), period('P2', '2026-01-B')] } },
+      'GET /payroll/rule-sets': { body: { data: [] } },
+      'POST /payroll/runs': { status: 201, body: { data: sampleRun() } },
+    });
+    buttonNamed(container, 'New run').click();
+    await flush();
+    const dialog = document.querySelector('app-modal');
+    const periodSelect = dialog.querySelector('[name="period_id"]');
+    periodSelect.value = 'P2';
+    // Leaving the year field fires change with the same year: no reload, and the choice stays.
+    dialog.querySelector('[name="year"]').dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    expect(calls.filter((c) => c.path === '/payroll/periods')).toHaveLength(1);
+    expect(periodSelect.value).toBe('P2');
+
+    buttonNamed(dialog, 'Create run').click();
+    await flush();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/payroll/runs').body).toEqual({ period_id: 'P2' });
+  });
 });
 
 describe('run page', () => {

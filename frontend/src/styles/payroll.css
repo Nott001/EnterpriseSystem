@@ -39,7 +39,9 @@
 }
 
 /* The run grid (spec 10 §4.1): a table from 720px, cards below. */
+/* position: relative contains the visually hidden "Open" labels, so they scroll with the grid, not the page. */
 .payroll-grid-wrap {
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;

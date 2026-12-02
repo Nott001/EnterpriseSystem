@@ -25,7 +25,7 @@ export function createMyPayslipsPage(getDeps = payrollDeps) {
       const deps = getDeps();
       const fragment = html`${pageHead('My payslips')} ${formAlert()}
         <div data-body>
-          <app-data-table caption="My payslips" caption-hidden>
+          <app-data-table caption="My payslips" caption-hidden row-href="/payroll/payslips/{id}">
             <p slot="empty" class="text-muted">No payslips yet. They appear here once a pay run is released.</p>
           </app-data-table>
         </div>`;
@@ -37,7 +37,7 @@ export function createMyPayslipsPage(getDeps = payrollDeps) {
           key: 'period',
           label: 'Period',
           card: 'title',
-          format: (p, r) => html`<a href="/payroll/payslips/${r.id}">${p.code}</a>`,
+          format: (p) => p.code,
         },
         { key: 'pay_date', label: 'Pay date', format: (_v, r) => dateText(r.period.pay_date) },
         { key: 'gross_centavos', label: 'Gross', align: 'end', format: (v) => peso(v) },
