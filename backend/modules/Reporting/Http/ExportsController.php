@@ -14,6 +14,7 @@ use Modules\Reporting\Application\Exports\ExportRegistry;
 use Modules\Reporting\Application\Exports\Exports;
 use Modules\Reporting\Application\Exports\RequestExport;
 use Modules\Reporting\Application\Exports\RunExport;
+use Modules\Shared\Application\Exceptions\Forbidden;
 use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\Exceptions\Unauthenticated;
 use Modules\Shared\Application\ListQuery;
@@ -66,6 +67,7 @@ final class ExportsController
     public function download(string $export): StreamedResponse
     {
         $row = $this->exports->record($export, $this->me());
+        $this->assertStillAllowed($row);
         if ($row->status !== 'ready' || $row->file_key === null || ! Storage::disk(RunExport::DISK)->exists((string) $row->file_key)) {
             throw self::notFound();
         }
@@ -95,6 +97,7 @@ final class ExportsController
         if ($row->format !== 'pdf' || $row->status !== 'ready') {
             throw self::notFound();
         }
+        $this->assertStillAllowed($row);
         ['params' => $params, 'scope' => $scope, 'columns' => $columns] = Exports::stored($row);
         $definition = $this->registry->get((string) $row->report) ?? throw self::notFound();
         $rows = [];
@@ -106,6 +109,25 @@ final class ExportsController
             'report' => (string) $row->report, 'columns' => $columns, 'rows' => $rows,
             'exported_by' => $scope->displayName, 'exported_at' => Exports::iso($row->created_at),
         ]]);
+    }
+
+    /**
+     * A file or print view is served only while its owner still holds the report's permission and the extra
+     * permission of every sensitive column in it: losing a role ends access at once, not after 24 hours.
+     */
+    private function assertStillAllowed(\stdClass $row): void
+    {
+        $identity = $this->user->identity() ?? throw new Unauthenticated;
+        $definition = $this->registry->get((string) $row->report) ?? throw self::notFound();
+        $held = array_values($identity->permissions);
+        $allowed = array_intersect($definition->permissions(), $held) !== [];
+        foreach (Exports::stored($row)['columns'] as $column) {
+            $needs = $definition->revealPermissions($column);
+            $allowed = $allowed && ($needs === [] || array_intersect($needs, $held) !== []);
+        }
+        if (! $allowed) {
+            throw new Forbidden;
+        }
     }
 
     private function me(): string

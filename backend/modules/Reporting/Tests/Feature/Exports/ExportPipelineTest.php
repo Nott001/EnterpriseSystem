@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Modules\Audit\Contracts\AuditLogger;
+use Modules\Identity\Infrastructure\Persistence\RoleRepository;
 use Modules\Reporting\Application\Exports\ExportRegistry;
 use Modules\Reporting\Application\Exports\ExportScope;
 use Modules\Reporting\Contracts\Events\ExportReady;
@@ -188,4 +189,21 @@ it('exports the audit trail with guarded cells that survive commas, quotes and l
     $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
     $this->postJson('/api/v1/reports/exports', ['report' => 'audit.logs', 'format' => 'csv', 'reason' => 'x'])->assertForbidden();
+});
+
+it('stops serving an export once its owner no longer holds the report\'s permission', function (): void {
+    $user = $this->signInAs(['ADMIN']);
+    $this->satisfyReauth();
+    $print = $this->postJson('/api/v1/reports/exports', ['report' => 'sales.by-terminal', 'format' => 'pdf', 'reason' => 'Board pack', 'params' => NOV_PARAMS])
+        ->assertCreated()->json('data.id');
+    $csv = exportOf($this, 'sales.by-terminal', NOV_PARAMS);
+    $this->getJson("/api/v1/reports/exports/{$print}/rows")->assertOk();
+
+    app(RoleRepository::class)->setRoles($user->id, ['HR'], null, null);
+    DB::table('iam_users')->where('id', $user->id)->increment('version'); // as a role change in User Accounts does
+    $this->flushSession();
+    $this->signInExisting($user->fresh());
+
+    $this->getJson("/api/v1/reports/exports/{$print}/rows")->assertForbidden();
+    $this->get("/api/v1/reports/exports/{$csv}/download")->assertForbidden();
 });

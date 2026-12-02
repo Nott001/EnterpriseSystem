@@ -35,6 +35,9 @@ export function createAccessReviewsPage(getDeps = reportsDeps) {
         <div class="alert alert--warning" role="status" data-due hidden>
           ${icon('i-alert')}<span>An access review is due: none has been signed off in the last 90 days.</span>
         </div>
+        <p class="text-muted" data-in-progress hidden>
+          A review is in progress. Finish and sign it off before starting another.
+        </p>
         ${formAlert()}
         <app-data-table
           caption="Access reviews"
@@ -76,7 +79,7 @@ export function createAccessReviewsPage(getDeps = reportsDeps) {
           table.size = state.size;
           due.hidden = result.meta?.due !== true;
           start.disabled = table.rows.some((r) => r.status === 'in_progress');
-          start.title = start.disabled ? 'Finish the review in progress first.' : '';
+          /** @type {HTMLElement} */ (container.querySelector('[data-in-progress]')).hidden = !start.disabled;
         } catch (error) {
           table.rows = [];
           showAlert(alert, errorText(error));

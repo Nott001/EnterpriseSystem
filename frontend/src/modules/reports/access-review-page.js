@@ -104,13 +104,17 @@ export function createAccessReviewPage(getDeps = reportsDeps) {
                   ${s.employee_ulid ? ` · Employee ${String(s.employee_status ?? 'unknown')}` : ' · No linked employee'}
                 </p>
                 ${own ? html`<p class="field__hint">You can't decide on your own account; another reviewer must.</p>` : null}
-                <app-form-field label="Decision">
+                <app-form-field label="Decision for ${String(s.display_name ?? s.username ?? '')}">
                   <select class="select" name="${field}" data-decision>
                     <option value="pending">Not decided</option>
                     ${Object.entries(DECISIONS).map(([v, l]) => html`<option value="${v}">${l}</option>`)}
                   </select>
                 </app-form-field>
-                <app-form-field label="Comment" hint="Needed for Change roles and Disable account." data-comment-field>
+                <app-form-field
+                  label="Comment for ${String(s.display_name ?? s.username ?? '')}"
+                  hint="Needed for Change roles and Disable account."
+                  data-comment-field
+                >
                   <textarea class="textarea" name="comment-${item.user_id}" maxlength="500" data-comment></textarea>
                 </app-form-field>
                 <p data-admin-link hidden>

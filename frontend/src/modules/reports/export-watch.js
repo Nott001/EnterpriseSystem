@@ -3,7 +3,6 @@
  * Watches queued CSV exports (spec 11 §4, ADR 035 item 13): polls `GET /reports/exports/{id}` every 5 seconds while
  * any is queued or running, then shows a toast and announces the result. Stops polling when nothing is pending.
  */
-import { announce } from '../../core/a11y.js';
 import { toast } from '../../components/app-toast.js';
 
 export const POLL_MS = 5000;
@@ -25,7 +24,6 @@ export function createExportWatch({ api, interval = POLL_MS, notify }) {
     notify ??
     ((message, tone) => {
       toast.show({ message, tone, timeout: tone === 'danger' ? 0 : 8000 });
-      announce(message, tone === 'danger' ? 'assertive' : 'polite');
     });
 
   const tick = async () => {

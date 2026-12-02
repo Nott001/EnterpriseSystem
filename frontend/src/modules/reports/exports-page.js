@@ -48,12 +48,21 @@ export function createExportsPage(getDeps = reportsDeps, { interval = POLL_MS } 
       const action = (row) => {
         if (row.status !== 'ready') return '';
         if (row.format === 'pdf') {
-          return html`<a class="btn btn--neutral btn--sm" href="/reports/exports/${row.id}/print">Open print view</a>`;
+          return html`<a
+            class="btn btn--neutral btn--sm"
+            href="/reports/exports/${row.id}/print"
+            aria-label="Open print view of ${row.report}, requested ${manilaTime(row.created_at)}"
+            >Open print view</a
+          >`;
         }
-        const button = html`<button type="button" class="btn btn--neutral btn--sm" data-download="${row.id}">
+        return html`<button
+          type="button"
+          class="btn btn--neutral btn--sm"
+          data-download="${row.id}"
+          aria-label="Download ${row.report}, requested ${manilaTime(row.created_at)}"
+        >
           Download
         </button>`;
-        return button;
       };
       table.columns = [
         { key: 'report', label: 'Report', card: 'title' },
