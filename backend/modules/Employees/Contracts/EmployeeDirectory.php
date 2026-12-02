@@ -55,4 +55,7 @@ interface EmployeeDirectory
      * @return array<string, array{sss: ?string, tin: ?string, philhealth: ?string, pagibig: ?string}>
      */
     public function governmentIds(array $ulids, bool $reveal): array;
+
+    /** @return array<string, string> Department ULID => name, every department (active or not), by name. */
+    public function departmentNames(): array;
 }

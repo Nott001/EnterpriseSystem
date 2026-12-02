@@ -10,6 +10,7 @@ use Modules\Employees\Contracts\EmployeeDirectory;
 use Modules\Employees\Contracts\EmployeeSummary;
 use Modules\Employees\Contracts\PayDefaults;
 use Modules\Employees\Domain\PersonName;
+use Modules\Employees\Infrastructure\Persistence\DepartmentRecord;
 use Modules\Employees\Infrastructure\Persistence\EmployeeRecord;
 use Modules\Employees\Infrastructure\Persistence\EmployeeSensitiveData;
 
@@ -47,6 +48,14 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
         ]);
 
         return ['rows' => array_values($rows->all()), 'total' => $total];
+    }
+
+    public function departmentNames(): array
+    {
+        /** @var array<string, string> $names */
+        $names = DepartmentRecord::query()->orderBy('name')->pluck('name', 'ulid')->all();
+
+        return $names;
     }
 
     public function governmentIds(array $ulids, bool $reveal): array
