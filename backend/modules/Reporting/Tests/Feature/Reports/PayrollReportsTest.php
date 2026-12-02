@@ -67,3 +67,17 @@ it('opens to payroll report holders only', function (): void {
         $this->getJson("/api/v1/reports/payroll/{$report}")->assertForbidden();
     }
 });
+
+it('lists the released runs of a year for choosing a register, with their totals', function (): void {
+    $this->signInAs(['AUDITOR']);
+    $body = $this->getJson("/api/v1/reports/payroll/runs?year={$this->year}")->assertOk()->json();
+
+    expect($body['data'])->toBe([[
+        'run_id' => $this->run['id'], 'period_code' => $this->released->periodCode, 'pay_date' => $this->released->payDate,
+        'entries' => 1, 'gross_centavos' => $this->released->grossCentavos, 'total_deductions_centavos' => $body['data'][0]['total_deductions_centavos'],
+        'net_centavos' => $this->released->netCentavos,
+    ]])->and($body['meta']['totals']['net_centavos'])->toBe($this->released->netCentavos)
+        ->and($body['meta']['year'])->toBe((int) $this->year);
+    $this->getJson('/api/v1/reports/payroll/runs?year=1888')->assertStatus(400);
+    $this->getJson('/api/v1/reports/payroll/runs?year=2001')->assertOk()->assertJsonCount(0, 'data');
+});

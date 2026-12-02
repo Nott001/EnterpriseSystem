@@ -25,6 +25,14 @@ final class PayrollReportsController
         return self::report($this->reports->register(self::required($request, 'run_id'), $query), $query);
     }
 
+    public function runs(Request $request): JsonResponse
+    {
+        $query = $this->query($request, [], []);
+        $year = PayrollReports::year(self::optional($request, 'year'), (int) substr(ReportQuery::today($this->clock), 0, 4));
+
+        return self::report($this->reports->runs($year, $query), $query, ['year' => $year]);
+    }
+
     public function history(Request $request): JsonResponse
     {
         $query = $this->query($request, [], []);

@@ -2321,7 +2321,7 @@ paths:
                 $ref: '#/components/schemas/ReportPage'
               example:
                 data:
-                - {employee_id: 01KB0EMP000000000000000001, employee_no: E-0001, name: 'Cruz, Ana', department: Kitchen, position: Cook, employment_status: regular, account_linked: true}
+                - {id: 01KB0EMP000000000000000001, employee_no: E-0001, display_name: 'Cruz, Ana', department: Kitchen, position: Cook, status: active, employment_status: regular, date_hired: '2025-06-02', city: Quezon City, province: Metro Manila, account_linked: true}
                 meta:
                   page: {number: 1, size: 25, total: 1, total_pages: 1}
                   totals: {}
@@ -2380,6 +2380,46 @@ paths:
           $ref: '#/components/responses/InternalError'
         '422':
           $ref: '#/components/responses/ValidationFailed'
+  /reports/payroll/runs:
+    get:
+      operationId: reportPayrollRuns
+      tags: [Reporting]
+      summary: Released pay runs in a year.
+      description: One row per released run with a pay date in the year, newest first, with its totals. The register page chooses a run from it.
+      x-permission: reports.payroll
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Year; default this year.
+          schema: {type: string, pattern: '^(19|20)[0-9]{2}$'}
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of runs, with `meta.totals` over the year.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {run_id: 01KB0RNN000000000000000001, period_code: 2026-11-A, pay_date: '2026-11-15', entries: 30, gross_centavos: 45000000, total_deductions_centavos: 5400000, net_centavos: 39600000}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {entries: 30, gross_centavos: 45000000, total_deductions_centavos: 5400000, net_centavos: 39600000}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /reports/payroll/register:
     get:
       operationId: reportPayrollRegister
@@ -2657,7 +2697,7 @@ paths:
                   flagged_count: 1
                   items:
                   - user_id: 01KB0SRR000000000000000002
-                    snapshot: {username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], employee_id: 01KB0EMP000000000000000001, employee_status: separated, last_login_at: '2026-11-30T02:00:00.000Z'}
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
                     flags: [separated_employee]
                     decision: pending
                     comment: null
@@ -2717,7 +2757,7 @@ paths:
                   flagged_count: 1
                   items:
                   - user_id: 01KB0SRR000000000000000002
-                    snapshot: {username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], employee_id: 01KB0EMP000000000000000001, employee_status: separated, last_login_at: '2026-11-30T02:00:00.000Z'}
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
                     flags: [separated_employee]
                     decision: pending
                     comment: null
@@ -2736,10 +2776,10 @@ paths:
     patch:
       operationId: decideAccessReviewItems
       tags: [Reporting]
-      summary: Record keep or revoke decisions.
+      summary: Record keep, change or disable decisions.
       description: |
         Up to 200 decisions a call. A reviewer can't decide their own account (422 ACCESS_REVIEW_SELF_DECISION);
-        revoke needs a comment (422 ACCESS_REVIEW_COMMENT_REQUIRED). Revoking here records the decision only; the
+        change and disable need a comment (422 ACCESS_REVIEW_COMMENT_REQUIRED). A decision here is recorded only; the
         account is changed in user administration. Audited as `access_review.items_decided`.
       x-permission: audit.read
       x-rate-limit: api
@@ -2771,11 +2811,11 @@ paths:
                     properties:
                       user_id:
                         $ref: '#/components/schemas/Ulid'
-                      decision: {type: string, enum: [keep, revoke]}
+                      decision: {type: string, enum: [keep, change, disable]}
                       comment: {type: ['string', 'null'], maxLength: 500}
             example:
               items:
-              - {user_id: 01KB0SRR000000000000000002, decision: revoke, comment: Separated on 2026-11-28.}
+              - {user_id: 01KB0SRR000000000000000002, decision: disable, comment: Separated on 2026-11-28.}
       responses:
         '200':
           description: The review after the decisions.
@@ -2805,7 +2845,7 @@ paths:
                   flagged_count: 1
                   items:
                   - user_id: 01KB0SRR000000000000000002
-                    snapshot: {username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], employee_id: 01KB0EMP000000000000000001, employee_status: separated, last_login_at: '2026-11-30T02:00:00.000Z'}
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
                     flags: [separated_employee]
                     decision: pending
                     comment: null
@@ -2874,7 +2914,7 @@ paths:
                   flagged_count: 1
                   items:
                   - user_id: 01KB0SRR000000000000000002
-                    snapshot: {username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], employee_id: 01KB0EMP000000000000000001, employee_status: separated, last_login_at: '2026-11-30T02:00:00.000Z'}
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
                     flags: [separated_employee]
                     decision: pending
                     comment: null
@@ -9728,7 +9768,7 @@ components:
               flags:
                 type: array
                 items: {type: string, enum: [separated_employee, missing_employee]}
-              decision: {type: string, enum: [pending, keep, revoke]}
+              decision: {type: string, enum: [pending, keep, change, disable]}
               comment: {type: ['string', 'null']}
               decided_by: {type: ['string', 'null']}
               decided_at: {type: ['string', 'null'], format: date-time}

@@ -60,6 +60,26 @@ final readonly class PayrollReports
     }
 
     /**
+     * The released runs with a pay date in the year, newest first, with their totals; the report pages choose a
+     * register from it (an Auditor holds reports.payroll but can't list pay runs).
+     *
+     * @return Result
+     */
+    public function runs(int $year, ReportQuery $q): array
+    {
+        $base = DB::table('rpt_payroll_entries')->whereBetween('pay_date', ["{$year}-01-01", "{$year}-12-31"]);
+        $sums = ['gross_centavos', 'total_deductions_centavos', 'net_centavos'];
+        $rows = (clone $base)->groupBy('run_ulid')
+            ->selectRaw('run_ulid, MAX(period_code) AS period_code, MAX(pay_date) AS pay_date, COUNT(*) AS entries, '.self::sumsOf($sums))
+            ->orderByDesc('pay_date')->orderByDesc('run_ulid')->forPage($q->pageNumber, $q->pageSize)->get()->map(fn ($r) => [
+                'run_id' => (string) $r->run_ulid, 'period_code' => (string) $r->period_code, 'pay_date' => (string) $r->pay_date,
+                'entries' => (int) $r->entries,
+            ] + self::ints($r, $sums))->all();
+
+        return ['rows' => array_values($rows), 'total' => (int) (clone $base)->distinct()->count('run_ulid'), 'totals' => self::totals($base, $sums)];
+    }
+
+    /**
      * An employee's released pay entries in a year, newest first; the totals are the year to date.
      *
      * @return Result

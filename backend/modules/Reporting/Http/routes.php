@@ -21,7 +21,7 @@ Route::prefix('reports')->name('reports.')->group(function (): void {
         Route::get('headcount', [EmployeeReportsController::class, 'headcount'])->name('headcount');
     });
     Route::middleware('permission:reports.payroll')->prefix('payroll')->name('payroll.')->group(function (): void {
-        foreach (['register', 'history', 'remittances', 'ytd'] as $report) {
+        foreach (['runs', 'register', 'history', 'remittances', 'ytd'] as $report) {
             Route::get($report, [PayrollReportsController::class, $report])->name($report);
         }
     });
