@@ -40,6 +40,8 @@ install: ## Install PHP and JS dependencies (in the containers, from the lock fi
 up: ## Start the stack (https://localhost)
 	@[[ -f frontend/dist/index.html ]] || { mkdir -p frontend/dist && cp frontend/dist-placeholder/index.html frontend/dist/; }
 	$(DC) up -d --build --wait nginx php mysql mailpit minio
+	@# Spec 11 (ADR 035 item 12): the queue worker builds projections and exports; the scheduler runs the nightly jobs.
+	$(DC) up -d --build queue scheduler
 
 down: ## Stop the stack
 	$(DC) down
