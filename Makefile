@@ -21,7 +21,7 @@ TF       := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURD
 TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo,$(TF))
 SH_FILES := $$(git ls-files 'infra/*.sh' infra/provision/bin infra/tests/stubs)
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations ci-infra ci-host ci-zap tf-plan arch-canary
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations ci-infra infra-images ci-host ci-zap tf-plan arch-canary
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -143,6 +143,9 @@ ci-infra: ## Terraform format, validate and tests, tflint, checkov, ShellCheck (
 	docker run --rm -v "$(CURDIR)/infra/terraform:/data:ro" $(TFLINT) --recursive
 	docker run --rm -v "$(CURDIR)/infra/terraform:/tf:ro" $(CHECKOV) -d /tf --framework terraform --compact --quiet
 	docker run --rm -v "$(CURDIR):/mnt:ro" -w /mnt $(SHCHECK) -x $(SH_FILES)
+
+infra-images: ## Print the tool images ci-infra uses
+	@echo $(TFIMAGE) $(TFLINT) $(CHECKOV) $(SHCHECK)
 
 ci-host: ## Provision, deploy and roll back on a clean Amazon Linux 2023 container (needs 8 GB free)
 	infra/tests/run-host-test.sh

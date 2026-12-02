@@ -140,6 +140,13 @@ jobs:
           docker compose exec -T php composer install --no-dev --no-scripts --no-interaction --no-progress --prefer-dist
       - name: Terraform, tflint, checkov, ShellCheck
         run: make ci-infra
+      - name: Free disk space for the host test
+        # The runner is thrown away after the job. The host test needs 8 GB free and stops below 5 GB.
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          docker image rm $(make -s infra-images) >/dev/null
+          df -h /
       - name: Provision, deploy and roll back on Amazon Linux 2023
         run: make ci-host
 

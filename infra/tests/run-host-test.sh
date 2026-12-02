@@ -10,6 +10,7 @@ image() { grep -oE "image: $1[^ ]*" "$ROOT/docker-compose.yml" | head -1 | cut -
 NET="erp-hosttest-$$"
 # The Docker VM's disk grows on the host: a full disk stops the engine and every other container with it.
 free_mb() { df -Pm "$ROOT" | awk 'NR == 2 {print $4}'; }
+echo "host test: $(free_mb) MB free"
 [ "$(free_mb)" -ge 8000 ] || { echo "host test needs 8 GB free, found $(free_mb) MB" >&2; exit 2; }
 CERTS="$(mktemp -d "$ROOT/.hosttest.XXXXXX")" # in the repository: Docker Desktop shares it
 cleanup() {
