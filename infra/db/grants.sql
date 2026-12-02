@@ -67,6 +67,16 @@ GRANT UPDATE, DELETE ON `{{DB}}`.`cat_page_items`             TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`cat_terminal_profiles`      TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`cat_terminal_users`         TO 'app_rw'@'%';
 
+-- Payroll (spec 10). Business records are never deleted (01b rule 3): no DELETE, except pay_entry_lines, which
+-- compute regenerates (ADR 034 item 4). Runs, entries and lines are locked after release in the domain (01b §4.5).
+-- pay_loan_ledger is append-only: no UPDATE/DELETE. Payslips are published once: no UPDATE/DELETE.
+GRANT UPDATE ON `{{DB}}`.`pay_rule_sets` TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pay_periods`   TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pay_runs`      TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pay_entries`   TO 'app_rw'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`pay_entry_lines` TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pay_loans`     TO 'app_rw'@'%';
+
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).
 GRANT SELECT ON `{{DB}}`.`jobs`           TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`job_batches`    TO 'app_readonly'@'%';
@@ -117,3 +127,11 @@ GRANT SELECT (`id`, `profile_id`, `version`, `snapshot`, `published_by`, `publis
 GRANT SELECT ON `{{DB}}`.`cat_terminals`              TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`cat_terminal_profiles`      TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`cat_terminal_users`         TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_rule_sets`   TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_periods`     TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_runs`        TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_entries`     TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_entry_lines` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_loans`       TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_loan_ledger` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pay_payslips`    TO 'app_readonly'@'%';

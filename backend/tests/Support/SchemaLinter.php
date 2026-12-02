@@ -51,7 +51,7 @@ final class SchemaLinter
     public const PURGE_ONLY_TABLES = ['iam_login_attempts'];
 
     /** Rows written once and never changed or deleted by app_rw (spec 06, ADR 026): published notices, acknowledgments. */
-    public const WRITE_ONCE_TABLES = ['sys_privacy_notices', 'prv_acknowledgments'];
+    public const WRITE_ONCE_TABLES = ['sys_privacy_notices', 'prv_acknowledgments', 'pay_payslips'];
 
     public const APPEND_ONLY_TABLES = ['aud_logs', 'cat_profile_versions', 'pay_loan_ledger', 'prv_disposal_log', 'prv_dsar_events', 'prv_incident_events'];
 
