@@ -114,30 +114,29 @@ describe('employee list page', () => {
     expect(other.container.querySelector('a[href="/people/employees/new"]')).toBeNull();
   });
 
-  it('exports the ticked columns with the reason, and hides sensitive ticks without permission', async () => {
-    const { container, raw } = await renderList(['employees.read', 'reports.employees']);
+  it('exports the ticked columns with the reason through the export pipeline, hiding sensitive ticks without permission', async () => {
+    const { container, calls } = await renderList(['employees.read', 'reports.employees'], [sampleListItem()], {
+      'POST /reports/exports': { status: 202, body: { data: { id: '01KB0EXP000000000000000001', status: 'queued' } } },
+    });
     buttonNamed(container, 'Export CSV').click();
     await flush();
     const dialog = /** @type {HTMLElement} */ (document.querySelector('app-modal[data-export-dialog]'));
     expect(dialog).not.toBeNull();
     expect(dialog.querySelector('input[value="tin"]')).toBeNull();
     setChecked(/** @type {HTMLInputElement} */ (dialog.querySelector('input[value="city"]')), true);
-    buttonNamed(dialog, 'Download').click();
+    buttonNamed(dialog, 'Start export').click();
     await flush();
-    expect(raw).not.toHaveBeenCalled();
+    expect(calls.some((c) => c.path === '/reports/exports')).toBe(false);
     expect(dialog.textContent).toContain('Enter a reason.');
     typeInto(/** @type {HTMLTextAreaElement} */ (dialog.querySelector('textarea[name="reason"]')), 'Headcount');
-    buttonNamed(dialog, 'Download').click();
+    buttonNamed(dialog, 'Start export').click();
     await flush();
-    expect(raw).toHaveBeenCalledTimes(1);
-    const [method, path, opts] = raw.mock.calls[0];
-    expect([method, path]).toEqual(['GET', '/employees/export']);
-    expect(opts.query.reason).toBe('Headcount');
-    // Indexed keys (columns[0]=…): the API client joins plain arrays with commas, which the API refuses.
-    expect(Array.isArray(opts.query.columns)).toBe(false);
-    expect(Object.values(opts.query.columns)).toContain('city');
-    expect(Object.values(opts.query.columns)).toContain('employee_no');
-    expect(opts.accept).toBe('text/csv');
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/reports/exports');
+    expect(post?.body.report).toBe('employees.directory');
+    expect(post?.body.format).toBe('csv');
+    expect(post?.body.reason).toBe('Headcount');
+    expect(post?.body.columns).toContain('city');
+    expect(post?.body.columns).toContain('employee_no');
   });
 
   it('offers sensitive export ticks to a caller who may reveal them', async () => {

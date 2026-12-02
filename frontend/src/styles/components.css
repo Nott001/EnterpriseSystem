@@ -2368,6 +2368,32 @@ body:has(dialog.modal[open]) {
 .dash-actions {
   margin-top: var(--space-4);
 }
+/* Spec 11 widgets: short ranked or action lists. */
+.dash-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+ol.dash-list {
+  list-style: decimal inside;
+}
+ol.dash-list li {
+  display: list-item;
+}
+ol.dash-list li span + span {
+  display: block;
+}
 .dash-link {
   display: inline-flex;
   align-items: center;
