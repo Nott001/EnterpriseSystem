@@ -13,7 +13,7 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 08 | POS catalog and builder | Merged into `main` (PR #9, 2026-12-02) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
 | 09 | POS selling | Merged into `main` (PR #11, 2026-12-02) | `spec/09-pos-selling` | [spec-09-pos-selling](reports/spec-09-pos-selling.md) |
 | 10 | Payroll | Merged into `main` (2026-12-03) | `spec/10-payroll` | [spec-10-payroll](reports/spec-10-payroll.md) |
-| 11 | Reports and dashboard | Not started | — | — |
+| 11 | Reports and dashboard | Built; pull request open (2026-12-03) | `spec/11-reports-dashboard` | [spec-11-reports-dashboard](reports/spec-11-reports-dashboard.md) |
 | 12 | Privacy and compliance operations | Not started | — | — |
 | 13 | AWS deployment | Not started | — | — |
 | 14 | Performance, security testing and go-live | Not started | — | — |
@@ -71,4 +71,14 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Open items:**
   - A screen-reader pass.
   - Retention for pay records (Specs 12 and 13).
+  - See "Known limitations" and "What later specs need" in the report.
+
+## Spec 11 — Reports and dashboard
+
+- **Decisions:** ADR 035, items from the grilling, all accepted by the owner, plus the amendment "Task 12, item 20 as built".
+- **Plan:** `docs/superpowers/plans/2026-12-03-spec-11-reports-dashboard.md`.
+- **Acceptance criteria:** all 9 met; evidence is in the report (`docs/reports/spec-11-reports-dashboard.md`).
+- **Open items:**
+  - A screen-reader pass.
+  - Retention for `rpt_payroll_entries` alongside the pay records (Spec 12).
   - See "Known limitations" and "What later specs need" in the report.

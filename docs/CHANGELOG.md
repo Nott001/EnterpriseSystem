@@ -5,6 +5,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 11: Reports and dashboard
+
+- **Projections** (`rpt_` tables) for sales by day, product, page, discount and payment; released pay entries; and daily headcount. Queued listeners feed them after commit, exactly once per event. Business days are Asia/Manila; a void reverses its sale's own day and a refund counts on the refund's day.
+- **`reporting:rebuild`** (replays any range from the source modules), **`reporting:reconcile`** (nightly; a mismatch is logged and audited) and **`reporting:headcount-snapshot`**.
+- **Sales reports** (`/reports/sales`): daily, products, pages, profiles, cashiers, terminals, transactions, discounts and discounted lines, payments and payment references, voids and refunds with who authorised them, X and Z readings, and a weekday × hour heatmap. A Supervisor sees only their assigned terminals.
+- **Employee reports** (`/reports/employees`): headcount by department with hires, separations and a daily chart; the employee list.
+- **Payroll reports** (`/reports/payroll`): released runs, a run's register, an employee's pay history, monthly remittances (government IDs masked) and year-to-date totals for BIR 2316 preparation.
+- **Shared report frame:** date presets (today, this cut-off, this month, last month, custom up to 366 days), filters, sortable server-side tables with a sticky totals row, and accessible SVG charts whose numbers are always in the table too.
+- **Export pipeline** (`POST /reports/exports`, My exports at `/reports/exports`): every report exports as CSV or a print view, with a reason and a step-up. A CSV is built in the background with formula cells guarded, and the user is told when it is ready. The print view is A4 landscape with a "Confidential, exported by … on …" watermark. Sensitive columns (full government IDs, discount references) need their own permission and an explicit tick. Files are owner-only, audited on request and download, and deleted after 24 hours.
+- **Access reviews** (`/reports/access-reviews`): a snapshot of every account with its roles, MFA, last sign-in and employee link, with separated or missing employees flagged. The reviewer decides keep, change or disable (never their own account), and signs off with a step-up. A signed-off review is permanent evidence.
+- **Dashboard widgets:** Today's sales (against the same day last week), Top products (7 days), Payroll status, Headcount and Pending actions.
+- **Tests:** a 90-day seeded dataset (1,500 sales, voids and refunds, 6 released runs for 30 employees) reconciles every report with the source modules; 1-year queries are checked with `EXPLAIN` and timed in the benchmark group. The e2e covers scope, exports, the access review and every report page in all 9 projects.
+
+### Changed — Spec 11
+
+- The employee directory and audit log CSV exports moved to the export pipeline; `GET /employees/export` and `POST /audit-logs/export` are gone.
+- `GET /pos/sales` for a Supervisor is limited to their assigned terminals unless they hold `reports.sales_all`.
+- `make up` also starts the queue worker and the scheduler.
+
 ### Added — Spec 10: Payroll
 
 - **Pay runs** (`/payroll`): a run per period and group, with the default rule set picked by date and group, or another one with a reason. Entries cover everyone employed at any point in the period. "Sync employees" adds anyone missing.
