@@ -192,10 +192,19 @@ it('shows sales and receipts to the terminal\'s cashiers and to reports.sales on
     expect(DB::table('aud_logs')->where('action', 'pos.receipt.reprinted')->count())->toBe(1);
 
     $this->flushSession();
-    $this->signInExisting($this->supervisor); // reports.sales, no terminal bound
+    $this->signInExisting($this->supervisor); // reports.sales without reports.sales_all, assigned to T01 only (ADR 035 item 10)
+    $this->getJson("/api/v1/pos/sales/{$t02Sale}")->assertNotFound();
+    $this->getJson("/api/v1/pos/sales/{$t02Sale}/receipt")->assertNotFound();
+    $this->getJson("/api/v1/pos/sales/{$sale}")->assertOk();
+    $this->getJson('/api/v1/pos/sales')->assertJsonPath('meta.page.total', 2);
+    $this->getJson('/api/v1/pos/sales?filter[terminal]='.$this->t02['id'])->assertForbidden()->assertJsonPath('code', 'TERMINAL_OUT_OF_SCOPE');
+    $this->getJson('/api/v1/pos/sales?filter[from]=2000-01-01T00:00:00Z&filter[to]=2000-01-02T00:00:00Z')->assertJsonCount(0, 'data');
+
+    $this->flushSession();
+    $this->signInExisting($this->makeUser(['ADMIN'])); // reports.sales_all: every terminal
     $this->getJson("/api/v1/pos/sales/{$t02Sale}")->assertOk();
     $this->getJson('/api/v1/pos/sales?filter[terminal]='.$this->t02['id'])->assertJsonCount(1, 'data');
-    $this->getJson('/api/v1/pos/sales?filter[from]=2000-01-01T00:00:00Z&filter[to]=2000-01-02T00:00:00Z')->assertJsonCount(0, 'data');
+    $this->getJson('/api/v1/pos/sales')->assertJsonPath('meta.page.total', 3);
 
     $this->flushSession();
     $this->signInExisting($this->makeUser(['HR']));

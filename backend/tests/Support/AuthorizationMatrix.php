@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route as RouteFacade;
 final class AuthorizationMatrix
 {
     /** 403 codes that mean "permitted, but not this object" (ADR 029 item 13); the matrix still requires FORBIDDEN for a missing permission. */
-    public const OBJECT_LEVEL_CODES = ['TERMINAL_NOT_ASSIGNED'];
+    public const OBJECT_LEVEL_CODES = ['TERMINAL_NOT_ASSIGNED', 'TERMINAL_OUT_OF_SCOPE'];
 
     /**
      * @return list<array{method: string, uri: string, permissions: list<string>}>

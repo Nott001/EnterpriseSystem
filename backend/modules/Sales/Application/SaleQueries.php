@@ -6,21 +6,27 @@ namespace Modules\Sales\Application;
 
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Audit\Contracts\AuditOutcome;
+use Modules\Catalog\Contracts\CatalogReader;
 use Modules\Sales\Infrastructure\Persistence\SaleRecord;
+use Modules\Shared\Application\Exceptions\Forbidden;
 use Modules\Shared\Application\Exceptions\InvalidQueryParameter;
 use Modules\Shared\Application\ListQuery;
 use Modules\Shared\Application\ListQuerySpec;
 use Modules\Shared\Application\Paginator;
 
 /**
- * Reading sales (spec 09 §7, ADR 030 item 8). A cashier (pos.sell) sees only the session terminal's sales; a
- * holder of reports.sales sees every terminal's. Everyone else gets 404, so sale IDs can't be probed (BOLA).
+ * Reading sales (spec 09 §7, ADR 030 item 8, ADR 035 item 10). A cashier (pos.sell) sees only the session
+ * terminal's sales; a holder of reports.sales sees its assigned terminals' sales, and a holder of reports.sales_all
+ * every terminal's. Everyone else gets 404, so sale IDs can't be probed (BOLA).
  */
 final readonly class SaleQueries
 {
     public const REPORTS = 'reports.sales';
 
-    public function __construct(private PosSession $session, private SalesAudit $audit) {}
+    /** Every terminal's sales (ADR 035 item 10); reports.sales alone covers only the user's assigned terminals. */
+    public const REPORTS_ALL = 'reports.sales_all';
+
+    public function __construct(private PosSession $session, private SalesAudit $audit, private CatalogReader $catalog) {}
 
     public static function spec(): ListQuerySpec
     {
@@ -66,6 +72,10 @@ final readonly class SaleQueries
             if (! $this->session->can(self::REPORTS)) {
                 throw self::invalid('filter[terminal]', 'filter[terminal] needs the sales reports permission.');
             }
+            $scope = $this->reportScope();
+            if ($scope !== null && ! in_array($f['terminal'], $scope, true)) {
+                throw new Forbidden('TERMINAL_OUT_OF_SCOPE', 'You can see sales only for the terminals assigned to you.');
+            }
             $builder->where('terminal_ulid', $f['terminal']);
         }
         if (isset($f['status'])) {
@@ -91,8 +101,22 @@ final readonly class SaleQueries
     private function visible(): Builder
     {
         $builder = SaleRecord::query();
+        if (! $this->session->can(self::REPORTS)) {
+            return $builder->where('terminal_ulid', $this->session->terminal()->id);
+        }
+        $scope = $this->reportScope();
 
-        return $this->session->can(self::REPORTS) ? $builder : $builder->where('terminal_ulid', $this->session->terminal()->id);
+        return $scope === null ? $builder : $builder->whereIn('terminal_ulid', $scope);
+    }
+
+    /** @return ?list<string> Null for every terminal, else the terminals assigned to the user (ADR 035 item 10). */
+    private function reportScope(): ?array
+    {
+        if ($this->session->can(self::REPORTS_ALL)) {
+            return null;
+        }
+
+        return array_map(fn ($t) => $t->id, $this->catalog->terminalsForUser($this->session->user()->ulid));
     }
 
     private static function time(string $value, string $parameter): string

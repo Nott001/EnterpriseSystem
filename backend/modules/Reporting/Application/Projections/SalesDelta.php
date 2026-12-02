@@ -14,13 +14,13 @@ final class SalesDelta
 
     public const DAILY_SNAPSHOT = ['terminal_code', 'profile_name', 'cashier_name'];
 
-    public const PRODUCT_KEY = ['date', 'profile_ulid', 'product_ulid'];
+    public const PRODUCT_KEY = ['date', 'terminal_ulid', 'profile_ulid', 'product_ulid'];
 
     public const PRODUCT_SNAPSHOT = ['sku', 'name', 'page_name'];
 
-    public const DISCOUNT_KEY = ['date', 'discount_code'];
+    public const DISCOUNT_KEY = ['date', 'terminal_ulid', 'discount_code'];
 
-    public const PAYMENT_KEY = ['date', 'method'];
+    public const PAYMENT_KEY = ['date', 'terminal_ulid', 'method'];
 
     /** @var array<string, array<string, int|string|null>> */
     public array $daily = [];

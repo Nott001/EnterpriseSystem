@@ -55,24 +55,24 @@ it('creates rpt_sales_daily as in 01b §6.7', function (): void {
 
 it('creates rpt_sales_product_daily as in 01b §6.7', function (): void {
     expect(spec11Columns('rpt_sales_product_daily'))->toBe([
-        'date' => 'date|NO|', 'profile_ulid' => S11_XREF, 'product_ulid' => S11_XREF, 'sku' => 'varchar(40)|NO|ascii_bin',
+        'date' => 'date|NO|', 'terminal_ulid' => S11_XREF, 'profile_ulid' => S11_XREF, 'product_ulid' => S11_XREF, 'sku' => 'varchar(40)|NO|ascii_bin',
         'name' => 'varchar(150)|NO|utf8mb4_0900_ai_ci', 'page_name' => 'varchar(64)|YES|utf8mb4_0900_ai_ci',
         'qty' => S11_INT, 'gross_centavos' => S11_MONEY, 'discount_centavos' => S11_MONEY, 'net_centavos' => S11_MONEY,
         'refund_qty' => S11_INT, 'refund_centavos' => S11_MONEY,
     ])->and(spec11Indexes('rpt_sales_product_daily'))->toBe([
         'idx_rpt_sales_product_daily_product_ulid_date(product_ulid,date)',
-        'unique PRIMARY(date,profile_ulid,product_ulid)',
+        'unique PRIMARY(date,terminal_ulid,profile_ulid,product_ulid)',
     ]);
 });
 
 it('creates the discount and payment projections as in 01b §6.7', function (): void {
     expect(spec11Columns('rpt_sales_discount_daily'))->toBe([
-        'date' => 'date|NO|', 'discount_code' => 'varchar(32)|NO|ascii_bin', 'line_count' => S11_INT,
+        'date' => 'date|NO|', 'terminal_ulid' => S11_XREF, 'discount_code' => 'varchar(32)|NO|ascii_bin', 'line_count' => S11_INT,
         'discount_centavos' => S11_MONEY, 'vat_exempt_centavos' => S11_MONEY,
-    ])->and(spec11Indexes('rpt_sales_discount_daily'))->toBe(['unique PRIMARY(date,discount_code)'])
+    ])->and(spec11Indexes('rpt_sales_discount_daily'))->toBe(['unique PRIMARY(date,terminal_ulid,discount_code)'])
         ->and(spec11Columns('rpt_sales_payment_daily'))->toBe([
-            'date' => 'date|NO|', 'method' => 'varchar(32)|NO|ascii_bin', 'payment_count' => S11_INT, 'amount_centavos' => S11_MONEY,
-        ])->and(spec11Indexes('rpt_sales_payment_daily'))->toBe(['unique PRIMARY(date,method)']);
+            'date' => 'date|NO|', 'terminal_ulid' => S11_XREF, 'method' => 'varchar(32)|NO|ascii_bin', 'payment_count' => S11_INT, 'amount_centavos' => S11_MONEY,
+        ])->and(spec11Indexes('rpt_sales_payment_daily'))->toBe(['unique PRIMARY(date,terminal_ulid,method)']);
 });
 
 it('creates rpt_payroll_entries as in 01b §6.7 with the hours of ADR 035 item 9', function (): void {

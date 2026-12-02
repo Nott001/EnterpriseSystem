@@ -27,7 +27,7 @@ final class SalesDay
                 'qty' => $line['qty'], 'gross_centavos' => $line['line_gross_centavos'], 'discount_centavos' => $line['discount_centavos'], 'net_centavos' => $line['line_net_centavos'],
             ]);
             if ($line['discount_code'] !== null && $line['discount_centavos'] > 0) {
-                $delta->add('discount', ['date' => $date, 'discount_code' => $line['discount_code']], [
+                $delta->add('discount', ['date' => $date, 'terminal_ulid' => $sale->terminalUlid, 'discount_code' => $line['discount_code']], [
                     'line_count' => 1, 'discount_centavos' => $line['discount_centavos'], 'vat_exempt_centavos' => $line['vat_exempt'] ? $line['line_net_centavos'] : 0,
                 ]);
             }
@@ -40,7 +40,7 @@ final class SalesDay
                 $amount -= $kept;
                 $change -= $kept;
             }
-            $delta->add('payment', ['date' => $date, 'method' => $payment['method']], ['payment_count' => 1, 'amount_centavos' => $amount]);
+            $delta->add('payment', ['date' => $date, 'terminal_ulid' => $sale->terminalUlid, 'method' => $payment['method']], ['payment_count' => 1, 'amount_centavos' => $amount]);
         }
 
         return $delta;
@@ -93,7 +93,7 @@ final class SalesDay
     private static function productKey(SaleView $sale, array $line, string $date): array
     {
         return [
-            'date' => $date, 'profile_ulid' => $sale->profileUlid, 'product_ulid' => $line['product_ulid'],
+            'date' => $date, 'terminal_ulid' => $sale->terminalUlid, 'profile_ulid' => $sale->profileUlid, 'product_ulid' => $line['product_ulid'],
             'sku' => $line['sku'], 'name' => $line['name'], 'page_name' => $line['page_name'],
         ];
     }

@@ -40,9 +40,9 @@ it('adds a completed sale to the daily, product, discount and payment rows', fun
         'vatable_centavos' => 3_125, 'vat_centavos' => 375, 'vat_exempt_centavos' => 8_000,
     ]])->and(array_column(array_values($delta->product), 'net_centavos'))->toBe([8_000, 3_500])
         ->and(array_values($delta->discount))->toBe([
-            ['date' => '2026-11-03', 'discount_code' => 'T_SCPWD', 'line_count' => 1, 'discount_centavos' => 3_200, 'vat_exempt_centavos' => 8_000],
-            ['date' => '2026-11-03', 'discount_code' => 'T_SENIOR', 'line_count' => 1, 'discount_centavos' => 1_500, 'vat_exempt_centavos' => 0],
-        ])->and(array_values($delta->payment))->toBe([['date' => '2026-11-03', 'method' => 'CASH', 'payment_count' => 1, 'amount_centavos' => 11_500]]);
+            ['date' => '2026-11-03', 'terminal_ulid' => 'T1', 'discount_code' => 'T_SCPWD', 'line_count' => 1, 'discount_centavos' => 3_200, 'vat_exempt_centavos' => 8_000],
+            ['date' => '2026-11-03', 'terminal_ulid' => 'T1', 'discount_code' => 'T_SENIOR', 'line_count' => 1, 'discount_centavos' => 1_500, 'vat_exempt_centavos' => 0],
+        ])->and(array_values($delta->payment))->toBe([['date' => '2026-11-03', 'terminal_ulid' => 'T1', 'method' => 'CASH', 'payment_count' => 1, 'amount_centavos' => 11_500]]);
 });
 
 it('adds a refund on its own date to the sale\'s row and the product', function (): void {
@@ -50,7 +50,7 @@ it('adds a refund on its own date to the sale\'s row and the product', function 
 
     expect(array_values($delta->daily)[0])->toMatchArray(['date' => '2026-11-05', 'terminal_ulid' => 'T1', 'refund_count' => 1, 'refund_centavos' => 3_500])
         ->and(array_values($delta->daily)[0])->not->toHaveKey('sale_count')
-        ->and(array_values($delta->product))->toBe([['date' => '2026-11-05', 'profile_ulid' => 'P1', 'product_ulid' => 'PF', 'sku' => 'FRIES', 'name' => 'Fries',
+        ->and(array_values($delta->product))->toBe([['date' => '2026-11-05', 'terminal_ulid' => 'T1', 'profile_ulid' => 'P1', 'product_ulid' => 'PF', 'sku' => 'FRIES', 'name' => 'Fries',
             'page_name' => 'Meals', 'refund_qty' => 1, 'refund_centavos' => 3_500]])
         ->and(SalesDay::voidCounters(reportSale()))->toBe(['void_count' => 1, 'void_centavos' => 11_500]);
 });

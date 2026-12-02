@@ -13,10 +13,11 @@ return new class extends Migration
     {
         Schema::create('rpt_sales_payment_daily', function (Blueprint $table): void {
             $table->date('date');
+            $table->xref('terminal_ulid');
             $table->code('method', 32);
             $table->unsignedInteger('payment_count')->default(0);
             $table->money('amount_centavos');
-            $table->primary(['date', 'method']);
+            $table->primary(['date', 'terminal_ulid', 'method']);
         });
     }
 

@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('rpt_sales_product_daily', function (Blueprint $table): void {
             $table->date('date');
+            $table->xref('terminal_ulid');
             $table->xref('profile_ulid');
             $table->xref('product_ulid');
             $table->code('sku', 40);
@@ -24,7 +25,7 @@ return new class extends Migration
             $table->money('net_centavos');
             $table->unsignedInteger('refund_qty')->default(0);
             $table->money('refund_centavos');
-            $table->primary(['date', 'profile_ulid', 'product_ulid']);
+            $table->primary(['date', 'terminal_ulid', 'profile_ulid', 'product_ulid']);
             $table->index(['product_ulid', 'date'], 'idx_rpt_sales_product_daily_product_ulid_date');
         });
     }

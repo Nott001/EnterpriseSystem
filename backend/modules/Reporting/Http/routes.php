@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Reporting\Application\Reports\SalesReports;
 use Modules\Reporting\Http\DashboardController;
 use Modules\Reporting\Http\EmployeeReportsController;
+use Modules\Reporting\Http\SalesReportsController;
 
 // The admin dashboard (spec 06 §2): widgets filtered by the caller's permissions.
 Route::get('dashboard', DashboardController::class)->middleware('permission:dashboard.view')->name('reporting.dashboard');
@@ -15,4 +17,8 @@ Route::prefix('reports')->name('reports.')->group(function (): void {
         Route::get('list', [EmployeeReportsController::class, 'list'])->name('list');
         Route::get('headcount', [EmployeeReportsController::class, 'headcount'])->name('headcount');
     });
+    foreach (array_keys(SalesReports::REPORTS) as $report) {
+        Route::get("sales/{$report}", SalesReportsController::class)->middleware('permission:reports.sales')
+            ->defaults('report', $report)->name("sales.{$report}");
+    }
 });

@@ -13,11 +13,12 @@ return new class extends Migration
     {
         Schema::create('rpt_sales_discount_daily', function (Blueprint $table): void {
             $table->date('date');
+            $table->xref('terminal_ulid');
             $table->code('discount_code', 32);
             $table->unsignedInteger('line_count')->default(0);
             $table->money('discount_centavos');
             $table->money('vat_exempt_centavos');
-            $table->primary(['date', 'discount_code']);
+            $table->primary(['date', 'terminal_ulid', 'discount_code']);
         });
     }
 

@@ -9,6 +9,7 @@
   - Spec 06 / ADR 026 item 10 and Spec 07 / ADR 028 item 12: the interim exports `POST /audit-logs/export` and `GET /employees/export` are removed and replaced by the pipeline (item 15).
   - Spec 11 §2: the idempotency key stored in `rpt_processed_events` is the ULID of the fact (item 5).
   - Spec 11 §4: there is no server-side PDF. "PDF" is an audited, watermarked print view (item 14). There is no synchronous streaming path (item 12).
+- **Amendment (2026-12-03, Task 7):** `rpt_sales_product_daily`, `rpt_sales_discount_daily` and `rpt_sales_payment_daily` gain `terminal_ulid` in their primary keys (01b §6.7 updated), so every sales aggregate can honour the supervisor terminal scope from the projections (item 10). Without it, a scoped supervisor's product, discount and payment summaries would need a second, live code path. The rows grow by the number of terminals, which stays small.
 - **Numbering:** ADR 031 is unused. Spec 13's branch holds ADRs 032 and 033.
 
 ## Context
