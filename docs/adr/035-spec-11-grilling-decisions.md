@@ -18,6 +18,7 @@
   - `POST /reports/exports` answers 202 for a CSV and 201 for a print export. Export routes are for any signed-in user (`authenticated`); the report's own permission is checked when the export is requested.
   - Audit actions: `report.exported` (with the reason) and `report.export_downloaded`. They replace `audit.exported` and `employee.exported`.
   - The hourly heatmap has one row per weekday with the day's totals and `h00` … `h23` sale counts, so the table, the export and the chart share one shape.
+- **Amendment (2026-12-03, Task 12), item 20 as built:** the seed dataset is a Pest fixture (`Reporting/Tests/Feature/Support/DemoDataset`) that drives the real POS and Payroll endpoints, so every projection is fed by its listeners. There is no `reporting:demo-data` command: under the module boundaries a command can reach other modules only through their contracts, and building sales, voids, refunds and pay runs that way would need a second, privileged write path into Sales and Payroll. The reconciliation acceptance test runs on the fixture (about 85 s). The timing checks (1-year reports under 1 s, widgets under 200 ms) are in the `benchmark` group (`make bench`, as ADR 030 item 15); the `EXPLAIN` checks run in the default suite.
 - **Numbering:** ADR 031 is unused. Spec 13's branch holds ADRs 032 and 033.
 
 ## Context
