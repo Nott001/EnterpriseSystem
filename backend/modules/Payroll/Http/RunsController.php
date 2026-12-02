@@ -10,8 +10,10 @@ use Modules\Payroll\Application\Runs\EntryEditor;
 use Modules\Payroll\Application\Runs\PayRuns;
 use Modules\Payroll\Application\Runs\RunComputer;
 use Modules\Payroll\Application\Runs\RunList;
+use Modules\Payroll\Application\Runs\RunWorkflow;
 use Modules\Payroll\Http\Requests\ComputeRunRequest;
 use Modules\Payroll\Http\Requests\CreateRunRequest;
+use Modules\Payroll\Http\Requests\RejectRunRequest;
 use Modules\Payroll\Http\Requests\UpdateEntryRequest;
 use Modules\Payroll\Infrastructure\Persistence\EntryRecord;
 use Modules\Payroll\Infrastructure\Persistence\RunRecord;
@@ -83,6 +85,26 @@ final class RunsController
         return self::one($this->presenter->run($record));
     }
 
+    public function submit(RunWorkflow $workflow, string $run): JsonResponse
+    {
+        return self::one($this->presenter->run($workflow->submit($this->runs->find($run))));
+    }
+
+    public function approve(RunWorkflow $workflow, string $run): JsonResponse
+    {
+        return self::one($this->presenter->run($workflow->approve($this->runs->find($run))));
+    }
+
+    public function reject(RejectRunRequest $request, RunWorkflow $workflow, string $run): JsonResponse
+    {
+        return self::one($this->presenter->run($workflow->reject($this->runs->find($run), trim((string) $request->validated('reason')))));
+    }
+
+    public function release(RunWorkflow $workflow, string $run): JsonResponse
+    {
+        return self::one($this->presenter->run($workflow->release($this->runs->find($run))));
+    }
+
     public function showEntry(string $run, string $entry): JsonResponse
     {
         return self::one($this->presenter->entryDetail($this->runs->findEntry($this->runs->find($run), $entry)));
@@ -96,7 +118,6 @@ final class RunsController
         /** @var array<string, mixed> $input */
         $input = $request->validated();
 
-        /** @phpstan-ignore argument.type (the FormRequest guarantees the shape) */
         return self::one($this->presenter->entryDetail($editor->update($runRecord, $record, $input)));
     }
 

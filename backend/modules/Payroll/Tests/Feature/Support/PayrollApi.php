@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Payroll\Tests\Feature\Support;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Modules\Employees\Infrastructure\Persistence\EmployeeRecord;
 use Modules\Employees\Tests\Feature\Support\EmployeeFixtures;
@@ -21,6 +22,12 @@ use Tests\TestCase;
 trait PayrollApi
 {
     private int $payrollCounter = 0;
+
+    protected EmployeeRecord $payrollAna;
+
+    protected string $payrollSssLoan = '';
+
+    protected string $payrollSavings = '';
 
     /** @param array<string, mixed> $overrides */
     protected function employee(array $overrides = []): EmployeeRecord
@@ -61,6 +68,37 @@ trait PayrollApi
     protected function patchEntry(string $runId, array $entry, array $body): TestResponse
     {
         return $this->patchJson("/api/v1/payroll/runs/{$runId}/entries/{$entry['id']}", $body, ['If-Match' => $entry['etag']]);
+    }
+
+    /**
+     * A computed, submitted run for one employee ($payrollAna) with an SSS loan (balance 300, 200 a cut-off) and a
+     * savings deposit (balance 50, 100 a cut-off).
+     *
+     * @return array<string, mixed>
+     */
+    protected function submittedRun(string $code = '2026-11-A'): array
+    {
+        $this->payrollAna = $this->employee();
+        $this->payrollSssLoan = $this->loan($this->payrollAna->ulid, 'sss_loan', 30_000, 20_000);
+        $this->payrollSavings = $this->loan($this->payrollAna->ulid, 'savings_deposit', 5_000, 10_000);
+        $run = $this->createRun($code)->assertCreated()->json('data');
+        $this->postJson("/api/v1/payroll/runs/{$run['id']}/compute")->assertOk();
+
+        return $this->postJson("/api/v1/payroll/runs/{$run['id']}/submit")->assertOk()->assertJsonPath('data.status', 'submitted')->json('data');
+    }
+
+    /** Approves and releases as $approver with fresh keys. */
+    protected function approveAndRelease(string $runId, UserRecord $approver): void
+    {
+        $this->reauthAs($approver);
+        $this->postJson("/api/v1/payroll/runs/{$runId}/approve", [], ['Idempotency-Key' => (string) Str::uuid()])->assertOk();
+        $this->postJson("/api/v1/payroll/runs/{$runId}/release", [], ['Idempotency-Key' => (string) Str::uuid()])->assertOk();
+    }
+
+    protected function reauthAs(UserRecord $user): void
+    {
+        $this->switchTo($user);
+        $this->satisfyReauth();
     }
 
     protected function switchTo(UserRecord $user): void

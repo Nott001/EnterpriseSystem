@@ -109,7 +109,7 @@ final readonly class RunComputer
      *
      * @return array<string, PriorCutoff>
      */
-    private static function priorCutoffs(PeriodRecord $period): array
+    public static function priorCutoffs(PeriodRecord $period): array
     {
         $first = PeriodRecord::query()->where('payroll_group', $period->payroll_group)->where('cutoff_index', 1)
             ->where('code', substr($period->code, 0, 7).'-A')->first();
