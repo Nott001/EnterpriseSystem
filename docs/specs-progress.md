@@ -12,7 +12,7 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 07 | Employees | Merged into `main` (PR #8, 2026-12-01) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
 | 08 | POS catalog and builder | In review (PR #9) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
 | 09 | POS selling | Not started | — | — |
-| 10 | Payroll | Not started | — | — |
+| 10 | Payroll | Planning; plan awaits the owner's approval | `spec/10-payroll` | — |
 | 11 | Reports and dashboard | Not started | — | — |
 | 12 | Privacy and compliance operations | Not started | — | — |
 | 13 | AWS deployment | Not started | — | — |
