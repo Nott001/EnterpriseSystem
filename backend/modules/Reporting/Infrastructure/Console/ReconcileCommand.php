@@ -18,7 +18,8 @@ final class ReconcileCommand extends Command
     public function handle(Reconciler $reconciler, HeadcountProjection $headcount): int
     {
         $date = (string) ($this->option('date') ?? (new \DateTimeImmutable($headcount->today()))->modify('-1 day')->format('Y-m-d'));
-        if (\DateTimeImmutable::createFromFormat('!Y-m-d', $date)?->format('Y-m-d') !== $date) {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
             $this->error('--date must be a date (YYYY-MM-DD).');
 
             return self::INVALID;

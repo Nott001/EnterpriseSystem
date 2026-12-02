@@ -47,7 +47,7 @@ final readonly class Rebuilder
             $saleIds = array_map(fn ($s) => $s->id, $sales);
             $this->processed->forget($saleIds, SalesProjection::COMPLETED);
             $this->processed->forget($saleIds, SalesProjection::VOIDED);
-            $this->processed->forget(array_column($refunds, 'id'), SalesProjection::REFUNDED);
+            $this->processed->forget(array_map(fn (array $r): string => $r['id'], $refunds), SalesProjection::REFUNDED);
 
             foreach ($sales as $sale) {
                 $this->sales->completed($sale->id, $sale);
@@ -67,7 +67,7 @@ final readonly class Rebuilder
     public function payroll(string $from, string $to): int
     {
         return DB::transaction(function () use ($from, $to): int {
-            $stale = DB::table('rpt_payroll_entries')->whereBetween('pay_date', [$from, $to])->pluck('entry_ulid')->map(fn ($u) => (string) $u)->all();
+            $stale = array_values(DB::table('rpt_payroll_entries')->whereBetween('pay_date', [$from, $to])->pluck('entry_ulid')->map(fn ($u) => (string) $u)->all());
             DB::table('rpt_payroll_entries')->whereBetween('pay_date', [$from, $to])->delete();
             $this->processed->forget($stale, PayrollProjection::RELEASED);
             $count = 0;
