@@ -1,6 +1,6 @@
 # Spec 08 — POS catalog and builder: report
 
-- **Branch:** `spec/08-catalog-builder` (from `main` after PR #8). Pushed with the owner's approval as PR #9.
+- **Branch:** `spec/08-catalog-builder` (from `main` after PR #8). Pushed with the owner's approval and merged into `main` as PR #9 (merge commit `41adf3c`, 2026-12-02) after all six CI jobs passed.
 - **Plan:** `docs/superpowers/plans/2026-12-01-spec-08-pos-catalog-builder.md`. Built sequentially by the lead, without subagents, at the owner's request.
 - **Decisions:** ADR 029 (items 1–20 from the grilling, all accepted by the owner; items 21–40 recorded during the build, accepted by the owner on 2026-12-02, including item 21's deviation from 01b).
 - **Date:** 2026-12-01

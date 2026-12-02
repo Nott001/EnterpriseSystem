@@ -52,7 +52,8 @@ make_release() { # id [version dir to overlay]
   ln -s /srv/app/test-vendor/* "$d/backend/vendor/"
   rm "$d/backend/vendor/composer" "$d/backend/vendor/autoload.php"
   cp -r /src/vendor/composer /src/vendor/autoload.php "$d/backend/vendor/"
-  cp -r /src/infra "$d/infra"
+  # Same contents as a real release (deploy.yml): Terraform's provider cache alone is over a gigabyte in CI.
+  tar -C /src -cf - --exclude=infra/terraform --exclude=infra/tests --exclude=infra/certs infra | tar -C "$d" -xf -
   echo "$d"
 }
 current() { readlink -f /srv/app/current 2>/dev/null; }

@@ -20,6 +20,26 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Runbooks:** first apply, deploy, rollback, restore and drill log, key rotation, server access, stop and destroy,
   Argon2id tuning.
 
+### Added — Spec 09: POS selling
+
+- **Register** (`/pos`): full-bleed, tablet-first selling screen. It shows the terminal header (shift, cashier, Online/Offline), product tiles from the published layout, search by name, SKU or barcode, and the cart. The cart has quantity −/+ or typed (1–9,999), per-line discounts (Senior/PWD with a reference), modifiers and live totals from the JS calculator. Payment uses a cash keypad with quick amounts, card (external: brand, last 4, approval code) and e-wallet (external: provider, reference), split tenders and change against the cart total. Shortcuts: F2, F4, F8 and Esc.
+- **Shifts:** pick a terminal, open with a float, cash in and out (up to ₱10,000, audited), X-reading. Close with a denomination count (re-auth): expected, counted and variance are shown live. A variance over the limit needs a note and a supervisor. A supervisor may close another cashier's shift. Closing writes the Z-reading.
+- **Sales API:** `POST /pos/quotes` and `POST /pos/sales`. The server re-prices from the published snapshot and answers 409 `PRICE_CHANGED` with the new quote. Requests are idempotent. Receipt numbers are continuous per terminal.
+- **Receipts:** 58 mm and 80 mm print view (width remembered per device), VAT breakdown, masked Senior/PWD reference with signature lines, reprints marked and audited, and the legal line from the POS settings.
+- **Voids and refunds:** single-use supervisor authorizations, valid for 2 minutes, never self-issued. A void must happen within the open shift. A partial refund is chosen by line and quantity, within the refund window.
+- **Sales lookup:** `GET /pos/sales`, limited to the session's terminal; holders of `reports.sales` see every terminal.
+- **POS settings tab:** variance limit (money input), refund window, and BIR accreditation with permit numbers.
+- **PAN check** on every free-text POS field (`PAN_DETECTED`).
+- **`SalesReader`** and the `ShiftOpened`, `ShiftClosed`, `SaleCompleted`, `SaleVoided` and `RefundIssued` events for Spec 11.
+- **Calculator parity:** shared fixtures run in PHP and JS, plus a seeded random-cart property test.
+- **Tests:** domain, feature, schema, grant and concurrency tests (20 parallel sales), and a scripted-day close test. The e2e runs the acceptance flow keyboard-only, plus double submit, price change, void, BOLA and latency, in all 9 projects. `make bench` runs 100 sequential sales; the local p95 is 23.9 ms.
+
+### Changed — Spec 09
+
+- Problem details may carry extension members; the frontend `ApiError` keeps them (`extensions`).
+- Settings int keys ending in `_centavos` use the money input.
+- `/auth/me` returns the terminal bound to the session.
+
 ### Added — Spec 08: POS catalog and builder
 
 - **Product library** (`/pos-admin/products`): items and bundles with SKU, barcode, price (1 centavo to ₱10,000,000), tax mode, modifier groups and options, bundle components and a WebP image; archive instead of delete; price changes audited with before and after.

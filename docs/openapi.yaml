@@ -1682,7 +1682,7 @@ paths:
       description: One of `company`, `regional`, `security`, `privacy`. Any other name gives 404 `SETTINGS_GROUP_UNKNOWN`.
       schema:
         type: string
-        enum: [company, regional, security, privacy]
+        enum: [company, regional, security, privacy, pos]
     get:
       operationId: getSettingsGroup
       tags: [Settings]
@@ -5655,6 +5655,952 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /pos/context:
+    get:
+      operationId: getPosContext
+      tags:
+      - POS
+      summary: "The cashier’s terminals, the session terminal and its open shift."
+      description: "pos.sell or pos.authorize. Selects the only assigned terminal automatically, or the terminal of the user’s own open shift (ADR 030 item 5)."
+      x-permission: pos.sell|pos.authorize
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: "The context."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/context/terminal:
+    post:
+      operationId: selectPosTerminal
+      tags:
+      - POS
+      summary: "Bind a terminal to the session."
+      description: "Assigned and active terminals only (403 TERMINAL_NOT_ASSIGNED). 409 TERMINAL_SWITCH_BLOCKED while the user has an open shift on another terminal."
+      x-permission: pos.sell|pos.authorize
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [terminal_id]
+              properties:
+                terminal_id:
+                  $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: "The new context."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/shifts:
+    post:
+      operationId: openPosShift
+      tags:
+      - POS
+      summary: "Open a shift on the session terminal."
+      description: "One open shift per terminal and per cashier: 409 SHIFT_ALREADY_OPEN. 409 TERMINAL_NOT_SELECTED without a session terminal. Audited."
+      x-permission: pos.sell
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [opening_float_centavos]
+              properties:
+                opening_float_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+      responses:
+        '201':
+          description: "The open shift with its cash ledger."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/shifts/current:
+    get:
+      operationId: getCurrentPosShift
+      tags:
+      - POS
+      summary: "The open shift on the session terminal, or null."
+      description: "Includes the cash ledger sums and the expected cash."
+      x-permission: pos.sell|pos.authorize
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: "The shift, or data null."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/shifts/{shift}/cash-movements:
+    parameters:
+    - name: shift
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: recordPosCashMovement
+      tags:
+      - POS
+      summary: "Record a paid-in or paid-out."
+      description: "The cashier’s own open shift on the session terminal, up to ₱10,000, with a reason (ADR 030 item 13). PAN_DETECTED for a card number. Audited."
+      x-permission: pos.sell
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, amount_centavos, reason]
+              properties:
+                type:
+                  type: string
+                  enum: [paid_in, paid_out]
+                amount_centavos:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 200
+      responses:
+        '201':
+          description: "The shift with its updated ledger."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/shifts/{shift}/x-reading:
+    parameters:
+    - name: shift
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: takePosXReading
+      tags:
+      - POS
+      summary: "Take an X-reading of a shift."
+      description: "The shift’s cashier, or a supervisor, on the session terminal. Stored; does not close the shift."
+      x-permission: pos.sell|pos.authorize
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '201':
+          description: "The reading."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/shifts/{shift}/close:
+    parameters:
+    - name: shift
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: closePosShift
+      tags:
+      - POS
+      summary: "Close a shift with a cash count and a Z-reading."
+      description: "The shift’s cashier, or an assigned supervisor with a note (ADR 030 item 6); step-up re-auth. A variance above pos.variance_threshold_centavos needs a note and a variance authorization (422 VARIANCE_NEEDS_AUTHORIZATION). Audited."
+      x-permission: pos.sell|pos.authorize + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [counts]
+              properties:
+                counts:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [denomination_centavos, count]
+                    properties:
+                      denomination_centavos:
+                        type: integer
+                        enum: [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 100, 25]
+                      count:
+                        type: integer
+                        minimum: 0
+                        maximum: 100000
+                note:
+                  type: string
+                  nullable: true
+                  maxLength: 500
+                authorization_id:
+                  nullable: true
+                  allOf:
+                  - $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: "The closed shift and its Z-reading."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/quotes:
+    post:
+      operationId: quotePosCart
+      tags:
+      - POS
+      summary: "Price a cart without storing it."
+      description: "Prices every line from the profile’s current published version with the same calculator as the POS page. Errors use the sale codes (CART_EMPTY, QTY_OUT_OF_RANGE, DISCOUNT_*, ITEM_NOT_IN_VERSION, PROFILE_NOT_AVAILABLE, PAYMENT_*, PAN_DETECTED)."
+      x-permission: pos.sell
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [profile_id, lines]
+              properties:
+                profile_id:
+                  $ref: '#/components/schemas/Ulid'
+                profile_version:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                lines:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [product_id, qty]
+                    properties:
+                      product_id:
+                        $ref: '#/components/schemas/Ulid'
+                      page_id:
+                        nullable: true
+                        allOf:
+                        - $ref: '#/components/schemas/Ulid'
+                      modifier_option_ids:
+                        type: array
+                        maxItems: 30
+                        items:
+                          $ref: '#/components/schemas/Ulid'
+                      qty:
+                        type: integer
+                        description: 1 to 9,999; outside that range 422 QTY_OUT_OF_RANGE.
+                      discount_code:
+                        type: string
+                        nullable: true
+                        maxLength: 32
+                      reference:
+                        type: string
+                        nullable: true
+                        maxLength: 40
+                        description: The senior/PWD ID when the discount type requires one. Stored encrypted; never echoed.
+                payments:
+                  type: array
+                  nullable: true
+                  maxItems: 5
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [method, amount_centavos]
+                    properties:
+                      method:
+                        type: string
+                        enum: [CASH, CARD_EXTERNAL, EWALLET_EXTERNAL]
+                      amount_centavos:
+                        type: integer
+                      provider:
+                        type: string
+                        nullable: true
+                        enum: [GCash, Maya, Other]
+                        description: Required for EWALLET_EXTERNAL only.
+                      reference_no:
+                        type: string
+                        nullable: true
+                        pattern: ^[A-Za-z0-9-]{1,40}$
+                        description: The card approval code or e-wallet reference; required for both.
+                      card_brand:
+                        type: string
+                        nullable: true
+                        enum: [Visa, Mastercard, JCB, AmEx, Other]
+                      card_last4:
+                        type: string
+                        nullable: true
+                        pattern: ^[0-9]{4}$
+      responses:
+        '200':
+          description: "The quote."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/sales:
+    post:
+      operationId: createPosSale
+      tags:
+      - POS
+      summary: "Complete a sale."
+      description: "Needs the cashier’s own open shift on the session terminal (409 NO_OPEN_SHIFT). The server re-prices the cart; a different total answers 409 PRICE_CHANGED with a `quote` member. The receipt number comes from a locked per-terminal counter. Returns the receipt view."
+      x-permission: pos.sell
+      x-rate-limit: pos-sale
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [profile_id, lines, payments, expected_amount_due_centavos]
+              properties:
+                profile_id:
+                  $ref: '#/components/schemas/Ulid'
+                profile_version:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                lines:
+                  type: array
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [product_id, qty]
+                    properties:
+                      product_id:
+                        $ref: '#/components/schemas/Ulid'
+                      page_id:
+                        nullable: true
+                        allOf:
+                        - $ref: '#/components/schemas/Ulid'
+                      modifier_option_ids:
+                        type: array
+                        maxItems: 30
+                        items:
+                          $ref: '#/components/schemas/Ulid'
+                      qty:
+                        type: integer
+                        description: 1 to 9,999; outside that range 422 QTY_OUT_OF_RANGE.
+                      discount_code:
+                        type: string
+                        nullable: true
+                        maxLength: 32
+                      reference:
+                        type: string
+                        nullable: true
+                        maxLength: 40
+                        description: The senior/PWD ID when the discount type requires one. Stored encrypted; never echoed.
+                payments:
+                  type: array
+                  nullable: true
+                  maxItems: 5
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [method, amount_centavos]
+                    properties:
+                      method:
+                        type: string
+                        enum: [CASH, CARD_EXTERNAL, EWALLET_EXTERNAL]
+                      amount_centavos:
+                        type: integer
+                      provider:
+                        type: string
+                        nullable: true
+                        enum: [GCash, Maya, Other]
+                        description: Required for EWALLET_EXTERNAL only.
+                      reference_no:
+                        type: string
+                        nullable: true
+                        pattern: ^[A-Za-z0-9-]{1,40}$
+                        description: The card approval code or e-wallet reference; required for both.
+                      card_brand:
+                        type: string
+                        nullable: true
+                        enum: [Visa, Mastercard, JCB, AmEx, Other]
+                      card_last4:
+                        type: string
+                        nullable: true
+                        pattern: ^[0-9]{4}$
+                expected_amount_due_centavos:
+                  type: integer
+                  minimum: 0
+      responses:
+        '201':
+          description: "The receipt view of the new sale."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      operationId: listPosSales
+      tags:
+      - POS
+      summary: "Search sales."
+      description: "A cashier sees the session terminal’s sales; reports.sales sees every terminal’s (ADR 030 item 8). `q` is the start of a receipt number or its sequence digits; filters from, to (ISO 8601), terminal (reports.sales only), status, shift."
+      x-permission: pos.sell|reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: filter[from]
+        in: query
+        schema:
+          type: string
+      - name: filter[to]
+        in: query
+        schema:
+          type: string
+      - name: filter[terminal]
+        in: query
+        schema:
+          type: string
+      - name: filter[status]
+        in: query
+        schema:
+          type: string
+      - name: filter[shift]
+        in: query
+        schema:
+          type: string
+      - name: sort
+        in: query
+        schema:
+          type: string
+      - name: page[number]
+        in: query
+        schema:
+          type: integer
+      - name: page[size]
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: "A page of sales."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/sales/{sale}:
+    parameters:
+    - name: sale
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPosSale
+      tags:
+      - POS
+      summary: "View a sale."
+      description: "The session terminal’s sales, or any with reports.sales; otherwise 404 SALE_NOT_FOUND."
+      x-permission: pos.sell|reports.sales
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: "The sale as a receipt view."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/sales/{sale}/receipt:
+    parameters:
+    - name: sale
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPosReceipt
+      tags:
+      - POS
+      summary: "The receipt view model."
+      description: "`reprint=1` marks the receipt REPRINT and is audited. References show only their last 4 characters; the legal line follows pos.bir_accredited."
+      x-permission: pos.sell|reports.sales
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - name: reprint
+        in: query
+        schema:
+          type: string
+          enum: ['1', 'true']
+      responses:
+        '200':
+          description: "The receipt view."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/sales/{sale}/void:
+    parameters:
+    - name: sale
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: voidPosSale
+      tags:
+      - POS
+      summary: "Void a sale."
+      description: "The whole sale, at its terminal, while its shift is open (422 VOID_NOT_SAME_SHIFT), with a reason and a void authorization for this sale (403 AUTHORIZATION_INVALID). Cash goes back out of the ledger. Audited."
+      x-permission: pos.sell
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 255
+                authorization_id:
+                  nullable: true
+                  allOf:
+                  - $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: "The voided sale as a receipt view."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/sales/{sale}/refunds:
+    parameters:
+    - name: sale
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: refundPosSale
+      tags:
+      - POS
+      summary: "Refund all or part of a sale."
+      description: "At the sale’s terminal with an open shift there, within pos.refund_window_days (422 REFUND_WINDOW_EXPIRED), by receipt line number and quantity (422 REFUND_EXCEEDS_REMAINING), in cash or one of the sale’s non-cash methods with a reference, with a refund authorization. Audited."
+      x-permission: pos.sell
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [lines, method, reason]
+              properties:
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [line_no, qty]
+                    properties:
+                      line_no:
+                        type: integer
+                        minimum: 1
+                      qty:
+                        type: integer
+                method:
+                  type: string
+                  enum: [CASH, CARD_EXTERNAL, EWALLET_EXTERNAL]
+                reference_no:
+                  type: string
+                  nullable: true
+                  pattern: ^[A-Za-z0-9-]{1,40}$
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 255
+                authorization_id:
+                  nullable: true
+                  allOf:
+                  - $ref: '#/components/schemas/Ulid'
+      responses:
+        '201':
+          description: "The refund."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /pos/authorizations:
+    post:
+      operationId: createPosAuthorization
+      tags:
+      - POS
+      summary: "A supervisor authorizes one action at the terminal."
+      description: "Username, password and a TOTP code when MFA is enrolled (ADR 030 item 3). The supervisor needs pos.authorize, an assignment to the terminal, and must not be the cashier (403 AUTHORIZATION_SELF). Failures count toward the login lockout. Single use, valid 2 minutes. Audited."
+      x-permission: pos.sell|pos.authorize
+      x-rate-limit: login
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [username, password, action]
+              properties:
+                username:
+                  type: string
+                  maxLength: 64
+                password:
+                  type: string
+                  maxLength: 256
+                  format: password
+                code:
+                  type: string
+                  nullable: true
+                  maxLength: 16
+                action:
+                  type: string
+                  enum: [void, refund, variance]
+                sale_id:
+                  nullable: true
+                  allOf:
+                  - $ref: '#/components/schemas/Ulid'
+                shift_id:
+                  nullable: true
+                  allOf:
+                  - $ref: '#/components/schemas/Ulid'
+      responses:
+        '201':
+          description: "The authorization ID and expiry."
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     cookieAuth:
@@ -5762,7 +6708,7 @@ components:
       properties:
         group:
           type: string
-          enum: [company, regional, security, privacy]
+          enum: [company, regional, security, privacy, pos]
         keys:
           type: array
           items:
@@ -5807,7 +6753,7 @@ components:
           properties:
             group:
               type: string
-              enum: [company, regional, security, privacy]
+              enum: [company, regional, security, privacy, pos]
             values:
               type: object
               description: Every key of the group with its effective value.

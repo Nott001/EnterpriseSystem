@@ -78,6 +78,23 @@ export const SCHEMA = {
         { key: 'dpo_contact', type: 'string', min: 0, max: 254, allowed: null, default: '', read_only: false },
       ],
     },
+    {
+      group: 'pos',
+      keys: [
+        {
+          key: 'variance_threshold_centavos',
+          type: 'int',
+          min: 0,
+          max: 1000000,
+          allowed: null,
+          default: 10000,
+          read_only: false,
+        },
+        { key: 'refund_window_days', type: 'int', min: 0, max: 90, allowed: null, default: 7, read_only: false },
+        { key: 'bir_accredited', type: 'bool', min: null, max: null, allowed: null, default: false, read_only: false },
+        { key: 'ptu_number', type: 'string', min: 0, max: 40, allowed: null, default: '', read_only: false },
+      ],
+    },
   ],
 };
 
@@ -94,6 +111,7 @@ export const VALUES = {
   regional: { timezone: 'Asia/Manila', date_format: 'MMM D, YYYY', currency_display: 'symbol' },
   security: { idle_minutes: 15, absolute_hours: 12, lockout_threshold: 5, mfa_extra_roles: ['CASHIER'] },
   privacy: { dpo_name: 'Data Officer', dpo_contact: 'dpo@example.test' },
+  pos: { variance_threshold_centavos: 10000, refund_window_days: 7, bir_accredited: false, ptu_number: '' },
 };
 
 /**
@@ -114,6 +132,7 @@ export function settingsHandlers() {
     'GET /settings/regional': groupResponse('regional'),
     'GET /settings/security': groupResponse('security'),
     'GET /settings/privacy': groupResponse('privacy'),
+    'GET /settings/pos': groupResponse('pos'),
     'GET /privacy/notice': {
       body: {
         data: {

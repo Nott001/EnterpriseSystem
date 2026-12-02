@@ -10,8 +10,8 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 05 | Identity and access | Merged into `main` (PR #1, 2026-11-30) | `spec/05-identity-access` (deleted) | [spec-05-identity-access](reports/spec-05-identity-access.md) |
 | 06 | Admin shell, settings and audit viewer | Merged into `main` (PR #7, 2026-12-01) | `spec/06-admin-shell-settings-audit` | [spec-06-admin-shell-settings-audit](reports/spec-06-admin-shell-settings-audit.md) |
 | 07 | Employees | Merged into `main` (PR #8, 2026-12-01) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
-| 08 | POS catalog and builder | In review (PR #9) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
-| 09 | POS selling | Not started | — | — |
+| 08 | POS catalog and builder | Merged into `main` (PR #9, 2026-12-02) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
+| 09 | POS selling | Built; awaiting the owner's review (not pushed) | `spec/09-pos-selling` | [spec-09-pos-selling](reports/spec-09-pos-selling.md) |
 | 10 | Payroll | Not started | — | — |
 | 11 | Reports and dashboard | Not started | — | — |
 | 12 | Privacy and compliance operations | Not started | — | — |
@@ -52,6 +52,17 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Plan:** `docs/superpowers/plans/2026-12-01-spec-08-pos-catalog-builder.md`.
 - **Acceptance criteria:** all 9 met; criterion 7's cashier grid is built in Spec 09 with the same component. Evidence is in the report.
 - **Open items:** a screen reader pass. See "Known limitations" and "What later specs need" in the report.
+
+## Spec 09 — POS selling
+
+- **Decisions:** ADR 030. Items 1–17 come from the grilling and were accepted by the owner. Build decisions 1–16 await the owner's confirmation.
+- **Plan:** `docs/superpowers/plans/2026-12-02-spec-09-pos-selling.md`.
+- **Acceptance criteria:** all 12 met; evidence is in the report. `POST /pos/sales` p95 is 23.9 ms locally.
+- **Open items:**
+  - The owner's confirmation of the build decisions.
+  - A screen-reader pass.
+  - Retention for `pos_authorizations` (Spec 13).
+  - See "Known limitations" and "What later specs need" in the report.
 
 ## Spec 13 — AWS deployment
 

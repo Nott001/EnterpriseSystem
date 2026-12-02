@@ -15,8 +15,8 @@ use Modules\Settings\Contracts\SettingType;
  */
 final class CoreSettings
 {
-    /** Groups shown on the Settings pages, in tab order. */
-    public const GROUPS = ['company', 'regional', 'security', 'privacy'];
+    /** Groups shown on the Settings pages, in tab order. `pos` is defined by Sales (spec 09, ADR 030 item 10). */
+    public const GROUPS = ['company', 'regional', 'security', 'privacy', 'pos'];
 
     /** Roles an administrator may add to the MFA requirement; the seeded MFA roles are always required. */
     public const OPTIONAL_MFA_ROLES = ['SUPERVISOR', 'CASHIER', 'EMPLOYEE'];

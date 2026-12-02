@@ -38,8 +38,8 @@
 
 ## 3. Test and analysis output
 
-- **Host test** (`make ci-host`): 91 checks, all passed. At 84 checks it also passed with production-only Composer packages. All passed again after `main` was merged in, including Spec 08's demo seeder and upload routes.
-- **PHP (after the merge):** 1174 tests passed (1077 before); Pint, PHPStan and Deptrac clean; OpenAPI 106 operations match; `composer audit` clean. Coverage 95.5 % (floor 80 %). The coverage report ran out of PHP's 256 MB after the merge, which would have failed CI, so `make ci-php` now gives Pest 1 GB, as PHPStan already had. The first run failed two rate limit tests, because the local `.env` has the e2e value 1000; they pass with the documented 120.
+- **Host test** (`make ci-host`): 91 checks, all passed. At 84 checks it also passed with production-only Composer packages. All passed again after Spec 08 was merged in, including its demo seeder and upload routes. In CI it first ran out of disk: the job's `terraform init` left over a gigabyte of providers in `infra/terraform`, and the test copied it into every release. Test releases now have the same contents as real ones. After Spec 09 was merged in, the host test runs only in CI.
+- **PHP (after merging `main` with Specs 08 and 09):** 1467 tests passed (1077 before); Pint, PHPStan and Deptrac clean; OpenAPI 121 operations match; `composer audit` clean. Coverage 95.8 % (floor 80 %). The coverage report ran out of PHP's 256 MB after the merge, which would have failed CI, so `make ci-php` now gives Pest 1 GB, as PHPStan already had. The first run failed two rate limit tests, because the local `.env` has the e2e value 1000; they pass with the documented 120.
 - **Semgrep:** 0 findings, after three real matches were removed by design. **Gitleaks:** clean. **ShellCheck:** clean, also on the workflow scripts.
 - **Not run:** JavaScript gates and Playwright (no frontend change; `make e2e` would reset the shared `erp_dev`), the migration round trip (no migrations), the ZAP scan and the container versions of Terraform, tflint, checkov and ShellCheck (disk space; the same versions ran as binaries). Their first run is on GitHub.
 
@@ -80,6 +80,7 @@ Overall: no open Critical or High finding. Three findings were in code written f
 4. Argon2id is not tuned; 64 MiB per hash is probably too much for 1 GB of memory.
 5. No re-encryption or blind index rebuild command exists, so `APP_KEY` is never really retired.
 6. Password, snapshot and rollback behaviour on real RDS is untested.
+7. Spec 09 hands Spec 13 the retention of expired `pos_authorizations` and of the readings. Not built here: it needs a retention decision from the owner, and a purge job in the application.
 
 ## 7. Incident while building
 

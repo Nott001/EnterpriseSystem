@@ -2,7 +2,8 @@
 /**
  * Schema-driven settings fields (spec 06 §2). One `app-form-field` per key of a group:
  *
- * - `int` → number input with the schema's min and max (and a hint naming them);
+ * - `int` → number input with the schema's min and max (and a hint naming them); an int key ending in
+ *   `_centavos` is an amount: an <app-money-input> in pesos (spec 09 `pos.variance_threshold_centavos`);
  * - `bool` → a checkbox;
  * - `enum` → a select of the allowed values;
  * - `string` → an input with `maxlength`, or a textarea when the limit is over 200 characters
@@ -15,7 +16,9 @@
  * Later specs reuse this for their own module settings: add labels to `LABELS`.
  */
 import { html } from '../../core/html.js';
+import { formatCentavos } from '../../core/money.js';
 import '../../components/app-form-field.js';
+import '../../components/app-money-input.js';
 
 /**
  * @typedef {object} SchemaKey
@@ -58,6 +61,22 @@ const LABELS = {
     hint: 'Capital letters, digits, -, _ and /, with {YYYY} or {YY} for the year and one {seq:N} (N from 3 to 6). For example EMP-{YYYY}-{seq:4}.',
   },
   min_hire_age: { label: 'Minimum age at hire', hint: 'In years, 15 to 30.' },
+  variance_threshold_centavos: {
+    label: 'Cash variance limit',
+    hint: 'A shift that closes over or short by more than this needs a note and a supervisor approval.',
+  },
+  refund_window_days: {
+    label: 'Refund window (days)',
+    hint: 'Days after a sale that it can be refunded; 0 turns refunds off.',
+  },
+  bir_accredited: {
+    label: 'BIR-accredited POS',
+    hint: 'Only when this POS is accredited and every permit number below is filled in do receipts print as official.',
+  },
+  ptu_number: { label: 'Permit to Use (PTU) number' },
+  accreditation_number: { label: 'Accreditation number' },
+  min: { label: 'Machine identification number (MIN)' },
+  serial_number: { label: 'Serial number' },
 };
 
 /** Display text for enum values that are codes. */
@@ -90,12 +109,23 @@ function labelOf(key) {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** An int setting that holds an amount in centavos. @param {SchemaKey} def */
+const isMoney = (def) => def.type === 'int' && def.key.endsWith('_centavos');
+
 /** @param {SchemaKey} def */
 function hintOf(def) {
   const parts = [];
   const base = LABELS[def.key]?.hint;
   if (base) parts.push(base);
-  if (def.type === 'int' && def.min !== null && def.min !== undefined && def.max !== null && def.max !== undefined) {
+  if (isMoney(def) && typeof def.min === 'number' && typeof def.max === 'number') {
+    parts.push(`From ${formatCentavos(def.min)} to ${formatCentavos(def.max)}.`);
+  } else if (
+    def.type === 'int' &&
+    def.min !== null &&
+    def.min !== undefined &&
+    def.max !== null &&
+    def.max !== undefined
+  ) {
     parts.push(`From ${def.min} to ${def.max}.`);
   }
   return parts.join(' ');
@@ -154,6 +184,15 @@ function fieldFor(def, roles) {
   const required = def.type === 'string' && (def.min ?? 0) > 0;
   switch (def.type) {
     case 'int': {
+      if (isMoney(def)) {
+        const money = html`<app-form-field label="${label}" hint="${hint}">
+          <app-money-input name="${def.key}"></app-money-input>
+        </app-form-field>`;
+        const control = /** @type {HTMLElement} */ (money.querySelector('app-money-input'));
+        if (typeof def.min === 'number') control.setAttribute('min', String(def.min));
+        if (typeof def.max === 'number') control.setAttribute('max', String(def.max));
+        return money;
+      }
       const fragment = html`<app-form-field label="${label}" hint="${hint}">
         <input class="input" type="number" inputmode="numeric" step="1" name="${def.key}" />
       </app-form-field>`;
@@ -211,6 +250,16 @@ export function buildSchemaFields(keys, { roles = [] } = {}) {
 }
 
 /** @param {HTMLElement} root @param {string} name */
+function moneyControl(root, name) {
+  return /** @type {{ value: number | null } | null} */ (
+    Array.from(root.querySelectorAll('app-money-input')).find((el) => el.getAttribute('name') === name) ?? null
+  );
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {string} name
+ */
 function controls(root, name) {
   return /** @type {HTMLInputElement[]} */ (
     Array.from(root.querySelectorAll('input, select, textarea')).filter((el) => el.getAttribute('name') === name)
@@ -226,6 +275,11 @@ function controls(root, name) {
 export function fillSchemaFields(root, keys, values) {
   for (const def of keys.filter(editable)) {
     const value = values[def.key] ?? def.default;
+    const money = isMoney(def) ? moneyControl(root, def.key) : null;
+    if (money) {
+      money.value = typeof value === 'number' && Number.isSafeInteger(value) ? value : null;
+      continue;
+    }
     const els = controls(root, def.key);
     if (def.type === 'json') {
       const chosen = new Set(Array.isArray(value) ? value.map(String) : []);
@@ -249,6 +303,11 @@ export function readSchemaFields(root, keys) {
   /** @type {Record<string, unknown>} */
   const out = {};
   for (const def of keys.filter(editable)) {
+    const money = isMoney(def) ? moneyControl(root, def.key) : null;
+    if (money) {
+      out[def.key] = money.value ?? '';
+      continue;
+    }
     const els = controls(root, def.key);
     if (def.type === 'json') out[def.key] = els.filter((b) => b.checked).map((b) => b.value);
     else if (def.type === 'bool') out[def.key] = Boolean(els[0]?.checked);

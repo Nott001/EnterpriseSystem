@@ -13,5 +13,6 @@ final readonly class DiscountTypeInfo
         public string $kind,
         public int $ratePpm,
         public bool $requiresReference,
+        public bool $active = true,
     ) {}
 }

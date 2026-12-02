@@ -41,7 +41,9 @@ final class SessionCurrentUser implements ActorResolver, CurrentUser, Permission
             return null;
         }
 
-        $key = $user->id.':'.$user->version;
+        $terminal = $this->session()?->get(SessionKeys::TERMINAL_ULID);
+        $terminal = is_string($terminal) ? $terminal : null;
+        $key = $user->id.':'.$user->version.':'.$terminal;
         if ($this->memoKey !== $key) {
             $this->memo = new UserIdentity(
                 $user->ulid,
@@ -50,7 +52,7 @@ final class SessionCurrentUser implements ActorResolver, CurrentUser, Permission
                 array_map(fn ($r) => $r->code, $this->roles->rolesOf($user->id)),
                 $this->roles->permissionsOf($user->id),
                 $user->employee_ulid,
-                null,
+                $terminal,
             );
             $this->memoKey = $key;
         }

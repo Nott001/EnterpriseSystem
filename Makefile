@@ -21,7 +21,7 @@ TF       := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURD
 TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo,$(TF))
 SH_FILES := $$(git ls-files 'infra/*.sh' infra/provision/bin infra/tests/stubs)
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations ci-infra infra-images ci-host ci-zap tf-plan arch-canary
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -95,6 +95,10 @@ e2e: ## Reset erp_dev, create e2e.root, build the SPA with the gallery, run the 
 	  || { echo "could not create e2e.root"; exit 1; }
 	$(NODE) sh -c "VITE_ENABLE_GALLERY=true npm run build"
 	$(PW) npx playwright test
+
+bench: ## Benchmarks (ADR 030 item 15): 100 sequential POST /pos/sales, p95 under 400 ms
+	$(PHP) ./vendor/bin/pest --group=benchmark
+	@cat backend/storage/logs/pos-sale-benchmark.json
 
 admin: ## Create a Super Admin interactively (prints a one-time password once)
 	$(DC) exec php php artisan iam:create-super-admin
