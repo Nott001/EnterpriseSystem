@@ -13,6 +13,7 @@ import { createPrivacyGate } from './modules/privacy/register.js';
 import { renderNotice } from './modules/privacy/markdown.js';
 import { registerAuditNav } from './modules/audit/register.js';
 import { registerPeopleNav } from './modules/people/register.js';
+import { registerPayrollNav } from './modules/payroll/register.js';
 import { registerPosAdmin } from './modules/pos-admin/register.js';
 import { registerSales } from './modules/sales/register.js';
 import { configureAdminPages, registerSettingsNav } from './modules/settings/register.js';
@@ -29,6 +30,7 @@ registerAuditNav();
 registerPeopleNav();
 registerPosAdmin();
 registerSales();
+registerPayrollNav();
 configureAdminPages({ renderHtml: renderNotice });
 
 /** @type {import('./components/app-shell.js').AppShell} */

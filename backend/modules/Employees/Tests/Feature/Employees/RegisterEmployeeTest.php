@@ -135,7 +135,7 @@ it('validates names, rates, hours, the payroll group, dependents and dates', fun
     'rate negative' => [['basic_rate_centavos' => -1], 'basic_rate_centavos'],
     'rate above 1M pesos' => [['other_rate_centavos' => 100_000_001], 'other_rate_centavos'],
     'hours above 999.99' => [['default_basic_hours_x100' => 100_000], 'default_basic_hours_x100'],
-    'monthly group' => [['payroll_group' => 'MONTHLY'], 'payroll_group'],
+    'unknown group' => [['payroll_group' => 'WEEKLY'], 'payroll_group'],
     'dependents 21' => [['dependents' => 21], 'dependents'],
     'birthdate 1899' => [['birthdate' => '1899-12-31'], 'birthdate'],
     'sex other' => [['sex' => 'x'], 'sex'],
@@ -150,6 +150,15 @@ it('accepts the top of every bound', function (): void {
         'basic_rate_centavos' => 100_000_000, 'default_basic_hours_x100' => 99_999, 'dependents' => 20,
         'first_name' => "Ma. Ñiña-O'Brien",
     ]), idempotency())->assertCreated();
+});
+
+it('accepts the monthly payroll group (ADR 034 item 3)', function (): void {
+    $this->signInAs(['HR']);
+
+    $id = $this->postJson('/api/v1/employees', registerBody(['payroll_group' => 'MONTHLY']), idempotency())
+        ->assertCreated()->json('data.id');
+
+    expect(DB::table('hr_employees')->where('ulid', $id)->value('payroll_group'))->toBe('MONTHLY');
 });
 
 it('allows only employees.manage to register', function (string $role): void {

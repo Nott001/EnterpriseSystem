@@ -3,7 +3,7 @@
  * The registration and edit form's fields, by tab (spec 07 §4, ADR 028). Formats are hints only;
  * the API validates and its messages are shown next to the field.
  */
-import { CIVIL_STATUS, EMPLOYMENT_STATUS, SEX } from './shared.js';
+import { CIVIL_STATUS, EMPLOYMENT_STATUS, PAYROLL_GROUP, SEX } from './shared.js';
 
 /**
  * @typedef {object} FieldSpec
@@ -126,10 +126,11 @@ export const TABS = [
       { name: 'other_rate_centavos', label: 'Other rate per hour', type: 'money', hint: '₱0 to ₱1,000,000.' },
       {
         name: 'default_basic_hours',
-        label: 'Default basic hours per cut-off',
+        label: 'Default basic hours per pay period',
         type: 'hours',
         hint: '0 to 999.99 hours.',
       },
+      { name: 'payroll_group', label: 'Payroll group', type: 'select', required: true, options: PAYROLL_GROUP },
       { name: 'bank_name', label: 'Bank', type: 'text', maxlength: 100 },
       {
         name: 'bank_account',

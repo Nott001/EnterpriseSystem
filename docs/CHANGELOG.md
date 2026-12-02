@@ -5,6 +5,27 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 10: Payroll
+
+- **Pay runs** (`/payroll`): a run per period and group, with the default rule set picked by date and group, or another one with a reason. Entries cover everyone employed at any point in the period. "Sync employees" adds anyone missing.
+- **Run grid** (`/payroll/runs/:id`): inline hours, warning and error badges, and run totals. The keyboard moves with arrows, Home and End; below tablet width the rows become cards. The action bar shows Compute, Sync, Submit, Approve, Reject, Release and Print payslips by state and permission.
+- **Entry drawer:** hours, rates (a change needs a reason), loan and savings amounts, four labelled other deductions and signed adjustments. A live preview (300 ms) shows the breakdown without saving.
+- **Workflow:** DRAFT → COMPUTED → SUBMITTED → APPROVED → RELEASED. Any edit returns the run to DRAFT. Approve, reject and release need re-authentication. Separation of duties (`PAYRUN_SOD_VIOLATION`): the approver and the releaser differ from the creator, the submitter and every editor, and nobody edits their own entry. Release is idempotent. It posts the loan ledger once, closes loans at 0, grows savings and publishes payslips. A released run refuses every change (409).
+- **Cut-off 2 true-up** against the released cut-off 1 entry (`PRIOR_CUTOFF_NOT_RELEASED` while it is unreleased).
+- **Payslips:** browser print in A4 and half-A4 with a "Confidential" mark, YTD, batch print per run, and My Payslips (`/me/payslips`) for the employee's own released payslips.
+- **Rule sets** (`/payroll/rule-sets`): seeded `LEGACY_2019`, `LEGACY_2019_TABLE`, `PH_2025` and `PH_2025_MONTHLY`. Clone, a draft editor with a bracket table and a live monotonicity check, activation with re-auth (retires the code's previous version), and a calculator sandbox.
+- **Loans and savings** (`/payroll/loans`): amortization, pause and close, ledger history, and savings deposits that grow on each release.
+- **Periods:** semi-monthly and monthly generation per year, with the weekend pay-date rule.
+- **Payroll settings tab:** other-deduction labels and the weekend pay-date rule.
+- **`PayrollReader`** and the `PayRunSubmitted`, `PayRunApproved` and `PayRunReleased` events for Spec 11.
+- **Tests:** shared payroll fixtures; tax monotonicity from ₱0 to ₱500,000; a 500-input preview property test; SoD, idempotency, BOLA, schema, grant and log-scrub tests. The e2e runs the full workflow in all 9 projects.
+
+### Changed — Spec 10
+
+- Employees accept the `MONTHLY` payroll group.
+- A user can't link their own account to an employee, and changing the link needs a reason (closes Spec 07 security finding 1).
+- `<app-drawer>` styles moved to `components.css`. The list tables for runs, rule sets and payslips link whole rows.
+
 ### Added — Spec 09: POS selling
 
 - **Register** (`/pos`): full-bleed, tablet-first selling screen. It shows the terminal header (shift, cashier, Online/Offline), product tiles from the published layout, search by name, SKU or barcode, and the cart. The cart has quantity −/+ or typed (1–9,999), per-line discounts (Senior/PWD with a reference), modifiers and live totals from the JS calculator. Payment uses a cash keypad with quick amounts, card (external: brand, last 4, approval code) and e-wallet (external: provider, reference), split tenders and change against the cart total. Shortcuts: F2, F4, F8 and Esc.

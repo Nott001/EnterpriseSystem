@@ -52,11 +52,13 @@ final class SchemaLinter
 
     /**
      * Rows written once and never changed or deleted by app_rw: published notices and acknowledgments (spec 06, ADR 026);
-     * the POS cash ledger, counts, readings, payments, refunds and line modifiers (spec 09, ADR 030 build decisions).
+     * the POS cash ledger, counts, readings, payments, refunds and line modifiers (spec 09, ADR 030 build decisions);
+     * published payslips (spec 10, ADR 034).
      */
     public const WRITE_ONCE_TABLES = [
         'sys_privacy_notices', 'prv_acknowledgments',
         'pos_cash_movements', 'pos_cash_counts', 'pos_readings', 'pos_sale_line_modifiers', 'pos_payments', 'pos_refunds', 'pos_refund_lines',
+        'pay_payslips',
     ];
 
     public const APPEND_ONLY_TABLES = [

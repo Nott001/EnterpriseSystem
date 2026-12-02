@@ -8,12 +8,18 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
-it('describes the core groups and the pos group with their bounds', function (): void {
+it('describes the core groups, the pos group and the payroll group with their bounds', function (): void {
     $this->signInAs(['AUDITOR']);
 
     $response = $this->getJson('/api/v1/settings/schema')->assertOk();
 
-    expect(array_column($response->json('data.groups'), 'group'))->toBe(['company', 'regional', 'security', 'privacy', 'pos']);
+    expect(array_column($response->json('data.groups'), 'group'))->toBe(['company', 'regional', 'security', 'privacy', 'pos', 'payroll']);
+    $payroll = collect($response->json('data.groups'))->firstWhere('group', 'payroll');
+    expect(array_column($payroll['keys'], 'key'))->toBe([
+        'other_deduction_label_1', 'other_deduction_label_2', 'other_deduction_label_3', 'other_deduction_label_4', 'weekend_pay_date',
+    ])->and(collect($payroll['keys'])->firstWhere('key', 'weekend_pay_date'))->toMatchArray([
+        'type' => 'enum', 'allowed' => ['previous_business_day', 'keep'], 'default' => 'previous_business_day',
+    ]);
     $security = collect($response->json('data.groups'))->firstWhere('group', 'security');
     expect(collect($security['keys'])->firstWhere('key', 'idle_minutes'))->toBe([
         'key' => 'idle_minutes', 'type' => 'int', 'min' => 5, 'max' => 30, 'allowed' => null, 'default' => 15, 'read_only' => false,

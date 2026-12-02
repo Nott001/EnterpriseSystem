@@ -16,6 +16,9 @@ export const EMPLOYMENT_STATUS = {
   project: 'Project-based',
 };
 
+/** Payroll groups (ADR 028 item 6, ADR 034 item 3). @type {Record<string, string>} */
+export const PAYROLL_GROUP = { SEMI_MONTHLY: 'Semi-monthly', MONTHLY: 'Monthly' };
+
 /** @type {Record<string, string>} */
 export const CIVIL_STATUS = { single: 'Single', married: 'Married', widowed: 'Widowed', separated: 'Separated' };
 

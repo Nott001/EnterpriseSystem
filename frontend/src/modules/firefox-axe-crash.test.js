@@ -14,6 +14,8 @@ const files = [
   'audit/audit-filters.js',
   'pos-admin/builder-page.js',
   'pos-admin/product-editor-page.js',
+  'payroll/entry-drawer.js',
+  'payroll/rule-set-page.js',
 ];
 
 describe('Spec 06 cards avoid the Firefox aria-labelledby crash', () => {

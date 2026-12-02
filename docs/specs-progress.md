@@ -12,7 +12,7 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 07 | Employees | Merged into `main` (PR #8, 2026-12-01) | `spec/07-employees` | [spec-07-employees](reports/spec-07-employees.md) |
 | 08 | POS catalog and builder | Merged into `main` (PR #9, 2026-12-02) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
 | 09 | POS selling | Merged into `main` (PR #11, 2026-12-02) | `spec/09-pos-selling` | [spec-09-pos-selling](reports/spec-09-pos-selling.md) |
-| 10 | Payroll | Not started | — | — |
+| 10 | Payroll | Merged into `main` (2026-12-03) | `spec/10-payroll` | [spec-10-payroll](reports/spec-10-payroll.md) |
 | 11 | Reports and dashboard | Not started | — | — |
 | 12 | Privacy and compliance operations | Not started | — | — |
 | 13 | AWS deployment | Not started | — | — |
@@ -61,4 +61,14 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Open items:**
   - A screen-reader pass.
   - Retention for `pos_authorizations` (Spec 13).
+  - See "Known limitations" and "What later specs need" in the report.
+
+## Spec 10 — Payroll
+
+- **Decisions:** ADR 034, items 1–16 from the grilling, all accepted by the owner. Item 2 closes Spec 07's open item on the account link.
+- **Plan:** `docs/superpowers/plans/2026-12-02-spec-10-payroll.md`.
+- **Acceptance criteria:** all 10 met; evidence is in the report.
+- **Open items:**
+  - A screen-reader pass.
+  - Retention for pay records (Specs 12 and 13).
   - See "Known limitations" and "What later specs need" in the report.

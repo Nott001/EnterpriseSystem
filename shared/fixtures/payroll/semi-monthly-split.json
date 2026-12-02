@@ -1,0 +1,50 @@
+[
+  {
+    "name": "PAY-S1 the same salary in both cut-offs",
+    "rule_set": "PH_2025",
+    "input": {
+      "cutoffs": [
+        { "basic_rate_centavos": 1500000, "basic_hours_x100": 100 },
+        { "basic_rate_centavos": 1500000, "basic_hours_x100": 100 }
+      ]
+    },
+    "expected": [
+      {
+        "gross_centavos": 1500000, "sss_centavos": 75000, "philhealth_centavos": 37500, "pagibig_centavos": 10000,
+        "taxable_centavos": 1377500, "tax_centavos": 50375, "contributions_total_centavos": 172875,
+        "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+        "total_deductions_centavos": 172875, "net_centavos": 1327125, "error": null
+      },
+      {
+        "gross_centavos": 1500000, "sss_centavos": 75000, "philhealth_centavos": 37500, "pagibig_centavos": 10000,
+        "taxable_centavos": 1377500, "tax_centavos": 50375, "contributions_total_centavos": 172875,
+        "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+        "total_deductions_centavos": 172875, "net_centavos": 1327125, "error": null
+      }
+    ]
+  },
+  {
+    "name": "PAY-S2 an overtime month trues up in cut-off 2",
+    "rule_set": "PH_2025",
+    "input": {
+      "cutoffs": [
+        { "basic_rate_centavos": 1500000, "basic_hours_x100": 100 },
+        { "basic_rate_centavos": 2000000, "basic_hours_x100": 100 }
+      ]
+    },
+    "expected": [
+      {
+        "gross_centavos": 1500000, "sss_centavos": 75000, "philhealth_centavos": 37500, "pagibig_centavos": 10000,
+        "taxable_centavos": 1377500, "tax_centavos": 50375, "contributions_total_centavos": 172875,
+        "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+        "total_deductions_centavos": 172875, "net_centavos": 1327125, "error": null
+      },
+      {
+        "gross_centavos": 2000000, "sss_centavos": 100000, "philhealth_centavos": 50000, "pagibig_centavos": 10000,
+        "taxable_centavos": 1840000, "tax_centavos": 128417, "contributions_total_centavos": 288417,
+        "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+        "total_deductions_centavos": 288417, "net_centavos": 1711583, "error": null
+      }
+    ]
+  }
+]

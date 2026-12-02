@@ -181,6 +181,8 @@ export function createUserFormPage(getDeps = identityDeps) {
           if (!username) missing.username = 'Enter a username.';
           if (!displayName) missing.display_name = 'Enter a display name.';
           if (reason !== undefined && !reason) missing.reason = 'Enter a reason for the privileged roles.';
+          const linkReason = picker?.reason() ?? null;
+          if (linkReason === '') missing.link_reason = 'Enter a reason for linking this account to an employee.';
           if (Object.keys(missing).length) {
             binding?.setErrors(missing);
             return;
@@ -196,7 +198,7 @@ export function createUserFormPage(getDeps = identityDeps) {
             must_change_password: /** @type {HTMLInputElement} */ (form.elements.namedItem('must_change_password'))
               .checked,
             initial_password: emailValue && resetLink.checked ? 'reset_link' : 'generated',
-            ...(reason ? { reason } : {}),
+            ...(reason || linkReason ? { reason: [reason, linkReason].filter(Boolean).join(' · ') } : {}),
             ...(picker?.value() ? { employee_id: picker.value() } : {}),
           };
 
