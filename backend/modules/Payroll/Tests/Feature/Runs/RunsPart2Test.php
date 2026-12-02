@@ -66,6 +66,19 @@ it('posts the ledger and payslips on release; loans decrement and close at 0, sa
         ->toEqual((object) ['balance_centavos' => 0, 'status' => 'closed']);
 });
 
+it('gives each released entry its payslip id, and the entry drawer the other-deduction labels', function (): void {
+    $run = $this->submittedRun();
+    $entry = $this->getJson("/api/v1/payroll/runs/{$run['id']}")->assertOk()->json('data.entries.data.0');
+    expect($entry['payslip_id'])->toBeNull();
+    $this->getJson("/api/v1/payroll/runs/{$run['id']}/entries/{$entry['id']}")->assertOk()
+        ->assertJsonPath('data.other_deduction_labels.OTHER_1', 'Other 1')->assertJsonPath('data.payslip_id', null);
+
+    $this->approveAndRelease($run['id'], $this->approver);
+    $payslip = DB::table('pay_payslips')->value('ulid');
+    $this->getJson("/api/v1/payroll/runs/{$run['id']}")->assertOk()->assertJsonPath('data.entries.data.0.payslip_id', $payslip);
+    $this->getJson("/api/v1/payroll/runs/{$run['id']}/entries/{$entry['id']}")->assertOk()->assertJsonPath('data.payslip_id', $payslip);
+});
+
 it('is idempotent: a retry with the same key replays and posts the ledger once (acceptance 5)', function (): void {
     $run = $this->submittedRun();
     $this->reauthAs($this->approver);

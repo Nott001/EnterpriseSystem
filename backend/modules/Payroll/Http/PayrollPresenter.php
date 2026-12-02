@@ -9,9 +9,11 @@ use Modules\Identity\Contracts\UserDirectory;
 use Modules\Payroll\Application\Runs\EntryLines;
 use Modules\Payroll\Infrastructure\Persistence\EntryLineRecord;
 use Modules\Payroll\Infrastructure\Persistence\EntryRecord;
+use Modules\Payroll\Infrastructure\Persistence\PayslipRecord;
 use Modules\Payroll\Infrastructure\Persistence\PeriodRecord;
 use Modules\Payroll\Infrastructure\Persistence\RuleSetRecord;
 use Modules\Payroll\Infrastructure\Persistence\RunRecord;
+use Modules\Settings\Contracts\SettingsReader;
 use Modules\Shared\Http\Concerns\HandlesETags;
 
 /** Response shapes for the Payroll API. Internal ids never leave; ETags are "ulid:version" hashes (02 §5). */
@@ -19,7 +21,7 @@ final class PayrollPresenter
 {
     use HandlesETags;
 
-    public function __construct(private readonly UserDirectory $users) {}
+    public function __construct(private readonly UserDirectory $users, private readonly SettingsReader $settings) {}
 
     public function etagOf(string $ulid, int $version): string
     {
@@ -141,8 +143,22 @@ final class PayrollPresenter
         ];
     }
 
+    /**
+     * Entries with the ULID of their payslip once released (for batch printing).
+     *
+     * @param  list<EntryRecord>  $entries
+     * @return list<array<string, mixed>>
+     */
+    public function entries(array $entries): array
+    {
+        $ids = array_map(fn (EntryRecord $e) => $e->id, $entries);
+        $payslips = $ids === [] ? [] : PayslipRecord::query()->whereIn('entry_id', $ids)->pluck('ulid', 'entry_id')->all();
+
+        return array_map(fn (EntryRecord $e) => $this->entry($e, $payslips[$e->id] ?? null), $entries);
+    }
+
     /** @return array<string, mixed> */
-    public function entry(EntryRecord $e): array
+    public function entry(EntryRecord $e, ?string $payslipUlid = null): array
     {
         return [
             'id' => $e->ulid,
@@ -162,13 +178,13 @@ final class PayrollPresenter
                 'loans_centavos' => (int) $e->loans_centavos, 'other_deductions_centavos' => (int) $e->other_deductions_centavos,
                 'total_deductions_centavos' => (int) $e->total_deductions_centavos, 'net_centavos' => (int) $e->net_centavos,
             ],
-            'status' => $e->status, 'warnings' => $e->warnings ?? [], 'edited' => $e->edited_by !== [],
+            'status' => $e->status, 'warnings' => $e->warnings ?? [], 'edited' => $e->edited_by !== [], 'payslip_id' => $payslipUlid,
             'etag' => $this->etag($e->ulid, (int) $e->version),
         ];
     }
 
     /**
-     * One entry with its lines, for the entry drawer.
+     * One entry with its lines and the other-deduction labels from settings, for the entry drawer.
      *
      * @return array<string, mixed>
      */
@@ -177,7 +193,13 @@ final class PayrollPresenter
         $lines = EntryLines::of($e);
         $loans = EntryLines::loanUlids($lines);
 
-        return $this->entry($e) + ['lines' => array_map(fn (EntryLineRecord $l) => [
+        $payslip = PayslipRecord::query()->where('entry_id', $e->id)->value('ulid');
+        $labels = [];
+        foreach ([1, 2, 3, 4] as $n) {
+            $labels['OTHER_'.$n] = (string) $this->settings->get('payroll', 'other_deduction_label_'.$n);
+        }
+
+        return $this->entry($e, is_string($payslip) ? $payslip : null) + ['other_deduction_labels' => $labels, 'lines' => array_map(fn (EntryLineRecord $l) => [
             'kind' => $l->kind, 'code' => $l->code, 'label' => $l->label, 'quantity_x100' => $l->quantity_x100,
             'rate_centavos' => $l->rate_centavos, 'amount_centavos' => (int) $l->amount_centavos,
             'loan_id' => $l->loan_id === null ? null : ($loans[$l->loan_id] ?? null),

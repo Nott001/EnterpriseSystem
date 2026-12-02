@@ -64,7 +64,7 @@ final class RunsController
         $items = $page->items;
 
         return self::one($this->presenter->run($record) + [
-            'entries' => ['data' => array_map(fn (EntryRecord $e) => $this->presenter->entry($e), $items), 'meta' => $page->meta()],
+            'entries' => ['data' => $this->presenter->entries($items), 'meta' => $page->meta()],
         ]);
     }
 
