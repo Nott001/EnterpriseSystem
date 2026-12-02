@@ -6,8 +6,12 @@ namespace Modules\Payroll\Http;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\UserDirectory;
+use Modules\Payroll\Application\Runs\EntryLines;
+use Modules\Payroll\Infrastructure\Persistence\EntryLineRecord;
+use Modules\Payroll\Infrastructure\Persistence\EntryRecord;
 use Modules\Payroll\Infrastructure\Persistence\PeriodRecord;
 use Modules\Payroll\Infrastructure\Persistence\RuleSetRecord;
+use Modules\Payroll\Infrastructure\Persistence\RunRecord;
 use Modules\Shared\Http\Concerns\HandlesETags;
 
 /** Response shapes for the Payroll API. Internal ids never leave; ETags are "ulid:version" hashes (02 §5). */
@@ -81,6 +85,105 @@ final class PayrollPresenter
             'id' => $p->ulid, 'payroll_group' => $p->payroll_group, 'code' => $p->code, 'start_date' => $p->start_date,
             'end_date' => $p->end_date, 'pay_date' => $p->pay_date, 'cutoff_index' => (int) $p->cutoff_index,
         ];
+    }
+
+    /**
+     * @param  list<RunRecord>  $runs
+     * @return list<array<string, mixed>>
+     */
+    public function runs(array $runs): array
+    {
+        $periods = PeriodRecord::query()->whereIn('id', array_map(fn (RunRecord $r) => $r->period_id, $runs) ?: [0])->get()->keyBy('id');
+        $ruleSets = RuleSetRecord::query()->whereIn('id', array_map(fn (RunRecord $r) => $r->rule_set_id, $runs) ?: [0])->get()->keyBy('id');
+        $people = [];
+        foreach ($runs as $r) {
+            array_push($people, ...array_filter([$r->created_by, $r->submitted_by, $r->approved_by, $r->released_by]));
+        }
+        $names = $this->names($people);
+
+        return array_map(function (RunRecord $r) use ($periods, $ruleSets, $names): array {
+            /** @var PeriodRecord $period */
+            $period = $periods->get($r->period_id);
+            /** @var RuleSetRecord $ruleSet */
+            $ruleSet = $ruleSets->get($r->rule_set_id);
+
+            return $this->run($r, $period, $ruleSet, $names);
+        }, $runs);
+    }
+
+    /**
+     * @param  array<string, string>  $names
+     * @return array<string, mixed>
+     */
+    public function run(RunRecord $r, ?PeriodRecord $period = null, ?RuleSetRecord $ruleSet = null, array $names = []): array
+    {
+        $period ??= PeriodRecord::query()->findOrFail($r->period_id);
+        $ruleSet ??= RuleSetRecord::query()->findOrFail($r->rule_set_id);
+        if ($names === []) {
+            $names = $this->names(array_values(array_filter([$r->created_by, $r->submitted_by, $r->approved_by, $r->released_by])));
+        }
+        $who = fn (?string $ulid) => $ulid === null ? null : self::person($ulid, $names);
+        $when = fn (?string $ts) => $ts === null ? null : self::iso($ts);
+
+        return [
+            'id' => $r->ulid, 'period' => $this->period($period), 'payroll_group' => $r->payroll_group,
+            'rule_set' => ['id' => $ruleSet->ulid, 'code' => $ruleSet->code, 'version' => (int) $ruleSet->version, 'name' => $ruleSet->name],
+            'rule_set_override_reason' => $r->rule_set_override_reason, 'status' => $r->status, 'headcount' => (int) $r->headcount,
+            'totals' => [
+                'gross_centavos' => (int) $r->gross_centavos, 'deductions_centavos' => (int) $r->deductions_centavos, 'net_centavos' => (int) $r->net_centavos,
+            ],
+            'created_by' => $who($r->created_by), 'created_at' => self::iso($r->created_at),
+            'submitted_by' => $who($r->submitted_by), 'submitted_at' => $when($r->submitted_at),
+            'approved_by' => $who($r->approved_by), 'approved_at' => $when($r->approved_at),
+            'rejected_reason' => $r->rejected_reason,
+            'released_by' => $who($r->released_by), 'released_at' => $when($r->released_at),
+            'etag' => $this->etag($r->ulid, (int) $r->version),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public function entry(EntryRecord $e): array
+    {
+        return [
+            'id' => $e->ulid,
+            'employee' => [
+                'id' => $e->employee_ulid, 'employee_no' => $e->employee_no, 'name' => $e->employee_name,
+                'department' => $e->department_name, 'position' => $e->position_title,
+            ],
+            'inputs' => [
+                'basic_rate_centavos' => (int) $e->basic_rate_centavos, 'basic_hours_x100' => (int) $e->basic_hours_x100,
+                'honorarium_rate_centavos' => (int) $e->honorarium_rate_centavos, 'honorarium_hours_x100' => (int) $e->honorarium_hours_x100,
+                'other_rate_centavos' => (int) $e->other_rate_centavos, 'other_hours_x100' => (int) $e->other_hours_x100,
+            ],
+            'results' => [
+                'gross_centavos' => (int) $e->gross_centavos, 'sss_centavos' => (int) $e->sss_centavos,
+                'philhealth_centavos' => (int) $e->philhealth_centavos, 'pagibig_centavos' => (int) $e->pagibig_centavos,
+                'taxable_centavos' => (int) $e->taxable_centavos, 'tax_centavos' => (int) $e->tax_centavos,
+                'loans_centavos' => (int) $e->loans_centavos, 'other_deductions_centavos' => (int) $e->other_deductions_centavos,
+                'total_deductions_centavos' => (int) $e->total_deductions_centavos, 'net_centavos' => (int) $e->net_centavos,
+            ],
+            'status' => $e->status, 'warnings' => $e->warnings ?? [], 'edited' => $e->edited_by !== [],
+            'etag' => $this->etag($e->ulid, (int) $e->version),
+        ];
+    }
+
+    /**
+     * One entry with its lines, for the entry drawer.
+     *
+     * @return array<string, mixed>
+     */
+    public function entryDetail(EntryRecord $e): array
+    {
+        $lines = EntryLines::of($e);
+        $loans = EntryLines::loanUlids($lines);
+
+        return $this->entry($e) + ['lines' => array_map(fn (EntryLineRecord $l) => [
+            'kind' => $l->kind, 'code' => $l->code, 'label' => $l->label, 'quantity_x100' => $l->quantity_x100,
+            'rate_centavos' => $l->rate_centavos, 'amount_centavos' => (int) $l->amount_centavos,
+            'loan_id' => $l->loan_id === null ? null : ($loans[$l->loan_id] ?? null),
+            'reference_entry_id' => $l->reference_entry_ulid, 'note' => $l->note,
+            'entered' => ! in_array($l->kind, ['earning', 'contribution', 'tax'], true),
+        ], $lines)];
     }
 
     /**

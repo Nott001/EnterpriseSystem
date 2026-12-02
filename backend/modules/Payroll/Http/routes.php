@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Payroll\Http\PeriodsController;
 use Modules\Payroll\Http\RuleSetsController;
+use Modules\Payroll\Http\RunsController;
 
 /*
 | Payroll routes (spec 10 §6, ADR 034), mounted under /api/v1. "a|b" in a permission guard means either.
@@ -14,10 +15,21 @@ $ulid = '[0-9A-HJKMNP-TV-Z]{26}';
 $rules = 'permission:payroll.rules.manage';
 $rulesRead = 'permission:payroll.rules.manage|reports.payroll|payroll.prepare|payroll.approve';
 $prepare = 'permission:payroll.prepare';
+$runsRead = 'permission:payroll.prepare|payroll.approve';
 
-Route::name('payroll.')->prefix('payroll')->group(function () use ($ulid, $rules, $rulesRead, $prepare): void {
+Route::name('payroll.')->prefix('payroll')->group(function () use ($ulid, $rules, $rulesRead, $prepare, $runsRead): void {
     Route::get('periods', [PeriodsController::class, 'index'])->middleware($prepare)->name('periods.index');
     Route::post('periods', [PeriodsController::class, 'store'])->middleware($prepare)->name('periods.store');
+
+    Route::get('runs', [RunsController::class, 'index'])->middleware($runsRead)->name('runs.index');
+    Route::post('runs', [RunsController::class, 'store'])->middleware($prepare)->name('runs.store');
+    Route::prefix('runs/{run}')->where(['run' => $ulid])->name('runs.')->group(function () use ($ulid, $prepare, $runsRead): void {
+        Route::get('/', [RunsController::class, 'show'])->middleware($runsRead)->name('show');
+        Route::post('sync-entries', [RunsController::class, 'sync'])->middleware($prepare)->name('sync');
+        Route::post('compute', [RunsController::class, 'compute'])->middleware($prepare)->name('compute');
+        Route::get('entries/{entry}', [RunsController::class, 'showEntry'])->where('entry', $ulid)->middleware($runsRead)->name('entries.show');
+        Route::patch('entries/{entry}', [RunsController::class, 'updateEntry'])->where('entry', $ulid)->middleware($prepare)->name('entries.update');
+    });
 
     Route::get('rule-sets', [RuleSetsController::class, 'index'])->middleware($rulesRead)->name('rule_sets.index');
     Route::post('rule-sets', [RuleSetsController::class, 'store'])->middleware($rules)->name('rule_sets.store');

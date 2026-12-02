@@ -22,7 +22,8 @@ final readonly class Versioned
         return $this->clock->now()->format('Y-m-d H:i:s.u');
     }
 
-    public function save(Model $model, string $column = 'version'): void
+    /** $force bumps the version even when no column changed (the entry's lines changed). */
+    public function save(Model $model, string $column = 'version', bool $force = false): void
     {
         $now = $this->now();
         if (! $model->exists) {
@@ -34,7 +35,7 @@ final readonly class Versioned
             return;
         }
         $dirty = $model->getDirty();
-        if ($dirty === []) {
+        if ($dirty === [] && ! $force) {
             return;
         }
         $expected = (int) $model->getAttribute($column);
