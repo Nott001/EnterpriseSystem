@@ -145,7 +145,7 @@ jobs:
         run: |
           df -h /
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          docker image rm $(make -s infra-images) >/dev/null
+          make -s infra-images | xargs docker image rm >/dev/null
           df -h /
       - name: Provision, deploy and roll back on Amazon Linux 2023
         run: make ci-host
