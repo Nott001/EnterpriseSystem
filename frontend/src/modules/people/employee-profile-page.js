@@ -25,6 +25,7 @@ import {
   employmentLabel,
   errorText,
   formatHours,
+  PAYROLL_GROUP,
   SENSITIVE_LABELS,
   SEX,
 } from './shared.js';
@@ -177,8 +178,8 @@ export function createEmployeeProfilePage(getDeps = peopleDeps) {
             plainRow('Basic rate', `${formatMoney(e.pay.basic_rate_centavos, regional)} / h`),
             plainRow('Honorarium rate', `${formatMoney(e.pay.honorarium_rate_centavos, regional)} / h`),
             plainRow('Other rate', `${formatMoney(e.pay.other_rate_centavos, regional)} / h`),
-            plainRow('Default basic hours per cut-off', formatHours(e.pay.default_basic_hours_x100)),
-            plainRow('Payroll group', e.pay.payroll_group === 'SEMI_MONTHLY' ? 'Semi-monthly' : e.pay.payroll_group),
+            plainRow('Default basic hours per pay period', formatHours(e.pay.default_basic_hours_x100)),
+            plainRow('Payroll group', PAYROLL_GROUP[e.pay.payroll_group] ?? e.pay.payroll_group),
             plainRow('Bank', e.pay.bank_name),
             sensitiveRow('bank_account'),
           ])}

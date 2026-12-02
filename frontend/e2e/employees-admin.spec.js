@@ -74,6 +74,9 @@ test('a Super Admin links a user account from the profile, then archiving disabl
   await main.getByRole('textbox', { name: /^Username/ }).fill(username);
   await main.getByRole('textbox', { name: /^Display name/ }).fill('Jose Reyes');
   await main.getByRole('checkbox', { name: /^Cashier/ }).check();
+  await main
+    .getByRole('textbox', { name: /^Reason for the link/ })
+    .fill('Cashier account for the new hire (synthetic).');
   await main.getByRole('button', { name: 'Create user' }).click();
   const secret = page.getByRole('dialog', { name: 'One-time password' });
   await expect(secret).toBeVisible({ timeout: 15_000 });

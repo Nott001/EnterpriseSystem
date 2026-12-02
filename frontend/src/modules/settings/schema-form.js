@@ -58,6 +58,14 @@ const LABELS = {
     hint: 'Capital letters, digits, -, _ and /, with {YYYY} or {YY} for the year and one {seq:N} (N from 3 to 6). For example EMP-{YYYY}-{seq:4}.',
   },
   min_hire_age: { label: 'Minimum age at hire', hint: 'In years, 15 to 30.' },
+  other_deduction_label_1: { label: 'Other deduction 1 name', hint: 'Shown on pay entries and payslips.' },
+  other_deduction_label_2: { label: 'Other deduction 2 name', hint: 'Shown on pay entries and payslips.' },
+  other_deduction_label_3: { label: 'Other deduction 3 name', hint: 'Shown on pay entries and payslips.' },
+  other_deduction_label_4: { label: 'Other deduction 4 name', hint: 'Shown on pay entries and payslips.' },
+  weekend_pay_date: {
+    label: 'Pay date on a weekend',
+    hint: 'Applies when pay periods are generated. Holidays are not considered.',
+  },
 };
 
 /** Display text for enum values that are codes. */
@@ -69,6 +77,8 @@ const ENUM_TEXT = {
   'MM/DD/YYYY': 'MM/DD/YYYY (11/30/2026)',
   'DD/MM/YYYY': 'DD/MM/YYYY (30/11/2026)',
   'MMM D, YYYY': 'MMM D, YYYY (Nov 30, 2026)',
+  previous_business_day: 'Move to the Friday before',
+  keep: 'Keep the date',
 };
 
 const TEXTAREA_OVER = 200;

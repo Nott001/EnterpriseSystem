@@ -54,7 +54,7 @@ final class EmployeeRules
             'honorarium_rate_centavos' => ['sometimes', ...$money],
             'other_rate_centavos' => ['sometimes', ...$money],
             'default_basic_hours_x100' => ['sometimes', 'integer', 'min:0', 'max:99999'],
-            'payroll_group' => ['sometimes', 'string', 'in:SEMI_MONTHLY'],
+            'payroll_group' => ['sometimes', 'string', 'in:SEMI_MONTHLY,MONTHLY'], // ADR 034 item 3
             'bank_name' => [...$optional, 'string', 'max:100'],
             'bank_account' => [...$optional, 'string', 'max:34', 'regex:/^[0-9][0-9 -]*$/'],
             'emergency_name' => [...$optional, 'string', 'max:100'],

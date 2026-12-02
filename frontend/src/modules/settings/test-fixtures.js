@@ -78,6 +78,29 @@ export const SCHEMA = {
         { key: 'dpo_contact', type: 'string', min: 0, max: 254, allowed: null, default: '', read_only: false },
       ],
     },
+    {
+      group: 'payroll',
+      keys: [
+        {
+          key: 'other_deduction_label_1',
+          type: 'string',
+          min: 1,
+          max: 40,
+          allowed: null,
+          default: 'Other 1',
+          read_only: false,
+        },
+        {
+          key: 'weekend_pay_date',
+          type: 'enum',
+          min: null,
+          max: null,
+          allowed: ['previous_business_day', 'keep'],
+          default: 'previous_business_day',
+          read_only: false,
+        },
+      ],
+    },
   ],
 };
 
@@ -94,6 +117,7 @@ export const VALUES = {
   regional: { timezone: 'Asia/Manila', date_format: 'MMM D, YYYY', currency_display: 'symbol' },
   security: { idle_minutes: 15, absolute_hours: 12, lockout_threshold: 5, mfa_extra_roles: ['CASHIER'] },
   privacy: { dpo_name: 'Data Officer', dpo_contact: 'dpo@example.test' },
+  payroll: { other_deduction_label_1: 'Canteen', weekend_pay_date: 'previous_business_day' },
 };
 
 /**
@@ -114,6 +138,7 @@ export function settingsHandlers() {
     'GET /settings/regional': groupResponse('regional'),
     'GET /settings/security': groupResponse('security'),
     'GET /settings/privacy': groupResponse('privacy'),
+    'GET /settings/payroll': groupResponse('payroll'),
     'GET /privacy/notice': {
       body: {
         data: {

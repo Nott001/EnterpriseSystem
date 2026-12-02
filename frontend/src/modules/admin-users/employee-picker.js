@@ -12,6 +12,7 @@ import '../../components/app-form-field.js';
  * @typedef {object} EmployeePicker
  * @property {DocumentFragment} fragment
  * @property {() => string | null} value
+ * @property {() => string | null} reason The link reason, or null when no employee is chosen (ADR 034 item 2).
  * @property {() => Promise<void>} ready Resolves once a prefilled employee has loaded.
  */
 
@@ -44,12 +45,27 @@ export function createEmployeePicker({ api, can, preselect = null }) {
         <option value="">No employee</option>
       </select>
     </app-form-field>
+    <div data-link-reason hidden>
+      <app-form-field
+        label="Reason for the link"
+        hint="Required when you link an employee. It is kept in the audit log."
+      >
+        <input class="input" name="link_reason" maxlength="500" autocomplete="off" />
+      </app-form-field>
+    </div>
   </fieldset>`;
 
   const search = /** @type {HTMLInputElement} */ (fragment.querySelector('input[type="search"]'));
   const select = /** @type {HTMLSelectElement} */ (fragment.querySelector('select'));
   const status = /** @type {HTMLElement} */ (fragment.querySelector('[data-picker-status]'));
   const find = /** @type {HTMLButtonElement} */ (fragment.querySelector('[data-find]'));
+  const reasonBox = /** @type {HTMLElement} */ (fragment.querySelector('[data-link-reason]'));
+  const reasonInput = /** @type {HTMLInputElement} */ (fragment.querySelector('input[name="link_reason"]'));
+  const syncReason = () => {
+    reasonBox.hidden = !select.value;
+    reasonBox.querySelector('app-form-field')?.toggleAttribute('required', Boolean(select.value));
+  };
+  select.addEventListener('change', syncReason);
 
   /** @param {Array<{ id: string, employee_no: string, display_name: string }>} rows */
   const fill = (rows) => {
@@ -59,6 +75,7 @@ export function createEmployeePicker({ api, can, preselect = null }) {
     if (kept && !rows.some((r) => r.id === keep)) select.append(kept);
     select.append(html`${rows.map((r) => html`<option value="${r.id}">${optionText(r)}</option>`)}`);
     select.value = keep;
+    syncReason();
   };
 
   const run = async () => {
@@ -104,7 +121,13 @@ export function createEmployeePicker({ api, can, preselect = null }) {
     }
     select.append(html`<option value="${preselect}">${label}</option>`);
     select.value = preselect;
+    syncReason();
   };
 
-  return { fragment, value: () => select.value || null, ready };
+  return {
+    fragment,
+    value: () => select.value || null,
+    reason: () => (select.value ? reasonInput.value.trim() : null),
+    ready,
+  };
 }

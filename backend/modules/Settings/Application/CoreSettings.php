@@ -15,8 +15,8 @@ use Modules\Settings\Contracts\SettingType;
  */
 final class CoreSettings
 {
-    /** Groups shown on the Settings pages, in tab order. */
-    public const GROUPS = ['company', 'regional', 'security', 'privacy'];
+    /** Groups shown on the Settings pages, in tab order. `payroll` is defined by Payroll (spec 10, ADR 034 item 8). */
+    public const GROUPS = ['company', 'regional', 'security', 'privacy', 'payroll'];
 
     /** Roles an administrator may add to the MFA requirement; the seeded MFA roles are always required. */
     public const OPTIONAL_MFA_ROLES = ['SUPERVISOR', 'CASHIER', 'EMPLOYEE'];
