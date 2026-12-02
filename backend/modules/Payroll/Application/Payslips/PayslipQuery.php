@@ -84,7 +84,7 @@ final readonly class PayslipQuery
             return null;
         }
 
-        return DB::table('pay_payslips as s')->join('pay_entries as e', 'e.id', '=', 's.entry_id')
+        return array_values(DB::table('pay_payslips as s')->join('pay_entries as e', 'e.id', '=', 's.entry_id')
             ->join('pay_runs as r', 'r.id', '=', 'e.run_id')->join('pay_periods as p', 'p.id', '=', 'r.period_id')
             ->where('s.employee_ulid', $employee)->where('r.status', 'released')
             ->orderByDesc('p.pay_date')->orderByDesc('s.id')
@@ -94,10 +94,14 @@ final readonly class PayslipQuery
                 'period' => ['code' => $r->code, 'start_date' => $r->start_date, 'end_date' => $r->end_date, 'pay_date' => $r->pay_date],
                 'gross_centavos' => (int) $r->gross_centavos, 'total_deductions_centavos' => (int) $r->total_deductions_centavos,
                 'net_centavos' => (int) $r->net_centavos,
-            ])->values()->all();
+            ])->all());
     }
 
-    /** Sums of released payslips in the same calendar year, up to and including this pay date. @return array<string, int> */
+    /**
+     * Sums of released payslips in the same calendar year, up to and including this pay date.
+     *
+     * @return array<string, int>
+     */
     private static function yearToDate(string $employeeUlid, string $payDate): array
     {
         $sums = DB::table('pay_payslips as s')->join('pay_entries as e', 'e.id', '=', 's.entry_id')

@@ -78,7 +78,11 @@ final class LoansController
         ];
     }
 
-    /** The loan with its ledger history, oldest first. @return array<string, mixed> */
+    /**
+     * The loan with its ledger history, oldest first.
+     *
+     * @return array<string, mixed>
+     */
     private function detail(LoanRecord $l): array
     {
         $ledger = DB::table('pay_loan_ledger as g')
