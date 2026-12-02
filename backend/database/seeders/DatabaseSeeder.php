@@ -8,6 +8,7 @@ use Illuminate\Database\Seeder;
 use Modules\Catalog\Database\Seeders\CatalogDemoSeeder;
 use Modules\Catalog\Database\Seeders\DiscountTypeSeeder;
 use Modules\Identity\Database\Seeders\IdentitySeeder;
+use Modules\Payroll\Database\Seeders\RuleSetSeeder;
 
 /**
  * Reference-data seeders (idempotent, run on every deploy; 01b §9.6), then demo data in local and staging only
@@ -19,6 +20,7 @@ final class DatabaseSeeder extends Seeder
     {
         $this->call(IdentitySeeder::class);
         $this->call(DiscountTypeSeeder::class);
+        $this->call(RuleSetSeeder::class);
         if (app()->environment(['local', 'staging'])) {
             $this->call(CatalogDemoSeeder::class);
         }
