@@ -51,7 +51,7 @@ Spec 09 leaves several points open. In one place (denominations) it conflicts wi
 16. **Cashier name.** Receipts use the user's display name, which is the employee's name when the account is linked. It is stored as `pos_sales.cashier_name`.
 17. **Receipt width.** The cashier picks 58 mm or 80 mm on the print view. The choice is remembered per device in `localStorage`.
 
-## Decisions made during the build (awaiting the owner's confirmation, 2026-12-02)
+## Decisions made during the build (accepted by the owner, 2026-12-02)
 
 1. **More error codes.** `CART_EMPTY`, `CART_TOO_LARGE`, `LINE_AMOUNT_OUT_OF_RANGE`, `PAYMENT_INVALID`, `DENOMINATION_INVALID`, `COUNT_OUT_OF_RANGE`, `TERMINAL_NOT_SELECTED`, `PROFILE_NOT_AVAILABLE`, `SALE_NOT_VOIDABLE`, `SALE_NOT_REFUNDABLE`, `SHIFT_NOT_FOUND` and `SALE_NOT_FOUND`, beside the plan's list.
 2. **Schema.**

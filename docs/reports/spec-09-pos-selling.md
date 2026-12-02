@@ -1,8 +1,8 @@
 # Spec 09 — POS selling: report
 
-- **Branch:** `spec/09-pos-selling` (from `main` after PR #9). Not pushed: push, PR and merge wait for the owner's approval.
+- **Branch:** `spec/09-pos-selling` (from `main` after PR #9). Pushed with the owner's approval and merged into `main` as PR #11 (merge commit `d4b5a5f`, 2026-12-02) after all six CI jobs passed, including the full e2e matrix in 9 projects.
 - **Plan:** `docs/superpowers/plans/2026-12-02-spec-09-pos-selling.md` (16 tasks). Built sequentially by the lead, without subagents, at the owner's request.
-- **Decisions:** ADR 030. Items 1–17 come from the grilling and were accepted by the owner. Build decisions 1–16 are recorded in the ADR and await the owner's confirmation.
+- **Decisions:** ADR 030. Items 1–17 come from the grilling and were accepted by the owner. Build decisions 1–16 were recorded during the build and accepted by the owner on 2026-12-02.
 - **Date:** 2026-12-02
 
 ## 1. Acceptance criteria
