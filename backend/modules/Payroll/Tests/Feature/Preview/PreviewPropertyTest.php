@@ -48,6 +48,8 @@ function randomPayInputs(): array
 
 it('matches the stored compute result for 500 seeded random inputs (acceptance 8)', function (): void {
     $this->signInAs(['PAYROLL_OFFICER']);
+    // 500 previews from one session in well under a minute; the limiter itself is covered by RateLimitTest.
+    config(['rate-limits.api.per_minute' => 1000]);
     $checked = 0;
 
     foreach (PREVIEW_SEEDS as [$seed, $periodCode, $ruleSetCode]) {

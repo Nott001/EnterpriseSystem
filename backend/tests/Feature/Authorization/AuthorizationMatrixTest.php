@@ -86,6 +86,8 @@ it('answers 401 on every marker route when nobody is signed in', function (): vo
 });
 
 it('answers 401 on every permission route when nobody is signed in', function (): void {
+    // One IP calls every route within a minute; the limiter itself is covered by RateLimitTest.
+    config(['rate-limits.mfa.per_minute' => 1000, 'rate-limits.api.per_minute' => 1000]);
     $problems = [];
     foreach (AuthorizationMatrix::permissionRoutes() as $r) {
         $status = matrixCall($this, $r['method'], $r['uri'], AuthorizationMatrix::path($r['uri'], '01JD5Z8Q3N4M6P7R8S9T0V1W2X'))->getStatusCode();
