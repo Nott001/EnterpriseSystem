@@ -8,7 +8,9 @@ use Modules\Audit\Contracts\ClassificationRegistry;
 use Modules\Employees\Application\EmployeeFields;
 use Modules\Employees\Application\Photos\EmployeePhotoStorage;
 use Modules\Employees\Contracts\EmployeeDirectory;
+use Modules\Employees\Contracts\EmployeeExportRows;
 use Modules\Employees\Infrastructure\DatabaseEmployeeDirectory;
+use Modules\Employees\Infrastructure\EmployeeExportAdapter;
 use Modules\Employees\Infrastructure\EmployeeLookupAdapter;
 use Modules\Employees\Infrastructure\S3EmployeePhotoStorage;
 use Modules\Identity\Contracts\EmployeeLookup;
@@ -29,6 +31,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         EmployeeDirectory::class => DatabaseEmployeeDirectory::class,
+        EmployeeExportRows::class => EmployeeExportAdapter::class,
         EmployeePhotoStorage::class => S3EmployeePhotoStorage::class,
         // Registered before Identity (providers load alphabetically); Identity binds its null lookup with singletonIf.
         EmployeeLookup::class => EmployeeLookupAdapter::class,

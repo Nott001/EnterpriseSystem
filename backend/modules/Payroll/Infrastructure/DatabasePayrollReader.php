@@ -28,6 +28,19 @@ final class DatabasePayrollReader implements PayrollReader
             ->orderBy('p.pay_date')->orderBy('r.id')->get()->map(fn ($r) => self::runOf($r))->all());
     }
 
+    public function runsInStatus(string $status): array
+    {
+        return array_values(self::runs()->where('r.status', $status)->orderBy('p.pay_date')->orderBy('r.id')->get()->map(fn ($r) => self::runOf($r))->all());
+    }
+
+    public function runForDate(string $payrollGroup, string $date): ?PayRunSummary
+    {
+        $row = self::runs()->where('p.payroll_group', $payrollGroup)->where('p.start_date', '<=', $date)->where('p.end_date', '>=', $date)
+            ->orderByDesc('p.start_date')->first();
+
+        return $row === null ? null : self::runOf($row);
+    }
+
     public function entries(string $runUlid): array
     {
         return array_values(DB::table('pay_entries as e')->join('pay_runs as r', 'r.id', '=', 'e.run_id')->where('r.ulid', $runUlid)
@@ -37,6 +50,7 @@ final class DatabasePayrollReader implements PayrollReader
                 (int) $e->gross_centavos, (int) $e->sss_centavos, (int) $e->philhealth_centavos, (int) $e->pagibig_centavos,
                 (int) $e->taxable_centavos, (int) $e->tax_centavos, (int) $e->loans_centavos, (int) $e->other_deductions_centavos,
                 (int) $e->total_deductions_centavos, (int) $e->net_centavos, $e->status,
+                (int) $e->basic_hours_x100, (int) $e->honorarium_hours_x100, (int) $e->other_hours_x100,
             ))->all());
     }
 
