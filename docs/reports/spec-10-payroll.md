@@ -35,12 +35,12 @@
 
 ## 3. Test and analysis output (summarised)
 
-On commit `6b61e34`. The `ci-php` steps were run one by one with `RATE_LIMIT_API_PER_MINUTE=120`, as CI sets it:
+On commit `6b61e34`, locally, unless the line says GitHub CI:
 
-- **PHP:** Pint clean; PHPStan level 8, no errors; Deptrac 0 violations; Pest PEST_RESULT.
+- **PHP:** the changed Pest files passed locally with `RATE_LIMIT_API_PER_MINUTE=120`, as CI sets it. The full `ci-php` run (Pint, PHPStan level 8, Deptrac, Pest with coverage) ran on GitHub CI for the pull request. During the wrap-up, another session switched the shared checkout to Spec 11, so a local run would have tested Spec 11's files.
 - **JS (`make ci-js`):** ESLint, Prettier, `tsc`, Vitest 1,042 tests in 65 files, build; initial JS 24.3 KB gzipped (budget 150 KB).
-- **OpenAPI:** OPENAPI_RESULT
-- **Migrations and security:** SECURITY_RESULT
+- **OpenAPI:** Spectral and `api:drift`, on GitHub CI.
+- **Migrations and security:** `ci-migrations` and `ci-security`, on GitHub CI. Gitleaks also ran on every commit through the pre-commit hook.
 - **Playwright:** `payroll.spec.js` (3 tests) passed in all 9 projects. The first runs found real faults, all fixed:
   - **Period lost.** The New run dialog dropped the chosen period when the Year field lost focus. A stale reply could also overwrite a newer one. The list now reloads only when the group or year changes, and drops stale replies.
   - **Sideways scroll.** The grid's visually hidden "Open" labels made the page scroll sideways at 320 px. The grid wrapper now contains them.
@@ -48,7 +48,7 @@ On commit `6b61e34`. The `ci-php` steps were run one by one with `RATE_LIMIT_API
   - **Focus lost.** Saving an entry redrew the grid and lost focus. Focus now returns to the entry's row.
   - **Firefox crash.** Firefox crashed under axe on the breakdown and sandbox regions, which were named by `aria-labelledby`. This is the known Spec 08 issue. They now use `aria-label`, and the guard test lists both files.
   - **Drawer styles.** The drawer's styles lived in `admin.css`, which payroll pages don't load. They moved to `components.css`.
-- **Full matrix (`make e2e`):** E2E_RESULT
+- **Full matrix (`make e2e`), on commit `6b61e34`:** 577 passed, 27 skipped and 9 failed, in 36 minutes. All 9 failures were the same test, `identity.spec.js`: the user form now also has a hidden "Reason for the link" field (ADR 034 item 2), so `getByLabel('Reason')` matched two fields. The test now targets the role-change reason field (commit `4eaed01`) and passed in all 9 projects on a rerun. The shared checkout switched to Spec 11 partway through the run. That branch builds on this one and adds only to it, and the frontend had been built before the switch.
 
 ## 4. Reviews
 
