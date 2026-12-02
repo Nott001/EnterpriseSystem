@@ -15,6 +15,7 @@ import { registerAuditNav } from './modules/audit/register.js';
 import { registerPeopleNav } from './modules/people/register.js';
 import { registerPayrollNav } from './modules/payroll/register.js';
 import { registerPosAdmin } from './modules/pos-admin/register.js';
+import { registerSales } from './modules/sales/register.js';
 import { configureAdminPages, registerSettingsNav } from './modules/settings/register.js';
 import { forbiddenPage, notFoundPage, serverErrorPage, unauthorizedPage } from './modules/errors/error-pages.js';
 import { routes } from './routes.js';
@@ -28,6 +29,7 @@ registerSettingsNav();
 registerAuditNav();
 registerPeopleNav();
 registerPosAdmin();
+registerSales();
 registerPayrollNav();
 configureAdminPages({ renderHtml: renderNotice });
 

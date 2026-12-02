@@ -18,6 +18,7 @@ import { auditRoutes } from './modules/audit/register.js';
 import { peopleRoutes } from './modules/people/register.js';
 import { payrollRoutes } from './modules/payroll/register.js';
 import { posAdminRoutes } from './modules/pos-admin/register.js';
+import { salesRoutes } from './modules/sales/register.js';
 import { settingsRoutes } from './modules/settings/register.js';
 
 /** @typedef {import('./core/router.js').Route} Route */
@@ -96,6 +97,7 @@ routes.push(...peopleRoutes);
 
 // POS catalog and builder (spec 08).
 routes.push(...posAdminRoutes);
+routes.push(...salesRoutes);
 
 // Payroll: runs, payslips, rule sets, loans and My Payslips (spec 10).
 routes.push(...payrollRoutes);

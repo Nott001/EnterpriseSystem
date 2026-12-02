@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Catalog\Contracts\CatalogReader;
 use Modules\Catalog\Contracts\DiscountTypeInfo;
 use Modules\Catalog\Contracts\PricedItem;
+use Modules\Catalog\Contracts\PublishedProfile;
 use Modules\Catalog\Contracts\TerminalLayout;
 use Modules\Catalog\Contracts\TerminalSummary;
 use Modules\Catalog\Domain\LinePricer;
@@ -47,36 +48,80 @@ final class DatabaseCatalogReader implements CatalogReader
         return new TerminalLayout($terminal, $profiles, '"'.substr(hash('sha256', json_encode($tag, JSON_THROW_ON_ERROR)), 0, 32).'"');
     }
 
-    public function priceLine(string $profileUlid, int $version, string $productUlid, array $modifierOptionUlids): PricedItem
+    public function priceLine(string $profileUlid, int $version, string $productUlid, array $modifierOptionUlids, ?string $pageUlid = null): PricedItem
     {
         $snapshot = $this->snapshot($profileUlid, $version);
-        $item = null;
+        $found = null;
         foreach ((array) ($snapshot['pages'] ?? []) as $page) {
             foreach ((array) $page['items'] as $candidate) {
-                if ($candidate['product_id'] === $productUlid) {
-                    $item = $candidate;
-                    break 2;
+                if ($candidate['product_id'] === $productUlid && ($found === null || $page['id'] === $pageUlid)) {
+                    $found = [$page, $candidate];
+                    if ($pageUlid === null || $page['id'] === $pageUlid) {
+                        break 2;
+                    }
                 }
             }
         }
-        if ($item === null) {
+        if ($found === null) {
             throw new DomainRuleViolation('CATALOG_ITEM_NOT_IN_VERSION', 'This item is not on the published POS layout.');
         }
+        [$page, $item] = $found;
         $line = LinePricer::price($item, array_values($modifierOptionUlids));
 
         return new PricedItem($line->productId, $line->type, $line->sku, $line->name, $line->basePriceCentavos, $line->unitPriceCentavos,
-            $line->bundleDiscountPpm, $line->discountEligible, $line->modifiers, $line->components);
+            $line->bundleDiscountPpm, $line->discountEligible, $line->modifiers, $line->components,
+            (string) $page['id'], (string) $page['name'], self::receiptAttributes((array) ($snapshot['profile']['attribute_schema'] ?? []), $item['attributes'] ?? null),
+            (bool) ($item['active'] ?? true));
+    }
+
+    /**
+     * The custom values a profile shows on receipts, as label and text.
+     *
+     * @param  array<int, array<string, mixed>>  $schema
+     * @return list<array{label: string, value: string}>
+     */
+    private static function receiptAttributes(array $schema, mixed $values): array
+    {
+        $out = [];
+        foreach ($schema as $field) {
+            $value = is_array($values) ? ($values[$field['key']] ?? null) : null;
+            if (empty($field['show_on_receipt']) || $value === null || $value === '') {
+                continue;
+            }
+            $out[] = ['label' => (string) $field['label'], 'value' => is_bool($value) ? ($value ? 'Yes' : 'No') : (string) $value];
+        }
+
+        return $out;
     }
 
     public function discountType(string $profileUlid, int $version, string $code): ?DiscountTypeInfo
     {
         foreach ((array) ($this->snapshot($profileUlid, $version)['discount_types'] ?? []) as $type) {
             if ($type['code'] === $code) {
-                return new DiscountTypeInfo($type['id'], $type['code'], $type['name'], $type['kind'], (int) $type['rate_ppm'], (bool) $type['requires_reference']);
+                return new DiscountTypeInfo($type['id'], $type['code'], $type['name'], $type['kind'], (int) $type['rate_ppm'], (bool) $type['requires_reference'], (bool) ($type['active'] ?? true));
             }
         }
 
         return null;
+    }
+
+    public function publishedProfile(string $profileUlid, ?int $version = null): ?PublishedProfile
+    {
+        $row = DB::table('cat_profiles')->where('ulid', $profileUlid)->first(['status', 'published_version']);
+        if ($row === null || ($version === null && ($row->status !== 'active' || $row->published_version === null))) {
+            return null;
+        }
+        $version ??= (int) $row->published_version;
+        try {
+            $profile = (array) ($this->snapshot($profileUlid, $version)['profile'] ?? []);
+        } catch (DomainRuleViolation) {
+            return null;
+        }
+
+        return new PublishedProfile($profileUlid, (string) $profile['name'], $version, (string) $profile['tax_mode'], (int) $profile['vat_ppm'],
+            array_values(array_map('strval', (array) $profile['payment_methods'])),
+            ($profile['receipt_header'] ?? null) === null ? null : (string) $profile['receipt_header'],
+            ($profile['receipt_footer'] ?? null) === null ? null : (string) $profile['receipt_footer']);
     }
 
     public function terminal(string $terminalUlid): ?TerminalSummary
@@ -96,8 +141,17 @@ final class DatabaseCatalogReader implements CatalogReader
             ->where('t.ulid', $terminalUlid)->where('u.user_ulid', $userUlid)->exists();
     }
 
+    /** @var array<string, array<string, mixed>> Published snapshots never change, so one read per request is enough. */
+    private array $snapshots = [];
+
     /** @return array<string, mixed> */
     private function snapshot(string $profileUlid, int $version): array
+    {
+        return $this->snapshots[$profileUlid.':'.$version] ??= $this->loadSnapshot($profileUlid, $version);
+    }
+
+    /** @return array<string, mixed> */
+    private function loadSnapshot(string $profileUlid, int $version): array
     {
         $record = ProfileVersionRecord::query()
             ->whereIn('profile_id', fn ($q) => $q->select('id')->from('cat_profiles')->where('ulid', $profileUlid))

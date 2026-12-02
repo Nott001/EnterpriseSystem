@@ -10,18 +10,22 @@ use Modules\Audit\Contracts\FieldClassification;
 use Modules\Identity\Application\Account\AdvancesLoginStage;
 use Modules\Identity\Application\Account\SessionLoginStageAdvancer;
 use Modules\Identity\Application\Auth\PasswordResetService;
+use Modules\Identity\Application\Auth\SupervisorCheck;
 use Modules\Identity\Application\Users\EmployeeAccountDisabler;
 use Modules\Identity\Application\Users\SendsPasswordResetLink;
 use Modules\Identity\Contracts\AccountSecurity;
 use Modules\Identity\Contracts\Authorizer;
 use Modules\Identity\Contracts\CurrentUser;
 use Modules\Identity\Contracts\EmployeeLookup;
+use Modules\Identity\Contracts\SessionTerminal;
+use Modules\Identity\Contracts\SupervisorCredentials;
 use Modules\Identity\Contracts\UserAccountExtensionSlot;
 use Modules\Identity\Contracts\UserAccounts;
 use Modules\Identity\Contracts\UserDirectory;
 use Modules\Identity\Domain\Passwords\BreachedPasswordList;
 use Modules\Identity\Infrastructure\Auth\CurrentUserAuthorizer;
 use Modules\Identity\Infrastructure\Auth\SessionCurrentUser;
+use Modules\Identity\Infrastructure\Auth\SessionTerminalStore;
 use Modules\Identity\Infrastructure\Console\CreateSuperAdminCommand;
 use Modules\Identity\Infrastructure\Console\PurgeIdentityDataCommand;
 use Modules\Identity\Infrastructure\Console\TestLoginCommand;
@@ -57,6 +61,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         BreachedPasswordList::class => FileBreachedPasswordList::class,
         UserAccountExtensionSlot::class => InMemoryUserAccountExtensionSlot::class,
         UserDirectory::class => DatabaseUserDirectory::class,
+        SupervisorCredentials::class => SupervisorCheck::class,
         AccountSecurity::class => DatabaseAccountSecurity::class,
     ];
 
@@ -66,6 +71,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         // application services). Bound before Shared registers its null defaults (see Shared provider).
         $this->app->scoped(SessionCurrentUser::class);
         $this->app->scoped(CurrentUser::class, fn ($app) => $app->make(SessionCurrentUser::class));
+        $this->app->scoped(SessionTerminal::class, fn ($app) => $app->make(SessionTerminalStore::class));
         $this->app->scoped(ActorResolver::class, fn ($app) => $app->make(SessionCurrentUser::class));
         $this->app->scoped(PermissionChecker::class, fn ($app) => $app->make(SessionCurrentUser::class));
         $this->app->scoped(Authorizer::class, CurrentUserAuthorizer::class);

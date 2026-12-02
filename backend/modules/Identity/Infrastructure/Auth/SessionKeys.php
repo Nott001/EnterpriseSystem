@@ -18,4 +18,7 @@ final class SessionKeys
 
     /** Step-up re-authentication is valid until this time (AUTH-07). */
     public const REAUTH_UNTIL = 'auth.reauth_until';
+
+    /** POS terminal bound by Sales after an assignment check (spec 09 §2, ADR 030 item 5). */
+    public const TERMINAL_ULID = 'auth.terminal_ulid';
 }

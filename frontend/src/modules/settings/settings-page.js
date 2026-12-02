@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * /admin/settings/:group — system settings (spec 06 §2). Tabs for the company, regional,
- * security and privacy groups, and the Payroll group (spec 10: other-deduction labels, weekend pay dates); each tab loads its group the first time it is shown and the
+ * security and privacy groups, the POS group (spec 09: variance limit, refund window, BIR permits) and the Payroll group (spec 10: other-deduction labels, weekend pay dates); each tab loads its group the first time it is shown and the
  * address bar follows the tab (`history.replaceState`, so the page is not rebuilt).
  *
  * - Fields come from `GET /settings/schema` (schema-form.js).
@@ -34,6 +34,7 @@ export const GROUPS = /** @type {const} */ ([
   { group: 'regional', label: 'Regional' },
   { group: 'security', label: 'Security' },
   { group: 'privacy', label: 'Privacy' },
+  { group: 'pos', label: 'POS' },
   { group: 'payroll', label: 'Payroll' },
 ]);
 
@@ -89,7 +90,9 @@ export function createSettingsPage(getDeps = adminDeps) {
       const fragment = html`<div class="page-head">
           <div class="page-head__text">
             <h1 class="page-head__title">Settings</h1>
-            <p class="page-head__sub">Company details, regional formats, security policy, privacy and payroll.</p>
+            <p class="page-head__sub">
+              Company details, regional formats, security policy, privacy, the POS and payroll.
+            </p>
           </div>
         </div>
         ${
