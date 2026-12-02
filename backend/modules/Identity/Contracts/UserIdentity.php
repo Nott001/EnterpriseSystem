@@ -10,7 +10,7 @@ final readonly class UserIdentity
     /**
      * @param  list<string>  $roles  Role codes.
      * @param  list<string>  $permissions  Permission codes (union of the roles).
-     * @param  string|null  $terminalUlid  POS terminal bound to the session; always null until spec 08.
+     * @param  string|null  $terminalUlid  POS terminal bound to the session (SessionTerminal, spec 09).
      */
     public function __construct(
         public string $ulid,

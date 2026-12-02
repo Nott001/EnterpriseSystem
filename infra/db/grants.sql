@@ -67,6 +67,16 @@ GRANT UPDATE, DELETE ON `{{DB}}`.`cat_page_items`             TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`cat_terminal_profiles`      TO 'app_rw'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`cat_terminal_users`         TO 'app_rw'@'%';
 
+-- Sales (spec 09). Sales, lines and shifts are never deleted (01b rule 3); a completed sale changes only its status,
+-- void fields and refunded_qty (01b §4.5, enforced in the domain). The cash ledger, counts, readings, payments,
+-- refunds and line modifiers are written once
+-- (SchemaLinter::WRITE_ONCE_TABLES): no UPDATE/DELETE.
+GRANT UPDATE ON `{{DB}}`.`pos_shifts`           TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pos_receipt_counters` TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pos_sales`            TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pos_sale_lines`       TO 'app_rw'@'%';
+GRANT UPDATE ON `{{DB}}`.`pos_authorizations`   TO 'app_rw'@'%';
+
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).
 GRANT SELECT ON `{{DB}}`.`jobs`           TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`job_batches`    TO 'app_readonly'@'%';
@@ -117,3 +127,19 @@ GRANT SELECT (`id`, `profile_id`, `version`, `snapshot`, `published_by`, `publis
 GRANT SELECT ON `{{DB}}`.`cat_terminals`              TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`cat_terminal_profiles`      TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`cat_terminal_users`         TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_shifts`              TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_cash_movements`      TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_cash_counts`         TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_readings`            TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_receipt_counters`    TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_sales`               TO 'app_readonly'@'%';
+-- pos_sale_lines: not discount_reference_enc (senior/PWD ID, SPI).
+GRANT SELECT (`id`, `sale_id`, `line_no`, `product_ulid`, `sku`, `name`, `page_name`, `attributes`, `unit_price_centavos`, `qty`,
+              `line_gross_centavos`, `discount_code`, `discount_kind`, `discount_rate_ppm`, `discount_centavos`,
+              `line_net_centavos`, `vat_exempt`, `refunded_qty`)
+      ON `{{DB}}`.`pos_sale_lines` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_sale_line_modifiers` TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_payments`            TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_refunds`             TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_refund_lines`        TO 'app_readonly'@'%';
+GRANT SELECT ON `{{DB}}`.`pos_authorizations`      TO 'app_readonly'@'%';

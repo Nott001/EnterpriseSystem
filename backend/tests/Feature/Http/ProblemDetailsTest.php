@@ -225,3 +225,14 @@ it('adds a problems list for domain rules that carry one, dropping malformed ent
         ['path' => 'profile.theme_color', 'message' => 'Low contrast.', 'code' => 'CATALOG_THEME_CONTRAST'],
     ])->and(array_keys($body))->toBe(['type', 'title', 'status', 'detail', 'instance', 'code', 'problems', 'trace_id']);
 });
+
+it('adds extension members a use case returns, never over the standard members', function (): void {
+    $e = new Conflict('PRICE_CHANGED', 'The prices changed.', ['extensions' => [
+        'quote' => ['amount_due_centavos' => 12_300], 'code' => 'HIJACK', 'status' => 200, 7 => 'junk',
+    ]]);
+    $body = json_decode((string) app(ProblemDetailsRenderer::class)->render($e, Request::create('/api/v1/pos/sales', 'POST'))->getContent(), true);
+
+    expect($body['code'])->toBe('PRICE_CHANGED')->and($body['status'])->toBe(409)
+        ->and($body['quote'])->toBe(['amount_due_centavos' => 12_300])
+        ->and(array_keys($body))->toBe(['type', 'title', 'status', 'detail', 'instance', 'code', 'quote', 'trace_id']);
+});

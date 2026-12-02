@@ -246,6 +246,21 @@ describe('createApiClient', () => {
     ]);
   });
 
+  it('keeps extension members such as the quote of a 409 PRICE_CHANGED (spec 09)', async () => {
+    const body = {
+      status: 409,
+      code: 'PRICE_CHANGED',
+      title: 'Conflict',
+      trace_id: 'T',
+      quote: { amount_due_centavos: 12_000 },
+    };
+    const { fn } = fakeFetch([jsonResponse(409, body)]);
+    const error = await createApiClient({ fetch: fn })
+      .post('/pos/sales', {})
+      .catch((e) => e);
+    expect(error.extensions).toEqual({ quote: { amount_due_centavos: 12_000 } });
+  });
+
   it('gives an error without a problem body a generic code and message', async () => {
     const { fn } = fakeFetch([new Response('<html>Bad gateway</html>', { status: 502 })]);
     const error = await createApiClient({ fetch: fn })

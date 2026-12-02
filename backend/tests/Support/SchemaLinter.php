@@ -50,10 +50,18 @@ final class SchemaLinter
     /** Rows are inserted and later purged, never edited (iam_login_attempts: 90-day retention). */
     public const PURGE_ONLY_TABLES = ['iam_login_attempts'];
 
-    /** Rows written once and never changed or deleted by app_rw (spec 06, ADR 026): published notices, acknowledgments. */
-    public const WRITE_ONCE_TABLES = ['sys_privacy_notices', 'prv_acknowledgments'];
+    /**
+     * Rows written once and never changed or deleted by app_rw: published notices and acknowledgments (spec 06, ADR 026);
+     * the POS cash ledger, counts, readings, payments, refunds and line modifiers (spec 09, ADR 030 build decisions).
+     */
+    public const WRITE_ONCE_TABLES = [
+        'sys_privacy_notices', 'prv_acknowledgments',
+        'pos_cash_movements', 'pos_cash_counts', 'pos_readings', 'pos_sale_line_modifiers', 'pos_payments', 'pos_refunds', 'pos_refund_lines',
+    ];
 
-    public const APPEND_ONLY_TABLES = ['aud_logs', 'cat_profile_versions', 'pay_loan_ledger', 'prv_disposal_log', 'prv_dsar_events', 'prv_incident_events'];
+    public const APPEND_ONLY_TABLES = [
+        'aud_logs', 'cat_profile_versions', 'pay_loan_ledger', 'prv_disposal_log', 'prv_dsar_events', 'prv_incident_events',
+    ];
 
     /** PCI-01: the only columns pos_payments may ever have. */
     public const POS_PAYMENTS_COLUMNS = ['id', 'sale_id', 'method', 'amount_centavos', 'provider', 'reference_no', 'card_brand', 'card_last4'];

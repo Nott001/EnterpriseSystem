@@ -85,6 +85,14 @@ final class ProblemDetailsRenderer
         if ($problems !== null) {
             $body['problems'] = $problems; // Extension member: publish problems with their paths (spec 08 §2).
         }
+        $extensions = $e instanceof AppException ? ($e->context()['extensions'] ?? null) : null;
+        if (is_array($extensions)) {
+            foreach ($extensions as $key => $value) {
+                if (is_string($key) && ! array_key_exists($key, $body)) {
+                    $body[$key] = $value; // Extension members a use case chose to return, e.g. the quote with PRICE_CHANGED (spec 09).
+                }
+            }
+        }
         $body['trace_id'] = $traceId;
 
         return new JsonResponse(
