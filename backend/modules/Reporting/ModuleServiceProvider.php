@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace Modules\Reporting;
 
+use Illuminate\Support\Facades\Event;
 use Modules\Reporting\Application\FailedJobs;
 use Modules\Reporting\Application\InMemoryDashboardWidgetRegistry;
 use Modules\Reporting\Application\Widgets\SecurityWidget;
 use Modules\Reporting\Application\Widgets\SystemWidget;
 use Modules\Reporting\Contracts\DashboardWidgetRegistry;
 use Modules\Reporting\Infrastructure\DatabaseFailedJobs;
+use Modules\Reporting\Infrastructure\Listeners\ProjectRefund;
+use Modules\Reporting\Infrastructure\Listeners\ProjectSale;
+use Modules\Reporting\Infrastructure\Listeners\ProjectVoid;
+use Modules\Sales\Contracts\Events\RefundIssued;
+use Modules\Sales\Contracts\Events\SaleCompleted;
+use Modules\Sales\Contracts\Events\SaleVoided;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
@@ -17,6 +24,13 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         FailedJobs::class => DatabaseFailedJobs::class,
+    ];
+
+    /** Projections (spec 11 §2): queued, after commit, idempotent (ADR 035 items 4 and 5). */
+    private const LISTENERS = [
+        SaleCompleted::class => ProjectSale::class,
+        SaleVoided::class => ProjectVoid::class,
+        RefundIssued::class => ProjectRefund::class,
     ];
 
     public function register(): void
@@ -29,5 +43,14 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
 
             return $registry;
         });
+    }
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        foreach (self::LISTENERS as $event => $listener) {
+            Event::listen($event, $listener);
+        }
     }
 }
