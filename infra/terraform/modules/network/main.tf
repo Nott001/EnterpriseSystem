@@ -90,7 +90,7 @@ resource "aws_vpc_security_group_ingress_rule" "app" {
 
 resource "aws_vpc_security_group_egress_rule" "https" {
   security_group_id = aws_security_group.app.id
-  description       = "HTTPS to AWS APIs, OS updates, Cloudflare and Let's Encrypt"
+  description       = "HTTPS to AWS APIs, OS updates, Cloudflare and Lets Encrypt"
   from_port         = 443
   to_port           = 443
   ip_protocol       = "tcp"
@@ -150,4 +150,15 @@ output "app_ingress" {
 
 output "db_ingress_source" {
   value = aws_vpc_security_group_ingress_rule.db.referenced_security_group_id
+}
+
+output "rule_descriptions" {
+  value = [
+    aws_security_group.app.description,
+    aws_security_group.db.description,
+    aws_vpc_security_group_ingress_rule.app.description,
+    aws_vpc_security_group_egress_rule.https.description,
+    aws_vpc_security_group_egress_rule.mysql.description,
+    aws_vpc_security_group_ingress_rule.db.description,
+  ]
 }

@@ -43,6 +43,10 @@ run "network" {
     condition     = module.network.db_ingress_source == module.network.app_security_group_id
     error_message = "INF-01: MySQL only from the app security group."
   }
+  assert {
+    condition     = alltrue([for d in module.network.rule_descriptions : can(regex("^[a-zA-Z0-9. _\\-:/()#,@\\[\\]+=&;{}!$*]{0,255}$", d))])
+    error_message = "EC2 refuses security group descriptions with other characters, such as an apostrophe."
+  }
 }
 
 run "host" {
