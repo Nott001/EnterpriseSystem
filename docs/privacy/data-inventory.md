@@ -75,3 +75,19 @@ module's `user` classification). `DataInventoryTest` fails when they drift.
 | `password_hash` | Confidential | Authentication (Argon2id hash, never readable) | Contract | See below | None (not exposed) |
 | `mfa_secret` | Confidential | Two-factor authentication (encrypted) | Contract | See below | None (not exposed) |
 | `employee_ulid` | Internal | Links the account to an employee record | Contract | See below | users.read |
+
+## Payroll (`pay_`, Spec 10)
+
+Pay records are tied to an employee by `employee_ulid` and are personal information about that employee. They are
+stored as plain columns, as 01b §6.6 defines them. Access needs a payroll permission. An employee sees only their own
+released payslips, through their account's employee link (AC-03). Amounts never reach application logs (LOG-04). The
+audit log records an entry's inputs when it is edited, a loan's balance when it changes, and run totals on state
+changes. Retention follows the statutory period for payroll
+and tax records (Spec 12). Released runs, payslips and the loan ledger are never changed or deleted.
+
+| Table | Personal data | Class | Purpose | Lawful basis | Access |
+|---|---|---|---|---|---|
+| `pay_entries` | Snapshot of employee no., name, department and position; rates, hours, gross, contributions, tax, deductions, net | Confidential | Computing and recording pay | Contract; legal obligation (BIR, SSS, PhilHealth, Pag-IBIG) | payroll.prepare, payroll.approve |
+| `pay_entry_lines` | Itemized earnings, contributions, tax, loan, savings, other deductions and adjustments, with notes | Confidential | Payslip breakdown | Contract; legal obligation | payroll.prepare, payroll.approve, reports.payroll (through payslips); the employee for their released payslips |
+| `pay_payslips` | Payslip number and the employee it belongs to | Confidential | Publishing pay to the employee | Contract; legal obligation | payroll.prepare, payroll.approve, reports.payroll; the employee for their own (self.payslips) |
+| `pay_loans`, `pay_loan_ledger` | Loan and savings principal, amortization, balance and postings | Confidential | Deducting loans and growing savings | Contract | payroll.prepare |
