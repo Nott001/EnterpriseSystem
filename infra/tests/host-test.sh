@@ -2,6 +2,8 @@
 # Runs inside the container started by run-host-test.sh.
 set -uo pipefail
 fails=0
+# Disk use per section: the runner disk is shared with Docker.
+section() { echo "== $1 ($(df -Pm / | awk 'NR == 2 {print $4}') MB free)"; }
 ok() { printf 'ok    %s\n' "$1"; }
 bad() { printf 'FAIL  %s\n' "$1"; fails=$((fails + 1)); }
 check() { local n="$1"; shift; if "$@" >/tmp/check.out 2>&1; then ok "$n"; else bad "$n"; tail -15 /tmp/check.out; fi; }
@@ -24,7 +26,7 @@ p host/ORIGIN_VERIFY_SECRET "$VERIFY"; p host/ORIGIN_DOMAIN origin.erp.example.c
 p host/RUNTIME_ROLE_ARN arn:aws:iam::111122223333:role/erp-preview-runtime; p host/ACME_EMAIL a@example.com; p host/ENV_NAME preview
 export ERP_DB_ADMIN_USER=root # RDS uses erp_admin
 
-echo "== provisioning"
+section "provisioning"
 dnf -q -y install openssl procps-ng jq tar gzip util-linux findutils >/dev/null 2>&1
 check "provisions a clean host" /src/infra/provision/provision.sh
 check "provisions again without changes failing" /src/infra/provision/provision.sh
@@ -38,7 +40,7 @@ check "the firewall blocks the application user from instance metadata" grep -qE
 check "shell-free web pool" bash -c 'php-fpm -tt 2>&1 | grep -E "disable_functions.*exec.*proc_open"'
 is "runtime credentials are group-readable only" "$(stat -c '%a %U:%G' /run/erp/aws-credentials)" "440 root:erp"
 
-echo "== releases"
+section "releases"
 make_release() { # id [version dir to overlay]
   local d; d="$(mktemp -d)"
   mkdir -p "$d/backend"
@@ -93,7 +95,7 @@ runuser -u erp -- sh -c 'cd /srv/app/shared/storage/app && mv private private.ol
 is "provisioning does not follow the application's links" "$(stat -c %U /victim)" root
 runuser -u erp -- sh -c 'cd /srv/app/shared/storage/app && rm private && mv private.old private'
 
-echo "== edge"
+section "edge"
 code() { curl -sk -o /tmp/body -D /tmp/head -w '%{http_code}' --resolve erp.example.com:443:127.0.0.1 "$@"; }
 V=(-H "X-Origin-Verify: $VERIFY" -H 'CloudFront-Viewer-Address: 203.0.113.9:4711')
 is "rejects without the origin secret" "$(code https://erp.example.com/api/v1/health)" 403
@@ -127,7 +129,7 @@ is "reading the session is not limited by the login rule" "$gets" 0
 norm() { grep -E '^ *location .*/(logo|photo|image)' "$1" | tr -d ' {' | sort; }
 is "upload limits match the local nginx template" "$(norm /src/infra/provision/nginx/erp.conf.tmpl)" "$(norm /src/infra/nginx/templates/default.conf.template)"
 
-echo "== failure and rollback"
+section "failure and rollback"
 B="$(make_release)"
 check "second deploy" "$B/infra/deploy/deploy.sh" "$B" v0.2.0
 second="$(current)"
@@ -159,7 +161,7 @@ check "in under five minutes" test $(($(date +%s) - start)) -lt 300
 for i in 1 2 3 4 5; do G="$(make_release)"; "$G/infra/deploy/deploy.sh" "$G" "v1.0.$i" >/tmp/d.out 2>&1 || { bad "deploy v1.0.$i"; tail -5 /tmp/d.out; }; done
 is "keeps five releases" "$(find /srv/app/releases -mindepth 1 -maxdepth 1 | wc -l)" 5
 
-echo "== password rotation and jobs"
+section "password rotation and jobs"
 p app/DB_PASSWORD "$(r)"; p deploy/DB_MIGRATOR_PASSWORD "$(r)"
 H="$(make_release)"; check "deploy applies rotated passwords" "$H/infra/deploy/deploy.sh" "$H" v1.1.0
 check "daily dump" /usr/local/sbin/erp-job dump /usr/local/sbin/erp-dump

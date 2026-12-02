@@ -25,6 +25,8 @@ trap 'exit 130' INT TERM
   while sleep 2; do
     if [ "$(free_mb)" -lt 5000 ]; then
       echo "host test stopped: less than 5 GB free" >&2
+      docker exec "$NET-host" du -xhd3 / 2>/dev/null | sort -h | tail -12 >&2
+      docker ps -s --filter "name=$NET" --format '{{.Names}} {{.Size}}' >&2
       docker rm -f "$NET-host" "$NET-db" "$NET-s3" >/dev/null 2>&1
       exit
     fi
