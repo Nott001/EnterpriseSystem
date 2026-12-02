@@ -41,7 +41,9 @@ final readonly class SalesReports
 
     public function __construct(private SalesScope $scope, private SalesReader $sales, private UserDirectory $users) {}
 
-    /** @return Result */
+    /**
+     * @return Result
+     */
     public function run(string $report, ReportQuery $q): array
     {
         $terminals = $this->scope->narrow($q->filters['terminal'] ?? null);
@@ -63,7 +65,10 @@ final readonly class SalesReports
         };
     }
 
-    /** @param ?list<string> $terminals @return Result */
+    /**
+     * @param  ?list<string>  $terminals
+     * @return Result
+     */
     private function daily(ReportQuery $q, ?array $terminals): array
     {
         $rows = $this->dailyBase($q, $terminals)->groupBy('date')->selectRaw('date, '.self::sumsOf(self::DAILY_SUMS))->get()
@@ -72,7 +77,14 @@ final readonly class SalesReports
         return $this->aggregate(array_values($rows), $q, self::DAILY_SUMS, 'date');
     }
 
-    /** By profile, cashier or terminal, from rpt_sales_daily. @param ?list<string> $terminals @return Result */
+    /**
+     * By profile, cashier or terminal, from rpt_sales_daily.
+     *
+     * @param  ?list<string>  $terminals
+     * @param  'profile_ulid'|'cashier_user_ulid'|'terminal_ulid'  $key
+     * @param  'profile_name'|'cashier_name'|'terminal_code'  $label
+     * @return Result
+     */
     private function byDaily(ReportQuery $q, ?array $terminals, string $key, string $label): array
     {
         $rows = $this->dailyBase($q, $terminals)->groupBy($key)->selectRaw("{$key} AS id, MAX({$label}) AS label, ".self::sumsOf(self::DAILY_SUMS))->get()
@@ -81,7 +93,11 @@ final readonly class SalesReports
         return $this->withShares($this->aggregate(array_values($rows), $q, self::DAILY_SUMS, $label));
     }
 
-    /** @param ?list<string> $terminals @param list<string> $group @return Result */
+    /**
+     * @param  ?list<string>  $terminals
+     * @param  list<string>  $group
+     * @return Result
+     */
     private function byProduct(ReportQuery $q, ?array $terminals, array $group, string $label): array
     {
         $sums = ['qty', 'gross_centavos', 'discount_centavos', 'net_centavos', 'refund_qty', 'refund_centavos'];
@@ -101,7 +117,12 @@ final readonly class SalesReports
         return $this->withShares($this->aggregate(array_values($rows), $q, $sums, $label));
     }
 
-    /** By discount code from the projection, or with filter[view]=lines the discounted lines (references masked). @param ?list<string> $terminals @return Result */
+    /**
+     * By discount code from the projection, or with filter[view]=lines the discounted lines (references masked).
+     *
+     * @param  ?list<string>  $terminals
+     * @return Result
+     */
     private function discounts(ReportQuery $q, ?array $terminals): array
     {
         if (($q->filters['view'] ?? null) === 'lines') {
@@ -118,7 +139,12 @@ final readonly class SalesReports
         return $this->aggregate(array_values($rows), $q, $sums, 'discount_code');
     }
 
-    /** By method (net of change) from the projection, or with filter[view]=references each payment with its reference. @param ?list<string> $terminals @return Result */
+    /**
+     * By method (net of change) from the projection, or with filter[view]=references each payment with its reference.
+     *
+     * @param  ?list<string>  $terminals
+     * @return Result
+     */
     private function payments(ReportQuery $q, ?array $terminals): array
     {
         if (($q->filters['view'] ?? null) === 'references') {
@@ -135,7 +161,10 @@ final readonly class SalesReports
         return $this->aggregate(array_values($rows), $q, $sums, 'method');
     }
 
-    /** @param ?list<string> $terminals @return Result */
+    /**
+     * @param  ?list<string>  $terminals
+     * @return Result
+     */
     private function voidsAndRefunds(ReportQuery $q, ?array $terminals): array
     {
         $page = $this->sales->voidsAndRefunds($this->salesQuery($q, $terminals));
@@ -146,7 +175,12 @@ final readonly class SalesReports
         return ['rows' => $rows, 'total' => $page->total, 'totals' => $page->totals];
     }
 
-    /** Every weekday (1 = Monday) × hour cell, in Manila time; empty cells are zero. @param ?list<string> $terminals @return Result */
+    /**
+     * Every weekday (1 = Monday) × hour cell, in Manila time; empty cells are zero.
+     *
+     * @param  ?list<string>  $terminals
+     * @return Result
+     */
     private function heatmap(ReportQuery $q, ?array $terminals): array
     {
         [$from, $to] = $q->utcBounds();
@@ -166,7 +200,9 @@ final readonly class SalesReports
         ]];
     }
 
-    /** @param ?list<string> $terminals */
+    /**
+     * @param  ?list<string>  $terminals
+     */
     private function dailyBase(ReportQuery $q, ?array $terminals): Builder
     {
         $base = $this->ranged(DB::table('rpt_sales_daily'), $q, $terminals);
@@ -179,7 +215,9 @@ final readonly class SalesReports
         return $base;
     }
 
-    /** @param ?list<string> $terminals */
+    /**
+     * @param  ?list<string>  $terminals
+     */
     private function ranged(Builder $table, ReportQuery $q, ?array $terminals): Builder
     {
         $range = $q->range ?? throw new \LogicException('Sales reports need a range.');
@@ -191,7 +229,9 @@ final readonly class SalesReports
         return $table;
     }
 
-    /** @param ?list<string> $terminals */
+    /**
+     * @param  ?list<string>  $terminals
+     */
     private function salesQuery(ReportQuery $q, ?array $terminals): SalesQuery
     {
         [$from, $to] = $q->utcBounds();
@@ -264,13 +304,22 @@ final readonly class SalesReports
         return $sums;
     }
 
-    /** @param list<string> $columns */
+    /**
+     * @param  list<string>  $columns  Column names from this class's constants, never from input.
+     * @return literal-string
+     */
     private static function sumsOf(array $columns): string
     {
-        return implode(', ', array_map(fn (string $c) => "COALESCE(SUM({$c}), 0) AS {$c}", $columns));
+        /** @var literal-string $sql */
+        $sql = implode(', ', array_map(fn (string $c) => "COALESCE(SUM({$c}), 0) AS {$c}", $columns));
+
+        return $sql;
     }
 
-    /** @param list<string> $columns @return array<string, int> */
+    /**
+     * @param  list<string>  $columns
+     * @return array<string, int>
+     */
     private static function ints(object $row, array $columns): array
     {
         $out = [];
@@ -281,7 +330,9 @@ final readonly class SalesReports
         return $out;
     }
 
-    /** @return Result */
+    /**
+     * @return Result
+     */
     private static function page(SalesPage $page): array
     {
         return ['rows' => $page->rows, 'total' => $page->total, 'totals' => $page->totals];
