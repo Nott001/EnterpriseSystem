@@ -43,6 +43,8 @@ tags:
     description: POS builder - products, profiles, pages, publishing, discount types and terminals (spec 08).
   - name: POS
     description: Endpoints cashiers call at a terminal (spec 08 onward).
+  - name: Payroll
+    description: Rule sets, pay periods, pay runs, loans and payslips (spec 10).
 security:
   - cookieAuth: []
 paths:
@@ -5647,6 +5649,1545 @@ paths:
                     type: object
         '304':
           description: Not modified.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/preview:
+    post:
+      operationId: previewPayroll
+      tags:
+      - Payroll
+      summary: Preview one pay entry.
+      description: 'Stateless (spec 10 §6): the full breakdown, nothing saved. With entry_id, the rule set and the cut-off 2 context come from that entry''s run.'
+      x-permission: payroll.prepare|payroll.rules.manage
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rule_set_id:
+                  $ref: '#/components/schemas/Ulid'
+                entry_id:
+                  $ref: '#/components/schemas/Ulid'
+                cutoff_index:
+                  type:
+                  - integer
+                  - 'null'
+                  enum:
+                  - 1
+                  - 2
+                  - null
+                prior_cutoff:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    gross_centavos:
+                      type: integer
+                      minimum: 0
+                    basic_centavos:
+                      type: integer
+                      minimum: 0
+                    sss_centavos:
+                      type: integer
+                      minimum: 0
+                    philhealth_centavos:
+                      type: integer
+                      minimum: 0
+                    pagibig_centavos:
+                      type: integer
+                      minimum: 0
+                inputs:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    basic_rate_centavos:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000000
+                    honorarium_rate_centavos:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000000
+                    other_rate_centavos:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000000
+                    basic_hours_x100:
+                      type: integer
+                      minimum: 0
+                      maximum: 99999
+                    honorarium_hours_x100:
+                      type: integer
+                      minimum: 0
+                      maximum: 99999
+                    other_hours_x100:
+                      type: integer
+                      minimum: 0
+                      maximum: 99999
+                    loans:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+                    savings:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+                    other_deductions:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+                    adjustments:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+              required:
+              - inputs
+      responses:
+        '200':
+          description: Preview one pay entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/rule-sets:
+    get:
+      operationId: listPayrollRuleSets
+      tags:
+      - Payroll
+      summary: List rule sets.
+      description: By code, newest version first. Without definitions.
+      x-permission: payroll.rules.manage|reports.payroll|payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - active
+          - retired
+      responses:
+        '200':
+          description: List rule sets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPayrollRuleSet
+      tags:
+      - Payroll
+      summary: Create a draft rule set, new or cloned.
+      description: 'ADR 034 item 13: a clone takes the next version of its code, or version 1 of a new code. Validated (RULESET_INVALID_BRACKETS, RULESET_NON_MONOTONIC). Audited.'
+      x-permission: payroll.rules.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                from_id:
+                  $ref: '#/components/schemas/Ulid'
+                code:
+                  type: string
+                  pattern: ^[A-Z][A-Z0-9_]{0,31}$
+                name:
+                  type: string
+                  maxLength: 100
+                definition:
+                  type: object
+                  description: The rule-set definition (spec 10 §2.2); keys are checked strictly.
+      responses:
+        '201':
+          description: Create a draft rule set, new or cloned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/rule-sets/{ruleSet}:
+    parameters:
+    - name: ruleSet
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollRuleSet
+      tags:
+      - Payroll
+      summary: Get a rule set with its definition.
+      description: Returns an ETag.
+      x-permission: payroll.rules.manage|reports.payroll|payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a rule set with its definition.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updatePayrollRuleSet
+      tags:
+      - Payroll
+      summary: Edit a draft rule set.
+      description: Drafts only (409 RULESET_NOT_EDITABLE). If-Match required. Audited.
+      x-permission: payroll.rules.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                definition:
+                  type: object
+      responses:
+        '200':
+          description: Edit a draft rule set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/rule-sets/{ruleSet}/activate:
+    parameters:
+    - name: ruleSet
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: activatePayrollRuleSet
+      tags:
+      - Payroll
+      summary: Activate a draft rule set.
+      description: Re-auth (AUTH-07). Retires the code's previously active version (ADR 034 item 12). Audited.
+      x-permission: payroll.rules.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                effective_from:
+                  type: string
+                  format: date
+              required:
+              - effective_from
+      responses:
+        '200':
+          description: Activate a draft rule set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/periods:
+    get:
+      operationId: listPayrollPeriods
+      tags:
+      - Payroll
+      summary: List pay periods.
+      description: With the run of each period, if any.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: filter[payroll_group]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SEMI_MONTHLY
+          - MONTHLY
+      - name: filter[year]
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: List pay periods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: generatePayrollPeriods
+      tags:
+      - Payroll
+      summary: Generate a year of pay periods.
+      description: 'Idempotent: 201 when periods were created, 200 when they all existed. Weekend pay dates follow the payroll setting. Audited.'
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                year:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2100
+                payroll_group:
+                  type: string
+                  enum:
+                  - SEMI_MONTHLY
+                  - MONTHLY
+              required:
+              - year
+              - payroll_group
+      responses:
+        '201':
+          description: Generate a year of pay periods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/payslips/{payslip}:
+    parameters:
+    - name: payslip
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayslip
+      tags:
+      - Payroll
+      summary: Get a payslip.
+      description: Payroll staff and payroll report readers see any payslip; anyone else only their own (AC-03). Another employee's payslip is 404.
+      x-permission: payroll.prepare|payroll.approve|reports.payroll|self.payslips
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a payslip.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/loans:
+    get:
+      operationId: listPayrollLoans
+      tags:
+      - Payroll
+      summary: List loans and savings deposits.
+      description: Paged.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - name: filter[employee_id]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - paused
+          - closed
+      - name: filter[type]
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: List loans and savings deposits.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPayrollLoan
+      tags:
+      - Payroll
+      summary: Create a loan or savings deposit.
+      description: The balance starts at the principal (ADR 034 items 7 and 9). Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                employee_id:
+                  $ref: '#/components/schemas/Ulid'
+                type:
+                  type: string
+                  enum:
+                  - sss_loan
+                  - pagibig_loan
+                  - salary_loan
+                  - faculty_savings_loan
+                  - other_loan
+                  - savings_deposit
+                principal_centavos:
+                  type: integer
+                  minimum: 0
+                amortization_centavos:
+                  type: integer
+                  minimum: 1
+                start_period_id:
+                  $ref: '#/components/schemas/Ulid'
+              required:
+              - employee_id
+              - type
+              - principal_centavos
+              - amortization_centavos
+              - start_period_id
+      responses:
+        '201':
+          description: Create a loan or savings deposit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/loans/{loan}:
+    parameters:
+    - name: loan
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollLoan
+      tags:
+      - Payroll
+      summary: Get a loan with its ledger.
+      description: Returns an ETag.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a loan with its ledger.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updatePayrollLoan
+      tags:
+      - Payroll
+      summary: Edit a loan.
+      description: The principal until the first posting; then only amortization and status. The balance is never edited. If-Match required. Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                principal_centavos:
+                  type: integer
+                  minimum: 0
+                amortization_centavos:
+                  type: integer
+                  minimum: 1
+                status:
+                  type: string
+                  enum:
+                  - active
+                  - paused
+                  - closed
+      responses:
+        '200':
+          description: Edit a loan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs:
+    get:
+      operationId: listPayrollRuns
+      tags:
+      - Payroll
+      summary: List pay runs.
+      description: Newest first, paged.
+      x-permission: payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - computed
+          - submitted
+          - approved
+          - released
+      - name: filter[payroll_group]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SEMI_MONTHLY
+          - MONTHLY
+      responses:
+        '200':
+          description: List pay runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+                  links:
+                    $ref: '#/components/schemas/PageLinks'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPayrollRun
+      tags:
+      - Payroll
+      summary: Create a pay run.
+      description: One run per period (409 PAYRUN_EXISTS_FOR_PERIOD). The rule set is picked by date and group (ADR 034 item 12); another needs rule_set_override_reason (NO_RULESET_EFFECTIVE when none fits). Entries for everyone in the group employed during the period. Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                period_id:
+                  $ref: '#/components/schemas/Ulid'
+                rule_set_id:
+                  $ref: '#/components/schemas/Ulid'
+                rule_set_override_reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+              required:
+              - period_id
+      responses:
+        '201':
+          description: Create a pay run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollRun
+      tags:
+      - Payroll
+      summary: Get a pay run with a page of entries.
+      description: entries.data holds one page (page[number], page[size], q, filter[status], sort).
+      x-permission: payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Q'
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - computed
+          - error
+      responses:
+        '200':
+          description: Get a pay run with a page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/sync-entries:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: syncPayrollRunEntries
+      tags:
+      - Payroll
+      summary: Add missing employees to a run.
+      description: DRAFT or COMPUTED only; adds, never removes; back to DRAFT (ADR 034 item 15). Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: Add missing employees to a run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/compute:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: computePayrollRun
+      tags:
+      - Payroll
+      summary: Compute a run.
+      description: All entries or entry_ids. Cut-off 2 needs the month's cut-off 1 run released (409 PRIOR_CUTOFF_NOT_RELEASED). Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entry_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: Compute a run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/submit:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: submitPayrollRun
+      tags:
+      - Payroll
+      summary: Submit a computed run.
+      description: Every entry computed without errors (422 PAYRUN_HAS_ERRORS). Audited; emits PayRunSubmitted.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: Submit a computed run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/approve:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: approvePayrollRun
+      tags:
+      - Payroll
+      summary: Approve a submitted run.
+      description: Re-auth and Idempotency-Key. The approver must not have created, submitted or edited the run (403 PAYRUN_SOD_VIOLATION). Audited; emits PayRunApproved.
+      x-permission: payroll.approve + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Approve a submitted run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/reject:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: rejectPayrollRun
+      tags:
+      - Payroll
+      summary: Reject a submitted or approved run.
+      description: Re-auth; a reason; same SoD rule; back to DRAFT. Audited.
+      x-permission: payroll.approve + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+              required:
+              - reason
+      responses:
+        '200':
+          description: Reject a submitted or approved run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/release:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: releasePayrollRun
+      tags:
+      - Payroll
+      summary: Release an approved run.
+      description: Re-auth and Idempotency-Key; same SoD rule. Locks the run, posts the loan ledger once, publishes payslips. Audited; emits PayRunReleased.
+      x-permission: payroll.approve + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Release an approved run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/entries/{entry}:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    - name: entry
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollEntry
+      tags:
+      - Payroll
+      summary: Get a pay entry with its lines.
+      description: Returns an ETag.
+      x-permission: payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a pay entry with its lines.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updatePayrollEntry
+      tags:
+      - Payroll
+      summary: Edit a pay entry's inputs.
+      description: DRAFT or COMPUTED runs only; entry and run back to DRAFT; nobody edits their own entry (403 PAYRUN_SOD_VIOLATION). A rate change needs rate_change_reason; a changed loan deduction needs a reason (LOAN_AMOUNT_EXCEEDS_BALANCE). If-Match required. Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                basic_rate_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                honorarium_rate_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                other_rate_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                basic_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                honorarium_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                other_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                rate_change_reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                loans:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      loan_id:
+                        $ref: '#/components/schemas/Ulid'
+                      amount_centavos:
+                        type: integer
+                      reason:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                    required:
+                    - loan_id
+                    - amount_centavos
+                other_deductions:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - OTHER_1
+                        - OTHER_2
+                        - OTHER_3
+                        - OTHER_4
+                      amount_centavos:
+                        type: integer
+                        minimum: 0
+                      note:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                    required:
+                    - code
+                    - amount_centavos
+                adjustments:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      label:
+                        type: string
+                        maxLength: 100
+                      amount_centavos:
+                        type: integer
+                      reference_entry_id:
+                        $ref: '#/components/schemas/Ulid'
+                      note:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                    required:
+                    - label
+                    - amount_centavos
+      responses:
+        '200':
+          description: Edit a pay entry's inputs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/payslips:
+    get:
+      operationId: listMyPayslips
+      tags:
+      - Payroll
+      summary: List my released payslips.
+      description: Newest first. meta.linked is false, with no data, when the account has no linked employee.
+      x-permission: self.payslips
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: List my released payslips.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':

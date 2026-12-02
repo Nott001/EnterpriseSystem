@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Modules\Payroll;
 
+use Modules\Payroll\Contracts\PayrollReader;
+use Modules\Payroll\Infrastructure\DatabasePayrollReader;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
@@ -11,6 +13,11 @@ use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProv
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
 {
+    /** @var array<class-string, class-string> */
+    public array $singletons = [
+        PayrollReader::class => DatabasePayrollReader::class,
+    ];
+
     public const WEEKEND_PREVIOUS_BUSINESS_DAY = 'previous_business_day';
 
     public const WEEKEND_KEEP = 'keep';
