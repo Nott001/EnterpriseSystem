@@ -42,7 +42,9 @@ it('gives shares that add up to the whole, and pages with a totals row', functio
 
     $this->getJson('/api/v1/reports/sales/by-terminal?'.NOV.'&page[size]=1')->assertOk()->assertJsonCount(1, 'data')
         ->assertJsonPath('meta.page.total', 2)->assertJsonPath('meta.totals.net_centavos', 21_500);
-    $this->getJson('/api/v1/reports/sales/heatmap?'.NOV)->assertOk()->assertJsonCount(168, 'data')->assertJsonPath('meta.totals.sale_count', 2);
+    $heatmap = $this->getJson('/api/v1/reports/sales/heatmap?'.NOV)->assertOk()->assertJsonCount(7, 'data')->assertJsonPath('meta.totals.sale_count', 2)->json('data');
+    // Both sales were on Tuesday 3 Nov, at 00:30 Manila time.
+    expect($heatmap[1])->toMatchArray(['weekday' => 2, 'sale_count' => 2, 'h00' => 2, 'h01' => 0]);
     $this->getJson('/api/v1/reports/sales/payments?'.NOV)->assertOk()->assertJsonPath('meta.totals.amount_centavos', 21_500);
     $this->getJson('/api/v1/reports/sales/voids-refunds?'.NOV)->assertOk()->assertJsonPath('meta.totals.void_count', 1)
         ->assertJsonPath('meta.totals.refund_count', 1)->assertJsonPath('data.0.authorized_by_name', 'Sup One');

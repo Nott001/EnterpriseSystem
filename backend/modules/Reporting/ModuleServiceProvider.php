@@ -9,12 +9,14 @@ use Modules\Employees\Contracts\Events\EmployeeArchived;
 use Modules\Employees\Contracts\Events\EmployeeRegistered;
 use Modules\Employees\Contracts\Events\EmployeeUpdated;
 use Modules\Payroll\Contracts\Events\PayRunReleased;
+use Modules\Reporting\Application\Exports\ExportRegistry;
 use Modules\Reporting\Application\FailedJobs;
 use Modules\Reporting\Application\InMemoryDashboardWidgetRegistry;
 use Modules\Reporting\Application\Widgets\SecurityWidget;
 use Modules\Reporting\Application\Widgets\SystemWidget;
 use Modules\Reporting\Contracts\DashboardWidgetRegistry;
 use Modules\Reporting\Infrastructure\Console\HeadcountSnapshotCommand;
+use Modules\Reporting\Infrastructure\Console\PurgeExportsCommand;
 use Modules\Reporting\Infrastructure\Console\RebuildCommand;
 use Modules\Reporting\Infrastructure\Console\ReconcileCommand;
 use Modules\Reporting\Infrastructure\DatabaseFailedJobs;
@@ -33,6 +35,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         FailedJobs::class => DatabaseFailedJobs::class,
+        ExportRegistry::class => ExportRegistry::class,
     ];
 
     /** Projections (spec 11 §2): queued, after commit, idempotent (ADR 035 items 4 and 5). */
@@ -67,7 +70,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([HeadcountSnapshotCommand::class, RebuildCommand::class, ReconcileCommand::class]);
+            $this->commands([HeadcountSnapshotCommand::class, PurgeExportsCommand::class, RebuildCommand::class, ReconcileCommand::class]);
         }
     }
 }

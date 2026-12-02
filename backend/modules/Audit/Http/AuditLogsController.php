@@ -7,14 +7,10 @@ namespace Modules\Audit\Http;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Audit\Application\AuditLogEntry;
-use Modules\Audit\Application\AuditLogFilter;
-use Modules\Audit\Application\ExportAuditLogs;
 use Modules\Audit\Application\SearchAuditLogs;
 use Modules\Audit\Application\VerifyAuditLogRange;
-use Modules\Audit\Contracts\ActorDirectory;
 use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\ListQuery;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** The read-only Audit Log viewer (spec 06 §4, LOG-03). */
 final readonly class AuditLogsController
@@ -56,24 +52,5 @@ final readonly class AuditLogsController
             'checked' => $result->rowsChecked,
             'first_invalid_id' => $result->brokenAtUlid,
         ]]);
-    }
-
-    public function export(ExportAuditLogsRequest $request, ExportAuditLogs $export, ActorDirectory $actors): StreamedResponse
-    {
-        $file = $export(AuditLogFilter::fromInput($request->validated(), $actors));
-        $write = $file['write'];
-
-        return new StreamedResponse(function () use ($write): void {
-            $out = fopen('php://output', 'wb');
-            if ($out === false) {
-                throw new \RuntimeException('Cannot open the output stream.');
-            }
-            $write($out);
-            fclose($out);
-        }, 200, [
-            'Content-Type' => 'text/csv; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="'.$file['filename'].'"',
-            'Cache-Control' => 'no-store',
-        ]);
     }
 }

@@ -10,6 +10,14 @@
   - Spec 11 §2: the idempotency key stored in `rpt_processed_events` is the ULID of the fact (item 5).
   - Spec 11 §4: there is no server-side PDF. "PDF" is an audited, watermarked print view (item 14). There is no synchronous streaming path (item 12).
 - **Amendment (2026-12-03, Task 7):** `rpt_sales_product_daily`, `rpt_sales_discount_daily` and `rpt_sales_payment_daily` gain `terminal_ulid` in their primary keys (01b §6.7 updated), so every sales aggregate can honour the supervisor terminal scope from the projections (item 10). Without it, a scoped supervisor's product, discount and payment summaries would need a second, live code path. The rows grow by the number of terminals, which stays small.
+- **Amendment (2026-12-03, Task 10), the export pipeline as built:**
+  - Exports run with the requester's scope captured at request time (terminals and permissions, stored in `params._scope`), never with anything the client sends. A relative range ("this month") is fixed to dates at request time.
+  - The discount and payment reports have two views with different columns, so each view is its own export: `sales.discounts` and `sales.discount-lines`, `sales.payments` and `sales.payment-references`.
+  - Sensitive export columns are left out unless ticked: `reference` on `sales.discount-lines` (`sales.read_discount_references`) and `sss`, `tin`, `philhealth`, `pagibig` on `payroll.remittances` (`employees.read_sensitive` or `employees.read_pay_ids`). The masked IDs (`sss_masked` …) are default columns.
+  - A print ("pdf") export adds `GET /reports/exports/{id}/rows`, owner only, which returns its columns and rows (at most 5,000) and the watermark facts for the print view.
+  - `POST /reports/exports` answers 202 for a CSV and 201 for a print export. Export routes are for any signed-in user (`authenticated`); the report's own permission is checked when the export is requested.
+  - Audit actions: `report.exported` (with the reason) and `report.export_downloaded`. They replace `audit.exported` and `employee.exported`.
+  - The hourly heatmap has one row per weekday with the day's totals and `h00` … `h23` sale counts, so the table, the export and the chart share one shape.
 - **Numbering:** ADR 031 is unused. Spec 13's branch holds ADRs 032 and 033.
 
 ## Context

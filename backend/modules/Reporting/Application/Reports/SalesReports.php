@@ -39,14 +39,16 @@ final readonly class SalesReports
     private const DAILY_SUMS = ['sale_count', 'qty', 'gross_centavos', 'discount_centavos', 'net_centavos', 'vatable_centavos', 'vat_centavos',
         'vat_exempt_centavos', 'void_count', 'void_centavos', 'refund_count', 'refund_centavos'];
 
-    public function __construct(private SalesScope $scope, private SalesReader $sales, private UserDirectory $users) {}
+    public function __construct(private SalesReader $sales, private UserDirectory $users) {}
 
     /**
+     * @param  ?list<string>  $scope  The caller's terminals (null for every terminal), from SalesScope.
+     * @param  bool  $revealReferences  Senior and PWD references in full: exports only (ADR 035 item 11).
      * @return Result
      */
-    public function run(string $report, ReportQuery $q): array
+    public function run(string $report, ReportQuery $q, ?array $scope, bool $revealReferences = false): array
     {
-        $terminals = $this->scope->narrow($q->filters['terminal'] ?? null);
+        $terminals = SalesScope::within($scope, $q->filters['terminal'] ?? null);
 
         return match ($report) {
             'transactions' => self::page($this->sales->transactions($this->salesQuery($q, $terminals))),
@@ -56,7 +58,7 @@ final readonly class SalesReports
             'by-profile' => $this->byDaily($q, $terminals, 'profile_ulid', 'profile_name'),
             'by-cashier' => $this->byDaily($q, $terminals, 'cashier_user_ulid', 'cashier_name'),
             'by-terminal' => $this->byDaily($q, $terminals, 'terminal_ulid', 'terminal_code'),
-            'discounts' => $this->discounts($q, $terminals),
+            'discounts' => $this->discounts($q, $terminals, $revealReferences),
             'payments' => $this->payments($q, $terminals),
             'voids-refunds' => $this->voidsAndRefunds($q, $terminals),
             'readings' => self::page($this->sales->readings($this->salesQuery($q, $terminals))),
@@ -123,10 +125,10 @@ final readonly class SalesReports
      * @param  ?list<string>  $terminals
      * @return Result
      */
-    private function discounts(ReportQuery $q, ?array $terminals): array
+    private function discounts(ReportQuery $q, ?array $terminals, bool $revealReferences): array
     {
         if (($q->filters['view'] ?? null) === 'lines') {
-            return self::page($this->sales->discountLines($this->salesQuery($q, $terminals), false));
+            return self::page($this->sales->discountLines($this->salesQuery($q, $terminals), $revealReferences));
         }
         $sums = ['line_count', 'discount_centavos', 'vat_exempt_centavos'];
         $base = $this->ranged(DB::table('rpt_sales_discount_daily'), $q, $terminals);
@@ -176,7 +178,8 @@ final readonly class SalesReports
     }
 
     /**
-     * Every weekday (1 = Monday) × hour cell, in Manila time; empty cells are zero.
+     * One row per weekday (1 = Monday) in Manila time, with the day's totals and the sale count in each hour
+     * (h00 … h23). Hours with no sales are zero.
      *
      * @param  ?list<string>  $terminals
      * @return Result
@@ -184,18 +187,21 @@ final readonly class SalesReports
     private function heatmap(ReportQuery $q, ?array $terminals): array
     {
         [$from, $to] = $q->utcBounds();
-        $cells = [];
-        foreach ($terminals === [] ? [] : $this->sales->hourly($from, $to, $terminals, (string) config('reporting.timezone')) as $c) {
-            $cells[$c['weekday'].'|'.$c['hour']] = $c;
-        }
         $rows = [];
         for ($weekday = 1; $weekday <= 7; $weekday++) {
+            $rows[$weekday] = ['weekday' => $weekday, 'sale_count' => 0, 'net_centavos' => 0];
             for ($hour = 0; $hour < 24; $hour++) {
-                $rows[] = $cells[$weekday.'|'.$hour] ?? ['weekday' => $weekday, 'hour' => $hour, 'sale_count' => 0, 'net_centavos' => 0];
+                $rows[$weekday][sprintf('h%02d', $hour)] = 0;
             }
         }
+        foreach ($terminals === [] ? [] : $this->sales->hourly($from, $to, $terminals, (string) config('reporting.timezone')) as $c) {
+            $rows[$c['weekday']]['sale_count'] += $c['sale_count'];
+            $rows[$c['weekday']]['net_centavos'] += $c['net_centavos'];
+            $rows[$c['weekday']][sprintf('h%02d', $c['hour'])] += $c['sale_count'];
+        }
+        $rows = array_values($rows);
 
-        return ['rows' => $rows, 'total' => count($rows), 'totals' => [
+        return ['rows' => array_values(array_slice($rows, ($q->pageNumber - 1) * $q->pageSize, $q->pageSize)), 'total' => count($rows), 'totals' => [
             'sale_count' => array_sum(array_column($rows, 'sale_count')), 'net_centavos' => array_sum(array_column($rows, 'net_centavos')),
         ]];
     }

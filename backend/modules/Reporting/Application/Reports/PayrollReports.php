@@ -78,17 +78,18 @@ final readonly class PayrollReports
     }
 
     /**
-     * Employee shares and tax per employee for the pay dates in a month, with masked government IDs.
+     * Employee shares and tax per employee for the pay dates in a month, with masked government IDs (and, for an
+     * authorised export, the plain ones).
      *
      * @return Result
      */
-    public function remittances(string $month, ReportQuery $q): array
+    public function remittances(string $month, ReportQuery $q, bool $revealIds = false): array
     {
         $from = "{$month}-01";
         $to = (new \DateTimeImmutable($from))->format('Y-m-t');
         $sums = ['gross_centavos', 'sss_centavos', 'philhealth_centavos', 'pagibig_centavos', 'tax_centavos', 'net_centavos'];
 
-        return $this->perEmployee($from, $to, $sums, $q, withIds: true);
+        return $this->perEmployee($from, $to, $sums, $q, withIds: true, revealIds: $revealIds);
     }
 
     /**
@@ -132,7 +133,7 @@ final readonly class PayrollReports
      * @param  list<string>  $sums
      * @return Result
      */
-    private function perEmployee(string $from, string $to, array $sums, ReportQuery $q, bool $withIds = false): array
+    private function perEmployee(string $from, string $to, array $sums, ReportQuery $q, bool $withIds = false, bool $revealIds = false): array
     {
         $base = DB::table('rpt_payroll_entries')->whereBetween('pay_date', [$from, $to]);
         $grouped = (clone $base)->groupBy('employee_ulid')
@@ -142,8 +143,16 @@ final readonly class PayrollReports
             'entries' => (int) $r->entries,
         ] + self::ints($r, $sums))->all();
         if ($withIds && $rows !== []) {
-            $ids = $this->employees->governmentIds(array_values(array_map(fn (array $r) => $r['employee_id'], $rows)), false);
-            $rows = array_map(fn (array $r) => $r + ['government_ids' => $ids[$r['employee_id']] ?? ['sss' => null, 'tin' => null, 'philhealth' => null, 'pagibig' => null]], $rows);
+            /** @var list<string> $employeeUlids */
+            $employeeUlids = array_values(array_map(fn (array $r): string => $r['employee_id'], $rows));
+            $ids = $this->employees->governmentIds($employeeUlids, false);
+            $none = ['sss' => null, 'tin' => null, 'philhealth' => null, 'pagibig' => null];
+            // Plain IDs are for an authorised export only, with the columns ticked (ADR 035 item 11).
+            $plain = $revealIds ? $this->employees->governmentIds($employeeUlids, true) : [];
+            foreach ($rows as $i => $r) {
+                $ulid = $employeeUlids[$i];
+                $rows[$i] = $r + ['government_ids' => $ids[$ulid] ?? $none] + ($revealIds ? ['government_ids_plain' => $plain[$ulid] ?? $none] : []);
+            }
         }
         $totals = self::totals($base, $sums);
 

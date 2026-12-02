@@ -13,7 +13,6 @@ use Modules\Employees\Http\Organisation\OrganisationController;
 */
 Route::name('employees.')->prefix('employees')->group(function (): void {
     Route::get('/', [EmployeesController::class, 'index'])->middleware('permission:employees.read|employees.read_directory')->name('index');
-    Route::get('export', [EmployeesController::class, 'export'])->middleware(['permission:reports.employees', 'reauth', 'throttle:exports'])->name('export');
     Route::post('/', [EmployeesController::class, 'store'])->middleware(['permission:employees.manage', 'idempotent'])->name('store');
 
     Route::prefix('{employee}')->where(['employee' => '[0-9A-HJKMNP-TV-Z]{26}'])->group(function (): void {

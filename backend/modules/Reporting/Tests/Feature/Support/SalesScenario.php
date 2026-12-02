@@ -50,7 +50,8 @@ trait SalesScenario
     }
 
     /**
-     * Day 1 (3 Nov): T01 sells a discounted burger and fries (₱115) and a burger that is voided; T02 sells two fries.
+     * Day 1 (3 Nov): T01 sells a discounted burger and fries (₱115) and a burger that is voided, then takes an X
+     * reading; T02 sells two fries.
      * Day 3 (5 Nov): the fries of the first sale are refunded on T01.
      *
      * @return array{kept: string, voided: string, t2sale: string, refund: string}
@@ -62,13 +63,14 @@ trait SalesScenario
         $pid = $this->world['profile']['id'];
 
         $this->atTerminal($this->cashier1, $this->t1['id']);
-        $this->openShift(0)->assertCreated();
+        $shift = $this->openShift(0)->assertCreated()->json('data.id');
         $kept = $this->sell($pid, [['discount_code' => 'T_SCPWD', 'reference' => 'OSCA-0012345'] + $burger, ['discount_code' => 'T_SENIOR'] + $fries],
             [['method' => 'CASH', 'amount_centavos' => 20_000]], 11_500)->assertCreated()->json('data.sale_id');
         $voided = $this->sell($pid, [$burger], [['method' => 'EWALLET_EXTERNAL', 'amount_centavos' => 11_200, 'provider' => 'Maya', 'reference_no' => 'MY-1']], 11_200)
             ->assertCreated()->json('data.sale_id');
         $auth = $this->authorize($this->supervisor, 'void', ['sale_id' => $voided])->json('data.id');
         $this->postJson("/api/v1/pos/sales/{$voided}/void", ['reason' => 'Wrong order', 'authorization_id' => $auth], ['Idempotency-Key' => (string) Str::uuid()])->assertOk();
+        $this->postJson("/api/v1/pos/shifts/{$shift}/x-reading")->assertSuccessful();
 
         $this->atTerminal($this->cashier2, $this->t2['id']);
         $this->openShift(0)->assertCreated();

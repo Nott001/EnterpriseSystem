@@ -7,6 +7,7 @@ use Modules\Reporting\Application\Reports\SalesReports;
 use Modules\Reporting\Http\AccessReviewsController;
 use Modules\Reporting\Http\DashboardController;
 use Modules\Reporting\Http\EmployeeReportsController;
+use Modules\Reporting\Http\ExportsController;
 use Modules\Reporting\Http\PayrollReportsController;
 use Modules\Reporting\Http\SalesReportsController;
 
@@ -30,6 +31,15 @@ Route::prefix('reports')->name('reports.')->group(function (): void {
         Route::get('{review}', [AccessReviewsController::class, 'show'])->name('show');
         Route::patch('{review}', [AccessReviewsController::class, 'update'])->name('update');
         Route::post('{review}/sign-off', [AccessReviewsController::class, 'signOff'])->middleware('reauth')->name('sign-off');
+    });
+    // The export pipeline (spec 11 §4): any signed-in user, for their own exports. The report's own permission is
+    // checked when the export is requested (RequestExport).
+    Route::middleware('authenticated')->prefix('exports')->name('exports.')->group(function (): void {
+        Route::get('/', [ExportsController::class, 'index'])->name('index');
+        Route::post('/', [ExportsController::class, 'store'])->middleware(['reauth', 'throttle:exports'])->name('store');
+        Route::get('{export}', [ExportsController::class, 'show'])->name('show');
+        Route::get('{export}/download', [ExportsController::class, 'download'])->name('download');
+        Route::get('{export}/rows', [ExportsController::class, 'rows'])->name('rows');
     });
     foreach (array_keys(SalesReports::REPORTS) as $report) {
         Route::get("sales/{$report}", SalesReportsController::class)->middleware('permission:reports.sales')

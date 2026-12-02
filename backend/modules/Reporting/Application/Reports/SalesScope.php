@@ -38,7 +38,19 @@ final readonly class SalesScope
      */
     public function narrow(?string $terminalUlid): ?array
     {
-        $scope = $this->terminals();
+        return self::within($this->terminals(), $terminalUlid);
+    }
+
+    /**
+     * As narrow(), against a scope captured earlier (an export runs without a signed-in user).
+     *
+     * @param  ?list<string>  $scope
+     * @return ?list<string>
+     *
+     * @throws Forbidden TERMINAL_OUT_OF_SCOPE
+     */
+    public static function within(?array $scope, ?string $terminalUlid): ?array
+    {
         if ($terminalUlid === null) {
             return $scope;
         }

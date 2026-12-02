@@ -165,7 +165,6 @@ it('gives 403 to a user without audit.read', function (string $route, string $me
     ['/api/v1/audit-logs', 'GET'],
     ['/api/v1/audit-logs/01KB0NOPE00000000000000000', 'GET'],
     ['/api/v1/audit-logs/verify', 'POST'],
-    ['/api/v1/audit-logs/export', 'POST'],
 ]);
 
 it('needs a sign-in', function (): void {

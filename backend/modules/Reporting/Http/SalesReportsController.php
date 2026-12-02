@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Reporting\Application\Reports\ReportQuery;
 use Modules\Reporting\Application\Reports\SalesReports;
+use Modules\Reporting\Application\Reports\SalesScope;
 use Modules\Shared\Application\Exceptions\InvalidQueryParameter;
 use Modules\Shared\Domain\Clock;
 
@@ -18,7 +19,7 @@ final class SalesReportsController
 
     private const VIEWS = ['discounts' => ['types', 'lines'], 'payments' => ['methods', 'references']];
 
-    public function __construct(private readonly SalesReports $reports, private readonly Clock $clock) {}
+    public function __construct(private readonly SalesReports $reports, private readonly SalesScope $scope, private readonly Clock $clock) {}
 
     public function __invoke(Request $request, string $report): JsonResponse
     {
@@ -31,6 +32,7 @@ final class SalesReportsController
             throw new InvalidQueryParameter('INVALID_QUERY_PARAMETER', 'filter[view] must be one of '.implode(', ', self::VIEWS[$report] ?? []).'.', ['parameter' => 'filter[view]']);
         }
 
-        return self::report($this->reports->run($report, $query), $query);
+        // References stay masked on screen, whatever the caller holds (ADR 035 item 11).
+        return self::report($this->reports->run($report, $query, $this->scope->terminals()), $query);
     }
 }
