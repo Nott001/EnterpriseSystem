@@ -15,6 +15,8 @@ use Modules\Reporting\Application\Widgets\SecurityWidget;
 use Modules\Reporting\Application\Widgets\SystemWidget;
 use Modules\Reporting\Contracts\DashboardWidgetRegistry;
 use Modules\Reporting\Infrastructure\Console\HeadcountSnapshotCommand;
+use Modules\Reporting\Infrastructure\Console\RebuildCommand;
+use Modules\Reporting\Infrastructure\Console\ReconcileCommand;
 use Modules\Reporting\Infrastructure\DatabaseFailedJobs;
 use Modules\Reporting\Infrastructure\Listeners\ProjectHeadcount;
 use Modules\Reporting\Infrastructure\Listeners\ProjectPayRun;
@@ -65,7 +67,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([HeadcountSnapshotCommand::class]);
+            $this->commands([HeadcountSnapshotCommand::class, RebuildCommand::class, ReconcileCommand::class]);
         }
     }
 }

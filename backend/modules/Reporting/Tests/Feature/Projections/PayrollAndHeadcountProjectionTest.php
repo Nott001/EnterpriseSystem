@@ -32,6 +32,11 @@ it('projects each released entry once, with hours and the run\'s snapshots', fun
         ->and((int) $rows[0]->basic_hours_x100)->toBeGreaterThan(0)
         ->and((int) $rows[0]->net_centavos)->toBe((int) $released->net_centavos)
         ->and((int) $rows[0]->gross_centavos)->toBe((int) $released->gross_centavos);
+
+    $before = DB::table('rpt_payroll_entries')->get()->map(fn ($r) => (array) $r)->all();
+    $this->artisan('reporting:rebuild', ['projection' => 'payroll', '--from' => '2026-11-01', '--to' => '2026-11-30'])->assertSuccessful();
+    expect(DB::table('rpt_payroll_entries')->get()->map(fn ($r) => (array) $r)->all())->toBe($before)
+        ->and(DB::table('rpt_processed_events')->where('listener', 'payroll.released')->count())->toBe(1);
 });
 
 it('counts headcount, hires and separations for today by department and employment status', function (): void {
