@@ -63,6 +63,8 @@ final readonly class MfaRepository
     {
         DB::table('iam_mfa')->where('user_id', $userId)->delete();
         DB::table('iam_recovery_codes')->where('user_id', $userId)->delete();
+        // Devices trusted for the old authenticator stop skipping the code step (ADR 040 item 2).
+        DB::table('iam_trusted_devices')->where('user_id', $userId)->delete();
     }
 
     /** @param list<string> $codes Plain codes; stored as Argon2id hashes only. */

@@ -42,10 +42,11 @@ async function renderList(permissions, rows = [sampleListItem()], extra = {}) {
   );
   const container = document.createElement('div');
   document.body.append(container);
-  const page = createEmployeeListPage(() => ({ api: backend.api, session: peopleSession(permissions), raw }));
+  const reloadTo = vi.fn();
+  const page = createEmployeeListPage(() => ({ api: backend.api, session: peopleSession(permissions), raw, reloadTo }));
   await page.render(container, {});
   await flush();
-  return { container, calls: backend.calls, raw };
+  return { container, calls: backend.calls, raw, reloadTo };
 }
 
 const lastList = (calls) => calls.filter((c) => c.path === '/employees').at(-1);
@@ -66,6 +67,23 @@ describe('employee list page', () => {
     );
     expect(container.textContent).toContain('Dela Cruz, Maria S.');
     expect(container.textContent).toContain('Operations');
+  });
+
+  it('offers "view as" for employees with an active account, only to holders of users.view_as', async () => {
+    const rows = [sampleListItem({ has_account: true, account_user_id: '01KB0USR000000000000000001' })];
+    const plain = await renderList(['employees.read'], rows);
+    expect(plain.container.querySelector('[data-view-as]')).toBeNull();
+
+    document.body.replaceChildren();
+    const { container, calls, reloadTo } = await renderList(['employees.read', 'users.view_as'], rows, {
+      'POST /users/01KB0USR000000000000000001/view-as': { body: { data: {} } },
+    });
+    const button = /** @type {HTMLButtonElement} */ (container.querySelector('[data-view-as]'));
+    expect(button.getAttribute('aria-label')).toBe('View as Dela Cruz, Maria S.');
+    button.click();
+    await flush();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/users/01KB0USR000000000000000001/view-as')).toBe(true);
+    expect(reloadTo).toHaveBeenCalledWith('/');
   });
 
   it('shows directory-only users the number and name only, without filters or export', async () => {

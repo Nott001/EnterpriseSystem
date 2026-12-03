@@ -27,13 +27,14 @@ final class DatabaseUserDirectory implements UserDirectory
         return is_string($ulid) ? $ulid : null;
     }
 
-    public function withAnyPermission(array $permissions): array
+    public function withAnyPermission(array $permissions, bool $linkedToEmployee = false): array
     {
         if ($permissions === []) {
             return [];
         }
         $rows = DB::table('iam_users as u')
             ->where('u.status', 'active')
+            ->when($linkedToEmployee, fn ($q) => $q->whereNotNull('u.employee_ulid'))
             ->whereExists(fn ($q) => $q->select(DB::raw(1))
                 ->from('iam_user_roles as ur')
                 ->join('iam_role_permissions as rp', 'rp.role_id', '=', 'ur.role_id')

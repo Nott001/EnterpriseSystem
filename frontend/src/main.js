@@ -21,8 +21,9 @@ import { registerSales } from './modules/sales/register.js';
 import { configureAdminPages, registerSettingsNav } from './modules/settings/register.js';
 import { forbiddenPage, notFoundPage, serverErrorPage, unauthorizedPage } from './modules/errors/error-pages.js';
 import { routes } from './routes.js';
+import { mountViewAsBanner } from './modules/view-as/view-as.js';
 
-const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
+const appName = import.meta.env.VITE_APP_NAME || 'OmniProduct';
 
 // Module registrations (spec 06): nav entries and dashboard widgets. Later specs add theirs here.
 registerDashboard();
@@ -101,6 +102,7 @@ function resetFocusToDocumentStart() {
 
 await session.load();
 mountSessionControls(shell, { session, navigate: (path) => router.navigate(path) });
+mountViewAsBanner({ session, api });
 startIdleWatch({ session, navigate });
 // A signed-in user who has not acknowledged the current privacy notice sees the modal first.
 await privacyGate.check();

@@ -53,7 +53,7 @@ describe('<app-shell>', () => {
     const shell = mount();
     expect(shell.querySelector('header')).not.toBeNull();
     expect(shell.querySelector('nav[aria-label="Primary"]')).not.toBeNull();
-    expect(shell.querySelector('.app__brand-text').textContent).toBe('ERP-lite');
+    expect(shell.querySelector('.app__brand-text').textContent).toBe('OmniProduct');
   });
 
   it('starts with an empty nav and renders the groups given to setNav', () => {

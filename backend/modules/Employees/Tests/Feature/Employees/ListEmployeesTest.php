@@ -26,7 +26,7 @@ it('lists the full summary to HR, sorted by surname, with an account flag', func
 
     $response = $this->getJson('/api/v1/employees')->assertOk()->assertJsonPath('meta.page.total', 3);
     expect(array_column($response->json('data'), 'display_name'))->toBe(['Abad, Ana S.', 'Dela Cruz, Maria S.', 'Reyes, Jose S.'])
-        ->and(array_keys($response->json('data.0')))->toBe(['id', 'employee_no', 'display_name', 'department', 'position', 'employment_status', 'status', 'date_hired', 'has_photo', 'has_account'])
+        ->and(array_keys($response->json('data.0')))->toBe(['id', 'employee_no', 'display_name', 'department', 'position', 'employment_status', 'status', 'date_hired', 'has_photo', 'has_account', 'account_user_id'])
         ->and($response->json('data.2.has_account'))->toBeTrue()
         ->and($response->json('data.0.department'))->toBe(['id' => $this->maria->department->ulid, 'code' => 'OPS', 'name' => 'Operations']);
 });

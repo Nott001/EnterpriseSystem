@@ -22,6 +22,7 @@ import {
   ROOT_STATE,
   acknowledgePrivacyNotice,
   changeForcedPassword,
+  createEmployee,
   createUser,
   enrollMfa,
   expectPageBaseline,
@@ -258,7 +259,9 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
     ['other', 'CASHIER', 'E2E Cashier Two'],
     ['supervisor', 'SUPERVISOR', 'E2E Supervisor'],
   ]) {
-    const oneTime = await createUser(root, { username: name(key), displayName: display, roles: [role] });
+    // POS accounts must be linked to an employee (ADR 040 item 3).
+    const employeeId = await createEmployee(root, `${tag}${key}`);
+    const oneTime = await createUser(root, { username: name(key), displayName: display, roles: [role], employeeId });
     users[key] = await onboard(browser, testInfo, name(key), oneTime);
   }
   await call(root, 'put', `/catalog/terminals/${t1.id}/users`, {

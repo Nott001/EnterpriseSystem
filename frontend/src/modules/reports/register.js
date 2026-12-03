@@ -10,6 +10,7 @@ import {
   createHeadcountWidget,
   createPayrollStatusWidget,
   createPendingActionsWidget,
+  createSalesMonthWidget,
   createTodaySalesWidget,
   createTopProductsWidget,
 } from './widgets.js';
@@ -73,6 +74,7 @@ export function registerReports({ nav = navRegistry, widgets = widgetRegistry, s
     nav.register({ label, icon: iconId, route, permission, group: 'Reports', order: (i + 1) * 10 }),
   );
   widgets.register('today_sales', createTodaySalesWidget(session));
+  widgets.register('sales_month', createSalesMonthWidget(session));
   widgets.register('top_products', createTopProductsWidget(session));
   widgets.register('payroll_status', createPayrollStatusWidget(session));
   widgets.register('headcount', createHeadcountWidget(session));

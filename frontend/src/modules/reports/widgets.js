@@ -7,6 +7,9 @@
 import { html } from '../../core/html.js';
 import { formatMoney } from '../../core/regional.js';
 import { count, fact, icon, regionalOf, statusTag } from '../dashboard/widget-session.js';
+import { METHODS } from './shared.js';
+import { barChart, donutChart, share } from './svg-chart.js';
+import '../../styles/reports.css';
 
 /** @typedef {import('../dashboard/widget-session.js').WidgetSession} WidgetSession */
 /** @typedef {import('../../core/widget-registry.js').WidgetRenderer} WidgetRenderer */
@@ -62,6 +65,93 @@ export function createTodaySalesWidget(session) {
           ${fact('Open shifts', count(d.open_shifts))}
         </dl>
         ${session.can('reports.sales') ? link('/reports/sales', 'Open sales reports') : null}`;
+    },
+  };
+}
+
+/**
+ * A donut with its legend; the legend carries every number, so the ring is never the only place a value appears.
+ * @param {string} title
+ * @param {{ label: string, value: number }[]} points
+ * @param {(v: number) => string} format
+ * @param {string} empty
+ */
+function pie(title, points, format, empty) {
+  const total = points.reduce((sum, p) => sum + p.value, 0);
+  return html`<div>
+    <h3 class="dash-month__sub">${title}</h3>
+    ${
+      total === 0
+        ? html`<p class="dash-muted">${empty}</p>`
+        : html`<div class="dash-month__pie">
+            ${donutChart(points, { label: title, format })}
+            <ul class="chart-legend">
+              ${points.map(
+                (p, i) =>
+                  html`<li>
+                    <span
+                      class="${`chart-legend__swatch chart-legend__swatch--${(i % 6) + 1}`}"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="chart-legend__name">${p.label}</span>
+                    <span class="dash-muted">${format(p.value)} · ${share(p.value, total)}</span>
+                  </li>`,
+              )}
+            </ul>
+          </div>`
+    }
+  </div>`;
+}
+
+/** @param {WidgetSession} session @returns {WidgetRenderer} */
+export function createSalesMonthWidget(session) {
+  return {
+    title: 'Sales this month',
+    wide: true,
+    render(data) {
+      const d = obj(data);
+      const peso = money(session);
+      const fmt = (/** @type {number} */ v) => peso(v);
+      const days = Array.isArray(d.days) ? d.days : [];
+      const net = typeof d.net_centavos === 'number' ? d.net_centavos : 0;
+      const prev = typeof d.previous_net_centavos === 'number' ? d.previous_net_centavos : null;
+      const delta = prev === null ? null : net - prev;
+      const points = days.map((/** @type {any} */ x) => ({
+        label: String(x.date ?? '').slice(5),
+        value: typeof x.net_centavos === 'number' ? x.net_centavos : 0,
+      }));
+      const products = (Array.isArray(d.products) ? d.products : []).map((/** @type {any} */ p) => ({
+        label: String(p.name ?? ''),
+        value: typeof p.net_centavos === 'number' ? p.net_centavos : 0,
+      }));
+      const methods = (Array.isArray(d.payment_methods) ? d.payment_methods : []).map((/** @type {any} */ m) => ({
+        label: METHODS[/** @type {keyof typeof METHODS} */ (m.method)] ?? String(m.method ?? ''),
+        value: typeof m.amount_centavos === 'number' ? m.amount_centavos : 0,
+      }));
+      return html`<div class="dash-month" data-sales-month>
+        <dl class="dash-facts">
+          ${fact('Net sales, month to date', html`<span class="dash-num">${peso(net)}</span>`)}
+          ${fact('Sales', html`<span class="dash-num">${count(d.sale_count)}</span>`)}
+          ${fact(
+            'Same days last month',
+            html`${peso(prev)}${
+              delta === null
+                ? null
+                : html` <span class="dash-muted">(${delta >= 0 ? 'up' : 'down'} ${peso(Math.abs(delta))})</span>`
+            }`,
+          )}
+        </dl>
+        <div>
+          <h3 class="dash-month__sub">Net sales per day</h3>
+          <div class="report-chart-wrap">
+            ${barChart(points, { label: 'Net sales per day this month', format: fmt })}
+          </div>
+        </div>
+        <div class="dash-month__pies">
+          ${pie('Top products', products, fmt, 'No product sales this month.')}
+          ${pie('Payment methods', methods, fmt, 'No payments this month.')}
+        </div>
+      </div>`;
     },
   };
 }

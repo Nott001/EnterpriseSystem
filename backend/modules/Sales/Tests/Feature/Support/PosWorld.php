@@ -47,6 +47,7 @@ trait PosWorld
         if ($profileId !== null) {
             $this->putJson("/api/v1/catalog/terminals/{$terminal['id']}/profiles", ['profiles' => [['profile_id' => $profileId, 'is_default' => true]]])->assertOk();
         }
+        array_map(fn (UserRecord $u) => $this->linkToEmployee($u), $users);
         $this->putJson("/api/v1/catalog/terminals/{$terminal['id']}/users", ['user_ids' => array_map(fn (UserRecord $u) => $u->ulid, $users)])->assertOk();
 
         return $terminal;

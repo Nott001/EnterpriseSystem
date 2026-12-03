@@ -298,9 +298,9 @@ export async function acknowledgePrivacyNotice(page) {
 /**
  * Creates a user with the Super Admin's saved session and returns its one-time password.
  * @param {import('@playwright/test').APIRequestContext} request a context built with ROOT_STATE
- * @param {{ username: string, displayName: string, roles: string[] }} user
+ * @param {{ username: string, displayName: string, roles: string[], employeeId?: string }} user
  */
-export async function createUser(request, { username, displayName, roles }) {
+export async function createUser(request, { username, displayName, roles, employeeId }) {
   const state = await request.storageState();
   // Sanctum starts the session only for first-party requests, which it knows by Origin or Referer.
   const origin = process.env.E2E_BASE_URL ?? 'https://localhost';
@@ -319,11 +319,56 @@ export async function createUser(request, { username, displayName, roles }) {
       roles,
       initial_password: 'generated',
       reason: 'Spec 06 end-to-end test account (synthetic).',
+      ...(employeeId ? { employee_id: employeeId } : {}),
     },
   });
   expect(response.status(), await response.text()).toBe(201);
   const body = await response.json();
   return String(body.meta.one_time_password);
+}
+
+/**
+ * Registers a synthetic employee (with its own department and position) with the Super Admin's saved session and
+ * returns its id. POS accounts must be linked to an employee (ADR 040 item 3).
+ * @param {import('@playwright/test').APIRequestContext} request a context built with ROOT_STATE
+ * @param {string} tag unique per run, letters and digits
+ */
+export async function createEmployee(request, tag) {
+  const state = await request.storageState();
+  const origin = process.env.E2E_BASE_URL ?? 'https://localhost';
+  const xsrf = state.cookies.find((c) => c.name === 'XSRF-TOKEN')?.value ?? '';
+  const post = async (/** @type {string} */ path, /** @type {Record<string, unknown>} */ data) => {
+    const response = await request.post(`/api/v1${path}`, {
+      headers: {
+        Accept: 'application/json',
+        Origin: origin,
+        Referer: `${origin}/`,
+        'X-XSRF-TOKEN': decodeURIComponent(xsrf),
+        'Idempotency-Key': randomUUID(),
+      },
+      data,
+    });
+    expect(response.status(), await response.text()).toBe(201);
+    return (await response.json()).data;
+  };
+  const code = `E${tag}`.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 16);
+  const department = await post('/departments', { code, name: `E2E ${tag}` });
+  const position = await post('/positions', { code, title: 'E2E crew', department_id: department.id });
+  const employee = await post('/employees', {
+    first_name: 'Eve',
+    surname: `Tester ${tag.toLowerCase().replace(/[^a-z]/g, '') || 'x'}`,
+    sex: 'female',
+    birthdate: '1995-01-15',
+    civil_status: 'single',
+    department_id: department.id,
+    position_id: position.id,
+    employment_status: 'regular',
+    date_hired: '2026-01-05',
+    payroll_group: 'SEMI_MONTHLY',
+    basic_rate_centavos: 10_000,
+    default_basic_hours_x100: 8_800,
+  });
+  return String(employee.id);
 }
 
 /**

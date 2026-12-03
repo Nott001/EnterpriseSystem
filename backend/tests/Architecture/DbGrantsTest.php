@@ -102,6 +102,7 @@ it('hides secrets from app_readonly', function (string $sql): void {
     'MFA secret' => 'SELECT secret_enc FROM iam_mfa',
     'recovery code hash' => 'SELECT code_hash FROM iam_recovery_codes',
     'reset token hash' => 'SELECT token_hash FROM iam_password_resets',
+    'trusted device token hash' => 'SELECT token_hash FROM iam_trusted_devices',
     'employee TIN ciphertext' => 'SELECT tin_enc FROM hr_employees',
     'employee TIN blind index' => 'SELECT tin_bidx FROM hr_employees',
     'employee civil status (SPI)' => 'SELECT civil_status FROM hr_employees',

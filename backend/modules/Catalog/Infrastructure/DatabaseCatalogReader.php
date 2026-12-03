@@ -14,10 +14,13 @@ use Modules\Catalog\Contracts\TerminalLayout;
 use Modules\Catalog\Contracts\TerminalSummary;
 use Modules\Catalog\Domain\LinePricer;
 use Modules\Catalog\Infrastructure\Persistence\ProfileVersionRecord;
+use Modules\Identity\Contracts\UserDirectory;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
 final class DatabaseCatalogReader implements CatalogReader
 {
+    public function __construct(private readonly UserDirectory $users) {}
+
     public function layoutForTerminal(string $terminalUlid): ?TerminalLayout
     {
         $terminal = $this->terminal($terminalUlid);
@@ -129,14 +132,23 @@ final class DatabaseCatalogReader implements CatalogReader
         return $this->summaries(DB::table('cat_terminals')->where('ulid', $terminalUlid))[0] ?? null;
     }
 
+    /** Only accounts linked to an employee may operate a terminal (ADR 040 item 3); others get none. */
     public function terminalsForUser(string $userUlid): array
     {
+        if ($this->users->employeeUlidFor($userUlid) === null) {
+            return [];
+        }
+
         return $this->summaries(DB::table('cat_terminals')
             ->whereIn('id', fn ($q) => $q->select('terminal_id')->from('cat_terminal_users')->where('user_ulid', $userUlid)));
     }
 
     public function isAssigned(string $terminalUlid, string $userUlid): bool
     {
+        if ($this->users->employeeUlidFor($userUlid) === null) {
+            return false;
+        }
+
         return DB::table('cat_terminal_users as u')->join('cat_terminals as t', 't.id', '=', 'u.terminal_id')
             ->where('t.ulid', $terminalUlid)->where('u.user_ulid', $userUlid)->exists();
     }

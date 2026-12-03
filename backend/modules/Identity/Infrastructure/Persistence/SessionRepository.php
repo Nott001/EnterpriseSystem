@@ -38,8 +38,14 @@ final class SessionRepository
         return false;
     }
 
+    /**
+     * Ends the user's sessions. Every caller is a security event (password change or reset, disable, MFA reset,
+     * "sign out everywhere"), so the user's trusted devices are revoked too (ADR 040 item 2).
+     */
     public function deleteAllForUser(int $userId, ?string $exceptSessionId = null): int
     {
+        DB::table('iam_trusted_devices')->where('user_id', $userId)->delete();
+
         return DB::table('sessions')->where('user_id', $userId)
             ->when($exceptSessionId !== null, fn ($q) => $q->where('id', '!=', $exceptSessionId))
             ->delete();

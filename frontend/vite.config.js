@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 // ADR 016: synthetic default name; real names come from the environment.
-process.env.VITE_APP_NAME ??= 'ERP-lite';
+process.env.VITE_APP_NAME ??= 'OmniProduct';
 
 export default defineConfig({
   build: {

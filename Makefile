@@ -1,4 +1,4 @@
-# ERP-lite developer commands. Everything runs in Docker (ADR 013, ADR 014).
+# OmniProduct developer commands. Everything runs in Docker (ADR 013, ADR 014).
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 

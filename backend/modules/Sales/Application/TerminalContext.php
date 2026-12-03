@@ -17,7 +17,7 @@ final readonly class TerminalContext
      * The user's active terminals, the bound one (selected automatically when there is exactly one), the open shift on
      * it, and the user's own open shift anywhere.
      *
-     * @return array{terminals: list<TerminalSummary>, terminal: ?TerminalSummary, shift: ?ShiftRecord, own_shift: ?ShiftRecord}
+     * @return array{terminals: list<TerminalSummary>, terminal: ?TerminalSummary, shift: ?ShiftRecord, own_shift: ?ShiftRecord, employee_linked: bool}
      */
     public function context(): array
     {
@@ -44,11 +44,15 @@ final readonly class TerminalContext
             'terminal' => $current,
             'shift' => $current === null ? null : ShiftRecord::query()->where('terminal_ulid', $current->id)->where('status', 'open')->first(),
             'own_shift' => $own,
+            'employee_linked' => $user->employeeUlid !== null,
         ];
     }
 
     public function select(string $terminalUlid): void
     {
+        if ($this->session->user()->employeeUlid === null) {
+            throw SalesErrors::employeeNotLinked();
+        }
         $terminal = $this->session->usable($terminalUlid) ?? throw SalesErrors::terminalNotAssigned();
         $own = ShiftRecord::query()->where('cashier_user_ulid', $this->session->user()->ulid)->where('status', 'open')->first();
         if ($own !== null && $own->terminal_ulid !== $terminal->id) {

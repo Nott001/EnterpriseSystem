@@ -9,6 +9,7 @@ use Illuminate\Contracts\Session\Session;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditOutcome;
 use Modules\Audit\Contracts\AuditSubject;
+use Modules\Identity\Infrastructure\Persistence\TrustedDeviceRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Identity\ModuleServiceProvider;
 use Modules\Shared\Application\TransactionManager;
@@ -24,9 +25,19 @@ final readonly class MfaLoginService
         private AuditLogger $audit,
         private SignInCompleter $completer,
         private FailedAttempts $failures,
+        private TrustedDeviceRepository $trustedDevices,
     ) {}
 
     public function verify(Session $session, #[\SensitiveParameter] string $code, ?string $ip = null): LoginStatus
+    {
+        return $this->verifyCode($session, $code, $ip)->status;
+    }
+
+    /**
+     * Verifies the code; with $rememberDevice, also trusts this browser for TrustedDeviceRepository::DAYS so the
+     * next sign-in skips the code step (ADR 040 item 2). The plain token is returned once, for the cookie.
+     */
+    public function verifyCode(Session $session, #[\SensitiveParameter] string $code, ?string $ip = null, bool $rememberDevice = false): MfaVerification
     {
         $userId = $this->authSession->pendingUserId($session) ?? throw new AuthenticationException;
         $user = $this->users->findById($userId);
@@ -68,6 +79,15 @@ final readonly class MfaLoginService
             throw MfaVerifier::invalidCode();
         }
 
-        return LoginStatus::forStage($this->completer->complete($session, $user->fresh() ?? $user));
+        $token = null;
+        if ($rememberDevice) {
+            $token = $this->tx->run(function () use ($user, $subject): string {
+                $this->audit->record('auth.device_trusted', $subject);
+
+                return $this->trustedDevices->issue($user->id);
+            });
+        }
+
+        return new MfaVerification(LoginStatus::forStage($this->completer->complete($session, $user->fresh() ?? $user)), $token);
     }
 }

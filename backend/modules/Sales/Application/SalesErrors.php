@@ -17,6 +17,11 @@ final class SalesErrors
         return new Conflict('TERMINAL_NOT_SELECTED', 'Choose a terminal first.');
     }
 
+    public static function employeeNotLinked(): Forbidden
+    {
+        return new Forbidden('POS_EMPLOYEE_NOT_LINKED', 'Your account is not linked to an employee. Ask an administrator to link it before you use a POS terminal.');
+    }
+
     public static function terminalNotAssigned(): Forbidden
     {
         return new Forbidden('TERMINAL_NOT_ASSIGNED', 'You are not assigned to this terminal.');

@@ -267,6 +267,8 @@ const ACTIVITY = {
     denied: 'Sign-in blocked while the account was locked',
   },
   'auth.mfa_verified': { success: 'Verified with an authenticator code', failed: 'Wrong authenticator code entered' },
+  'auth.device_trusted': 'Remembered this device for 30 days',
+  'auth.mfa_trusted_device': 'Signed in from a remembered device without a code',
   'auth.locked': 'Account locked after too many failed sign-ins',
   'auth.logout': 'Signed out',
   'auth.reauth': { success: 'Confirmed identity for a sensitive action', failed: 'Identity confirmation failed' },

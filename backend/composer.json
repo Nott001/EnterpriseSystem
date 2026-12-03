@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "erp-lite/backend",
     "type": "project",
-    "description": "ERP-lite API: POS, HR and payroll (modular monolith).",
+    "description": "OmniProduct API: POS, HR and payroll (modular monolith).",
     "keywords": [],
     "license": "proprietary",
     "require": {

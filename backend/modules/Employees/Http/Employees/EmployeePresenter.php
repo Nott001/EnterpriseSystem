@@ -104,6 +104,8 @@ final readonly class EmployeePresenter
             'date_hired' => $e->date_hired,
             'has_photo' => $e->photo_key !== null,
             'has_account' => isset($accounts[$e->ulid]),
+            // The active linked account, for the admin's "view as" button (ADR 040 item 6).
+            'account_user_id' => isset($accounts[$e->ulid]) && $accounts[$e->ulid]->active ? $accounts[$e->ulid]->userUlid : null,
         ], $employees);
     }
 

@@ -24,7 +24,7 @@ while IFS=$'\t' read -r k v; do app[$k]="$v"; done < <(/usr/local/sbin/erp-param
 while IFS=$'\t' read -r k v; do deploy[$k]="$v"; done < <(/usr/local/sbin/erp-params deploy)
 
 # Application env file: only the app group, and only values that cannot break out of their quotes.
-app[APP_NAME]="${app[APP_NAME]:-ERP-lite}"
+app[APP_NAME]="${app[APP_NAME]:-OmniProduct}"
 app[APP_ENV]=staging
 app[APP_DEBUG]=false
 app[APP_VERSION]="$ID"

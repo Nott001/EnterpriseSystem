@@ -12,7 +12,15 @@ export const AUDIT_MODULES = [
   {
     module: 'auth',
     label: 'Sign-in',
-    actions: ['auth.login', 'auth.mfa_verified', 'auth.locked', 'auth.logout', 'auth.reauth'],
+    actions: [
+      'auth.login',
+      'auth.mfa_verified',
+      'auth.device_trusted',
+      'auth.mfa_trusted_device',
+      'auth.locked',
+      'auth.logout',
+      'auth.reauth',
+    ],
   },
   {
     module: 'mfa',
@@ -38,6 +46,8 @@ export const AUDIT_MODULES = [
       'user.mfa_reset',
       'user.password_reset_forced',
       'user.sessions_revoked',
+      'user.view_as_started',
+      'user.view_as_ended',
     ],
   },
   { module: 'settings', label: 'Settings', actions: ['settings.updated', 'settings.logo_updated'] },

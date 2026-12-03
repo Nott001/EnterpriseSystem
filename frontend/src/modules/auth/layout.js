@@ -48,10 +48,13 @@ function icon(id) {
  * @returns {DocumentFragment}
  */
 export function authLayout({ title, intro = null, body }) {
-  const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
+  const appName = import.meta.env.VITE_APP_NAME || 'OmniProduct';
   return html`<div class="auth">
     <div class="auth__brand">
-      <p class="auth__brand-name"><span class="app__brand-mark">${icon('i-grid')}</span>${appName}</p>
+      <p class="auth__brand-name">
+        <span class="brand-logo brand-logo--lg" aria-hidden="true"></span
+        ><span class="visually-hidden">${appName}</span>
+      </p>
       <p class="auth__tagline">Sell, schedule and pay your team from one place.</p>
       <p class="auth__lede">
         POS, employee records and payroll share one account. Sign in with the username your administrator gave you.

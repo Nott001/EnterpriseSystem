@@ -85,3 +85,51 @@ export function lineChart(points, options) {
   if (coords.length > 0) svg.append(el('polyline', { points: coords.join(' '), class: 'report-chart__line' }));
   return svg;
 }
+
+/**
+ * A donut chart: one ring segment per point, coloured `--chart-1` … `--chart-6` in order. Draw a legend beside it
+ * with the same numbers (the legend is the text alternative; the ring is decorative detail).
+ * @param {Point[]} points
+ * @param {ChartOptions} options
+ * @returns {SVGSVGElement}
+ */
+export function donutChart(points, { label, format = String }) {
+  const svg = /** @type {SVGSVGElement} */ (el('svg', { viewBox: '0 0 42 42', class: 'donut-chart', role: 'img' }));
+  const total = points.reduce((sum, p) => sum + Math.max(0, p.value), 0);
+  svg.setAttribute(
+    'aria-label',
+    total === 0
+      ? `${label}: no data.`
+      : `${label}: ${points.map((p) => `${p.label} ${format(p.value)} (${share(p.value, total)})`).join(', ')}.`,
+  );
+  svg.append(el('circle', { cx: 21, cy: 21, r: 15.915, class: 'donut-chart__track' }));
+  let offset = 25; // start at 12 o'clock
+  points.forEach((p, i) => {
+    if (total === 0 || p.value <= 0) return;
+    const pct = (p.value / total) * 100;
+    const seg = el('circle', {
+      cx: 21,
+      cy: 21,
+      r: 15.915,
+      class: `donut-chart__seg donut-chart__seg--${(i % 6) + 1}`,
+      'stroke-dasharray': `${pct.toFixed(3)} ${(100 - pct).toFixed(3)}`,
+      'stroke-dashoffset': offset.toFixed(3),
+    });
+    const title = el('title');
+    title.textContent = `${p.label}: ${format(p.value)} (${share(p.value, total)})`;
+    seg.append(title);
+    svg.append(seg);
+    offset -= pct;
+  });
+  return svg;
+}
+
+/**
+ * A value's share of the total as display text, one decimal ("42.5%"). Display only, never stored.
+ * @param {number} value
+ * @param {number} total
+ */
+export function share(value, total) {
+  if (total <= 0) return '0%';
+  return `${(Math.round((value * 1000) / total) / 10).toFixed(1)}%`;
+}

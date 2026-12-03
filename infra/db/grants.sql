@@ -43,6 +43,7 @@ GRANT UPDATE, DELETE ON `{{DB}}`.`iam_user_roles`      TO 'app_rw'@'%', 'app_ret
 GRANT UPDATE, DELETE ON `{{DB}}`.`iam_mfa`             TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`iam_recovery_codes`  TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE, DELETE ON `{{DB}}`.`iam_password_resets` TO 'app_rw'@'%', 'app_retention'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`iam_trusted_devices` TO 'app_rw'@'%', 'app_retention'@'%';
 -- Login attempts are never edited, only purged after 90 days.
 GRANT DELETE ON `{{DB}}`.`iam_login_attempts` TO 'app_rw'@'%', 'app_retention'@'%';
 
@@ -140,6 +141,7 @@ GRANT SELECT (`id`, `ulid`, `username`, `email_bidx`, `display_name`, `status`, 
 GRANT SELECT (`user_id`, `confirmed_at`, `last_used_step`) ON `{{DB}}`.`iam_mfa` TO 'app_readonly'@'%';
 GRANT SELECT (`id`, `user_id`, `used_at`) ON `{{DB}}`.`iam_recovery_codes` TO 'app_readonly'@'%';
 GRANT SELECT (`id`, `user_id`, `expires_at`, `used_at`, `created_at`) ON `{{DB}}`.`iam_password_resets` TO 'app_readonly'@'%';
+GRANT SELECT (`id`, `user_id`, `expires_at`, `last_used_at`, `created_at`) ON `{{DB}}`.`iam_trusted_devices` TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`hr_departments`        TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`hr_positions`          TO 'app_readonly'@'%';
 GRANT SELECT ON `{{DB}}`.`hr_employee_sequences` TO 'app_readonly'@'%';

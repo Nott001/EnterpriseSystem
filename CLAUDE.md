@@ -1,4 +1,4 @@
-# CLAUDE.md — ERP-lite (POS, HR, Payroll)
+# CLAUDE.md — OmniProduct (POS, HR, Payroll)
 
 Single-tenant web app on AWS. Claude acts as tech lead: plan, delegate to subagents, review, merge.
 

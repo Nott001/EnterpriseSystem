@@ -11,7 +11,7 @@ pest()->group('control:AUTH-01', 'control:CRY-03');
 
 const IAM_TABLES = [
     'iam_users', 'iam_roles', 'iam_permissions', 'iam_role_permissions', 'iam_user_roles',
-    'iam_mfa', 'iam_recovery_codes', 'iam_password_resets', 'iam_login_attempts',
+    'iam_mfa', 'iam_recovery_codes', 'iam_password_resets', 'iam_login_attempts', 'iam_trusted_devices',
 ];
 
 /** @param array<string, mixed> $overrides */
@@ -31,7 +31,7 @@ function iamUserRow(array $overrides = []): array
     ], $overrides);
 }
 
-it('creates the nine iam tables', function (): void {
+it('creates the ten iam tables', function (): void {
     $tables = collect(DB::connection('migrator')->select(
         "SELECT TABLE_NAME AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME LIKE 'iam\\_%'",
         [TestDatabase::name()],
@@ -77,7 +77,7 @@ it('declares cascading foreign keys so an administrative delete leaves no orphan
 
     expect($rules)->toBe([
         'iam_mfa' => 'CASCADE', 'iam_password_resets' => 'CASCADE',
-        'iam_recovery_codes' => 'CASCADE', 'iam_user_roles' => 'CASCADE',
+        'iam_recovery_codes' => 'CASCADE', 'iam_trusted_devices' => 'CASCADE', 'iam_user_roles' => 'CASCADE',
     ]);
 });
 

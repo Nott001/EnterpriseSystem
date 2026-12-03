@@ -35,7 +35,8 @@ function matrixCall(TestCase $test, string $method, string $uri, string $path): 
 // allowed call may fail for business reasons (404, 409, 412, 422, 428) but never with 401 or 403.
 it('enforces the seeded permission matrix on every permission route', function (string $role): void {
     $target = $this->makeUser(['EMPLOYEE'], ['username' => 'matrix.target', 'email' => 'target@example.test']);
-    $this->signInAs([$role]);
+    // Linked to an employee, as POS operators must be (ADR 040 item 3).
+    $this->linkToEmployee($this->signInAs([$role]));
     $this->satisfyReauth();
     config(['rate-limits.mfa.per_minute' => 1000, 'rate-limits.api.per_minute' => 1000]);
 
@@ -46,6 +47,10 @@ it('enforces the seeded permission matrix on every permission route', function (
         $allowed = AuthorizationMatrix::allows($r['permissions'], $granted);
         $response = matrixCall($this, $r['method'], $r['uri'], AuthorizationMatrix::path($r['uri'], $target->ulid));
         $status = $response->getStatusCode();
+        if ($r['uri'] === 'api/v1/users/{id}/view-as' && $status === 200) {
+            // "View as" (ADR 040 item 6) switches the session to the target; leave it before the next route.
+            $this->deleteJson('/api/v1/auth/view-as')->assertNoContent();
+        }
         // Non-JSON answers (the audit CSV export streams text/csv) carry no problem code.
         $code = str_contains((string) $response->headers->get('Content-Type'), 'json') ? $response->json('code') : null;
         $label = "{$role} {$r['method']} {$r['uri']} → {$status} {$code}";

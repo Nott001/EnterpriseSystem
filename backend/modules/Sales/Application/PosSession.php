@@ -35,6 +35,10 @@ final readonly class PosSession
 
     public function terminal(): TerminalSummary
     {
+        if ($this->user()->employeeUlid === null) {
+            $this->sessionTerminal->clear();
+            throw SalesErrors::employeeNotLinked();
+        }
         $ulid = $this->sessionTerminal->current() ?? throw SalesErrors::terminalNotSelected();
         $terminal = $this->usable($ulid);
         if ($terminal === null) {

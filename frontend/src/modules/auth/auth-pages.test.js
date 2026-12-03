@@ -70,9 +70,24 @@ describe('MFA page', () => {
   it('verifies the code and continues to next', async () => {
     const t = setup(createMfaPage, '/login/mfa?next=%2Fadmin%2Fusers');
     await t.submit({ code: '123 456' });
-    expect(t.api.post).toHaveBeenCalledWith('/auth/mfa/verify', { code: '123456' }, { skipAuthHandler: true });
+    expect(t.api.post).toHaveBeenCalledWith(
+      '/auth/mfa/verify',
+      { code: '123456', remember_device: false },
+      { skipAuthHandler: true },
+    );
     expect(t.session.load).toHaveBeenCalled();
     expect(t.navigate).toHaveBeenCalledWith('/admin/users', { replace: true });
+  });
+
+  it('asks the server to remember this device when the box is ticked', async () => {
+    const t = setup(createMfaPage, '/login/mfa');
+    /** @type {HTMLInputElement} */ (t.container.querySelector('[name="remember_device"]')).checked = true;
+    await t.submit({ code: '123456' });
+    expect(t.api.post).toHaveBeenCalledWith(
+      '/auth/mfa/verify',
+      { code: '123456', remember_device: true },
+      { skipAuthHandler: true },
+    );
   });
 
   it('goes on to the password change when the server says so', async () => {
@@ -118,7 +133,11 @@ describe('MFA page', () => {
     expect(input.getAttribute('inputmode')).toBe('text');
     expect(input.hasAttribute('pattern')).toBe(false);
     await t.submit({ code: ' abcd-efgh ' });
-    expect(t.api.post).toHaveBeenCalledWith('/auth/mfa/verify', { code: 'abcd-efgh' }, { skipAuthHandler: true });
+    expect(t.api.post).toHaveBeenCalledWith(
+      '/auth/mfa/verify',
+      { code: 'abcd-efgh', remember_device: false },
+      { skipAuthHandler: true },
+    );
   });
 
   it('rejects a malformed code without calling the server', async () => {

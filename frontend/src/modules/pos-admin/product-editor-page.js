@@ -94,6 +94,24 @@ function detailsForm(p, manage) {
       ><input type="checkbox" name="discount_eligible" /> Customer discounts (Senior, Employee…) may apply</label
     >
     <label class="check-line"><input type="checkbox" name="active" /> Active</label>
+    ${
+      creating
+        ? html`<div class="field">
+            <label class="field__label" for="product-new-image">Image (optional)</label>
+            <input
+              class="input"
+              type="file"
+              id="product-new-image"
+              name="new_image"
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby="product-new-image-hint"
+            />
+            <span class="field__hint" id="product-new-image-hint"
+              >JPEG, PNG or WebP, up to 5 MB. POS tiles show it; without one they show the initials.</span
+            >
+          </div>`
+        : null
+    }
     ${manage ? html`<div class="btn-row"><button type="submit" class="btn btn--primary">${creating ? 'Create product' : 'Save details'}</button></div>` : null}
   </form>`;
 }
@@ -617,6 +635,8 @@ export function createProductEditorPage(getDeps = posAdminDeps) {
           if (!body.sku) errors.sku = 'Enter a SKU.';
           if (body.base_price_centavos === null) errors.base_price_centavos = 'Enter a price.';
           if (type === 'bundle' && ppm === null) errors.bundle_discount_ppm = 'Enter a percentage from 0 to 100.';
+          const newImage = /** @type {HTMLInputElement | null} */ (form.elements.namedItem('new_image'))?.files?.[0];
+          if (newImage && newImage.size > MAX_IMAGE_BYTES) errors.new_image = 'Choose an image of 5 MB or less.';
           if (Object.keys(errors).length) return showFieldErrors(form, alert, errors);
           try {
             if (product) {
@@ -625,7 +645,22 @@ export function createProductEditorPage(getDeps = posAdminDeps) {
               await reload();
             } else {
               const created = (await deps.api.post('/catalog/products', { type, ...body })).data;
-              toast.show({ message: `${created.name} created.`, tone: 'success' });
+              let message = `${created.name} created.`;
+              /** @type {'success' | 'warning'} */
+              let tone = 'success';
+              if (newImage) {
+                // The product exists now; a failed upload only costs the image, which can be added on the next page.
+                const upload = new FormData();
+                upload.append('image', newImage);
+                try {
+                  await deps.api.post(`/catalog/products/${created.id}/image`, upload);
+                  message = `${created.name} created with its image.`;
+                } catch (error) {
+                  message = `${created.name} created, but the image was not saved: ${errorText(error)}`;
+                  tone = 'warning';
+                }
+              }
+              toast.show({ message, tone });
               goTo(deps, `/pos-admin/products/${created.id}`);
             }
           } catch (error) {

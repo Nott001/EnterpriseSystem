@@ -7,7 +7,7 @@ test.describe('error pages', () => {
     test(`${path} explains the problem and offers "${action}"`, async ({ page }) => {
       await open(page, path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-      await expect(page).toHaveTitle(`${heading} · ERP-lite`);
+      await expect(page).toHaveTitle(`${heading} · OmniProduct`);
       await expect(page.locator('main p').first()).not.toBeEmpty();
       const primary = page.locator('main').getByRole(action === 'Go to home' ? 'link' : 'button', { name: action });
       await expect(primary).toBeVisible();

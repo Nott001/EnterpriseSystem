@@ -171,3 +171,110 @@
 .print-report__table th {
   white-space: nowrap;
 }
+
+/* ---------- Dashboard: this month's sales (ADR 040 item 4) ---------- */
+.dash-month {
+  display: grid;
+  gap: var(--space-5);
+}
+.dash-month__pies {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 720px) {
+  .dash-month__pies {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dash-month__pie {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+.dash-month__sub {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.donut-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.donut-chart__track,
+.donut-chart__seg {
+  fill: none;
+  stroke-width: 7;
+}
+.donut-chart__track {
+  stroke: var(--track);
+}
+.donut-chart__seg--1 {
+  stroke: var(--chart-1);
+}
+.donut-chart__seg--2 {
+  stroke: var(--chart-2);
+}
+.donut-chart__seg--3 {
+  stroke: var(--chart-3);
+}
+.donut-chart__seg--4 {
+  stroke: var(--chart-4);
+}
+.donut-chart__seg--5 {
+  stroke: var(--chart-5);
+}
+.donut-chart__seg--6 {
+  stroke: var(--chart-6);
+}
+.chart-legend {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.chart-legend li {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+.chart-legend__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chart-legend__swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+}
+.chart-legend__swatch--1 {
+  background: var(--chart-1);
+}
+.chart-legend__swatch--2 {
+  background: var(--chart-2);
+}
+.chart-legend__swatch--3 {
+  background: var(--chart-3);
+}
+.chart-legend__swatch--4 {
+  background: var(--chart-4);
+}
+.chart-legend__swatch--5 {
+  background: var(--chart-5);
+}
+.chart-legend__swatch--6 {
+  background: var(--chart-6);
+}
+@media (forced-colors: active) {
+  .chart-legend__swatch {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}

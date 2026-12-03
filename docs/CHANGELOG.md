@@ -1,9 +1,31 @@
 # Changelog
 
-All notable changes to ERP-lite. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+All notable changes to OmniProduct (formerly ERP-lite). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added — OmniProduct polish (ADR 040)
+
+- **OmniProduct name and logo.** The app is now called OmniProduct everywhere users see it. The new wordmark
+  follows the light and dark themes (a CSS mask), the ✦ star appears on the icon rail and very narrow phones, and
+  the favicon is new.
+- **Remember this device.** A checkbox on the authentication code step skips the code for 30 days on that browser
+  (the password is still required). It is revoked on a password change or reset, MFA reset, disable and "sign out
+  everywhere". New table: `iam_trusted_devices`.
+- **Dashboard charts.** The "Sales this month" widget shows net sales per day, the change against last month, the
+  top products' share and the payment-method split.
+- **View as.** Admins (`users.view_as`) can see the app as a non-privileged user from the employee list. The view
+  is read-only, lasts at most 30 minutes, masks personal data and pay amounts, and is audited.
+- **Privacy notice.** A full Data Privacy Act notice is published as version 1 once a Super Admin exists.
+- **Product image at creation.** The "New product" form takes an optional image.
+
+### Changed
+
+- Only accounts linked to an employee can be assigned to, or operate, a POS terminal. The demo accounts are now
+  linked to demo employees.
+- The header has a solid surface, a visible bottom border and a shadow that deepens on scroll. The sidebar has a
+  right border.
 
 ### Added — Spec 12: Privacy and compliance operations
 

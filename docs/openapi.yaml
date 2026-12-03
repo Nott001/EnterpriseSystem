@@ -241,8 +241,32 @@ paths:
                   type: string
                   maxLength: 32
                   description: 6-digit TOTP code or a recovery code.
+                remember_device:
+                  type: boolean
+                  description: >-
+                    Trust this browser for 30 days (ADR 040 item 2). On success the answer sets the HttpOnly, Secure,
+                    SameSite=Strict `__Host-trusted_device` cookie; with it, the next sign-in skips the code step
+                    (the password is still checked). Revoked on a password change or reset, MFA reset, disable and
+                    "sign out everywhere".
               required:
               - code
+  /auth/view-as:
+    delete:
+      operationId: deleteAuthViewAs
+      tags:
+      - Auth
+      summary: Leave "view as" and return to your own account (ADR 040 item 6).
+      description: Ends the read-only view of another user, clears any POS terminal chosen during it, and audits the end.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '204':
+          description: Back to your own account (also when you were not viewing as anyone).
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /auth/logout:
     post:
       operationId: postAuthLogout
@@ -1117,6 +1141,60 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /users/{id}/view-as:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: startViewAs
+      tags:
+      - Identity
+      summary: View the app as this user, read-only, for 30 minutes (ADR 040 item 6).
+      description: >-
+        The session answers as the user (GET /auth/me shows them, with `viewing_as` naming the admin). Every write
+        except DELETE /auth/view-as, sign-out and choosing a POS terminal answers 403 VIEW_AS_READ_ONLY; files,
+        exports and the user's own security data answer 403 VIEW_AS_HIDDEN; personal data and payroll amounts are
+        masked. Refused for yourself, disabled accounts and users holding a privileged role, users.manage or
+        users.view_as.
+      x-permission: users.view_as
+      x-rate-limit: mfa
+      x-audited: true
+      responses:
+        '200':
+          description: Viewing as the user until `expires_at`.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            $ref: '#/components/schemas/Ulid'
+                          display_name:
+                            type: string
+                      expires_at:
+                        type: string
+                        format: date-time
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /users/{id}/revoke-sessions:
     parameters:
     - name: id

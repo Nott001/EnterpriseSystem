@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Modules\Identity\Infrastructure\Auth\SessionKeys;
 use Modules\Identity\Infrastructure\Auth\SessionStage;
 use Modules\Identity\Infrastructure\Persistence\RoleRepository;
@@ -41,6 +42,17 @@ trait SignsIn
             mustChangePassword: $attributes['must_change_password'] ?? false,
         );
         app(RoleRepository::class)->setRoles($user->id, $roleCodes, null, null);
+
+        return $user;
+    }
+
+    /** Links the account to a synthetic employee ULID, as POS terminal operators must be (ADR 040 item 3). */
+    protected function linkToEmployee(UserRecord $user): UserRecord
+    {
+        if ($user->employee_ulid === null) {
+            $user->employee_ulid = (string) Str::ulid();
+            $user->save();
+        }
 
         return $user;
     }

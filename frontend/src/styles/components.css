@@ -1412,8 +1412,36 @@ body:has(dialog.modal[open]) {
   top: 0;
   z-index: var(--z-sticky);
   height: var(--topbar-h);
-  background: color-mix(in srgb, var(--bg-app-solid) 88%, transparent);
-  backdrop-filter: blur(8px);
+  /* A solid bar with a visible edge, so the header never blends into the page behind it. */
+  background: var(--surface);
+  border-bottom: 1px solid var(--header-border);
+  box-shadow: var(--header-shadow);
+  transition: box-shadow var(--dur) var(--ease);
+}
+html[data-scrolled] .app__brand,
+html[data-scrolled] .app__top {
+  box-shadow: var(--header-shadow-scrolled);
+}
+
+/* The OmniProduct wordmark, drawn as a mask so it takes the theme's strong text colour (light and dark). */
+.brand-logo {
+  display: inline-block;
+  flex: none;
+  height: 22px;
+  aspect-ratio: 655 / 143;
+  background-color: var(--text-strong);
+  -webkit-mask: url('/brand/omniproduct-logo.png') center / contain no-repeat;
+  mask: url('/brand/omniproduct-logo.png') center / contain no-repeat;
+}
+.brand-logo--lg {
+  height: 40px;
+  background-color: var(--primary-text);
+}
+@media (forced-colors: active) {
+  .brand-logo {
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 .app__brand {
   grid-area: brand;
@@ -1442,10 +1470,14 @@ body:has(dialog.modal[open]) {
   place-items: center;
 }
 .app__brand-text {
+  display: flex;
+  align-items: center;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+/* The star mark stands in for the wordmark only where the wordmark is hidden. */
+.app__brand-mark {
+  display: none;
 }
 .app__top {
   grid-area: top;
@@ -1697,6 +1729,9 @@ body:has(dialog.modal[open]) {
     justify-content: center;
     padding: 0;
   }
+  .app__brand-mark {
+    display: grid;
+  }
   .app__brand-text {
     position: absolute;
     width: 1px;
@@ -1720,6 +1755,10 @@ body:has(dialog.modal[open]) {
     gap: var(--space-4);
     height: calc(100dvh - var(--topbar-h));
     padding: var(--space-1) var(--space-2) var(--space-4);
+    border-right: 1px solid var(--border);
+  }
+  .app__brand {
+    border-right: 1px solid var(--border);
   }
   .app__main {
     padding: var(--space-1) var(--space-4) var(--space-6) var(--space-5);
@@ -1772,6 +1811,9 @@ body:has(dialog.modal[open]) {
   .app__brand {
     justify-content: flex-start;
     padding: 0 var(--space-6);
+  }
+  .app__brand-mark {
+    display: none;
   }
   .app__brand-text {
     position: static;
@@ -2254,6 +2296,9 @@ body:has(dialog.modal[open]) {
 
 /* The narrowest phones: keep the brand mark, hide its text (still the link's name). */
 @media not all and (min-width: 400px) {
+  .app__brand .app__brand-mark {
+    display: grid;
+  }
   .app__brand .app__brand-text {
     position: absolute;
     width: 1px;
@@ -2531,4 +2576,33 @@ body:has(dialog.drawer[open]) {
       opacity: 0;
     }
   }
+}
+
+/* ---------- "View as" bar (ADR 040 item 6): fixed to the bottom, after the skip link in the DOM ---------- */
+.view-as-bar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: calc(var(--z-toast) - 1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  padding-bottom: max(var(--space-2), env(safe-area-inset-bottom));
+  background: var(--caution-soft);
+  color: var(--caution-text);
+  border-top: 2px solid var(--caution-text);
+  box-shadow: var(--shadow-3);
+}
+.view-as-bar__text {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.view-as-bar .btn {
+  min-height: 44px;
+}
+html[data-view-as] body {
+  padding-bottom: 7rem;
 }
