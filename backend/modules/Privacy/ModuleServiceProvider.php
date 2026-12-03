@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace Modules\Privacy;
 
+use Illuminate\Container\Container;
+use Modules\Privacy\Application\Registry\PrivacyParticipants;
 use Modules\Privacy\Contracts\NoticeAcknowledgments;
 use Modules\Privacy\Infrastructure\DatabaseNoticeAcknowledgments;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
+use Modules\Shared\Application\Privacy\Anonymizer;
+use Modules\Shared\Application\Privacy\PersonalDataProvider;
+use Modules\Shared\Application\Privacy\RetentionHandler;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
@@ -17,6 +22,20 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public array $singletons = [
         NoticeAcknowledgments::class => DatabaseNoticeAcknowledgments::class,
     ];
+
+    public function register(): void
+    {
+        $this->app->singleton(PrivacyParticipants::class, static function (Container $app): PrivacyParticipants {
+            /** @var list<PersonalDataProvider> $providers */
+            $providers = $app->tagged('privacy.providers');
+            /** @var list<RetentionHandler> $handlers */
+            $handlers = $app->tagged('privacy.retention_handlers');
+            /** @var list<Anonymizer> $anonymizers */
+            $anonymizers = $app->tagged('privacy.anonymizers');
+
+            return new PrivacyParticipants($providers, $handlers, $anonymizers);
+        });
+    }
 
     public function boot(): void
     {
