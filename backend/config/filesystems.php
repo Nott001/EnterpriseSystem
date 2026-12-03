@@ -38,7 +38,8 @@ return [
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
             'region' => env('AWS_DEFAULT_REGION', 'ap-southeast-1'),
-            'bucket' => env('AWS_EXPORTS_BUCKET', env('AWS_BUCKET')),
+            // An empty AWS_EXPORTS_BUCKET (as in .env.example) means the main bucket, not a bucket named ''.
+            'bucket' => env('AWS_EXPORTS_BUCKET') ?: env('AWS_BUCKET'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'root' => 'exports',

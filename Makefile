@@ -82,6 +82,8 @@ build: ## Production build of the SPA
 e2e: ## Reset erp_dev, create e2e.root, build the SPA with the gallery, run the Playwright matrix against https://nginx
 	@# ADR: e2e resets erp_dev (synthetic data only) so the scenario can create its Super Admin every run.
 	$(MAKE) fresh
+	@# The worker may have started before composer install or the fresh database; start it clean.
+	$(DC) restart queue scheduler
 	@mkdir -p frontend/e2e/.auth && rm -f frontend/e2e/.auth/*.json
 	@$(ARTISAN) iam:create-super-admin --username=e2e.root --email=root@example.test --display-name='E2E Root' \
 	  | sed -n 's/^One-time password: //p' | tr -d '\r' \
