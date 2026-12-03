@@ -1106,6 +1106,41 @@ paths:
                   maxLength: 500
               required:
               - reason
+  /users/{id}/one-time-password:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: resetUserWithOneTimePassword
+      tags:
+      - Identity
+      summary: Reset a password to a one-time password.
+      description: >-
+        ADR 041. Sets a generated one-time password that the user must change at the next sign-in, ends their
+        sessions, trusted devices and open reset links, and returns the password once in `meta.one_time_password`
+        (`Cache-Control: no-store`). Refused for your own account and, without `users.grant_privileged`, for a
+        privileged account. Needs a recent re-authentication.
+      x-permission: users.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The updated user, with the one-time password in `meta.one_time_password`.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
   /users/{id}/force-password-reset:
     parameters:
     - name: id

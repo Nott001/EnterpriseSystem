@@ -24,6 +24,7 @@ import { getAppContext } from '../auth/context.js';
  * @property {ApiClient} api
  * @property {IdentitySession} session
  * @property {(path: string) => unknown} [navigate] The router's navigate; defaults to a history push.
+ * @property {(path: string) => void} [reloadTo] A full page load ("view as" starts fresh); tests pass a spy.
  */
 
 /** @typedef {() => IdentityDeps} GetDeps */

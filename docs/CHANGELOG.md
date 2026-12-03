@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — user page tools (ADR 041)
+
+- **Linked employee on the user page.** Link an existing account to an employee, or remove the link, with a reason.
+- **Reset with a one-time password.** An administrator gets a new password to hand over in person, shown once; the
+  user must change it at the next sign-in. Works for accounts whose email cannot receive a reset link.
+- **"View as" on the user page**, next to "Back to users".
+
 ### Fixed
 
 - **"View as" no longer shows the privacy acknowledgment.** The page skipped the server's rule and asked the

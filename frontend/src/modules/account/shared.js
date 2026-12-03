@@ -286,6 +286,7 @@ const ACTIVITY = {
   'user.unlocked': 'User account unlocked',
   'user.mfa_reset': 'Two-step verification reset by an administrator',
   'user.password_reset_forced': 'Password change required by an administrator',
+  'user.password_reset_one_time': 'Password reset to a one-time password by an administrator',
   'user.sessions_revoked': 'All sessions signed out by an administrator',
   'session.revoked': 'Signed out of another device',
 };

@@ -7,6 +7,9 @@
  *   reason for privileged changes) and the account actions, each confirmed first. Your own
  *   roles and status are not offered (AC-05).
  * - The extension area renders `extensions` generically (spec 08 fills it).
+ * - ADR 041: with `users.manage` and `employees.read_directory`, a "Linked employee" card links the account to an
+ *   employee or removes the link (with a reason); "Reset with a one-time password" shows a new password once; with
+ *   `users.view_as`, "View as" opens the app as this user (ADR 040 item 6).
  */
 import { extensionRenderer } from './extension-renderers.js';
 import { announce } from '../../core/a11y.js';
@@ -26,9 +29,12 @@ import {
   mfaTag,
   roleTags,
   showAlert,
+  showSecrets,
   statusTag,
   withFieldErrors,
 } from '../account/shared.js';
+import { startViewAs } from '../view-as/view-as.js';
+import { createEmployeePicker } from './employee-picker.js';
 import { createRoleChooser } from './role-chooser.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
@@ -104,6 +110,15 @@ const ACTIONS = [
     when: () => true,
   },
   {
+    path: 'one-time-password',
+    label: 'Reset with a one-time password',
+    title: 'Reset with a one-time password?',
+    body: 'A new password is shown to you once. Give it to the user in person; they must change it when they sign in. They are signed out everywhere.',
+    confirmLabel: 'Reset password',
+    done: 'Password reset. The user must change it at the next sign-in.',
+    when: () => true,
+  },
+  {
     path: 'revoke-sessions',
     label: 'Sign out everywhere',
     title: 'Sign out everywhere?',
@@ -166,7 +181,13 @@ export function createUserDetailPage(getDeps = identityDeps) {
             <h1 class="page-head__title" data-title></h1>
             <p class="page-head__sub num" data-username></p>
           </div>
-          <div class="page-head__actions"><a class="btn btn--neutral" href="/admin/users">Back to users</a></div>
+          <div class="page-head__actions">
+            <button type="button" class="btn btn--neutral" data-view-as hidden>
+              <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-eye"></use></svg>
+              <span>View as</span>
+            </button>
+            <a class="btn btn--neutral" href="/admin/users">Back to users</a>
+          </div>
         </div>
         <div class="detail-grid">
           <section class="card" aria-labelledby="user-details-title">
@@ -174,6 +195,7 @@ export function createUserDetailPage(getDeps = identityDeps) {
             <div class="card__body" data-details></div>
           </section>
           <div data-profile-slot></div>
+          <div data-employee-slot></div>
           <div data-roles-slot></div>
           <div data-actions-slot></div>
           <div data-extensions class="stack"></div>
@@ -184,6 +206,25 @@ export function createUserDetailPage(getDeps = identityDeps) {
       const detailsEl = /** @type {HTMLElement} */ (fragment.querySelector('[data-details]'));
       const rolesSlot = /** @type {HTMLElement} */ (fragment.querySelector('[data-roles-slot]'));
       const actionsSlot = /** @type {HTMLElement} */ (fragment.querySelector('[data-actions-slot]'));
+      const employeeSlot = /** @type {HTMLElement} */ (fragment.querySelector('[data-employee-slot]'));
+
+      // ----- View as (ADR 040 item 6); the server refuses privileged accounts -----
+      const viewAs = /** @type {HTMLButtonElement} */ (fragment.querySelector('[data-view-as]'));
+      if (deps.session.can('users.view_as') && !self && user.status === 'active') {
+        viewAs.hidden = false;
+        viewAs.setAttribute('aria-label', `View as ${user.display_name || user.username}`);
+        viewAs.addEventListener('click', async () => {
+          viewAs.disabled = true;
+          try {
+            await startViewAs(deps.api, user.id, deps.reloadTo);
+          } catch (error) {
+            toast.show({ message: errorText(error), tone: 'danger' });
+            viewAs.disabled = false;
+          }
+        });
+      } else {
+        viewAs.remove();
+      }
 
       const drawSummary = () => {
         titleEl.textContent = user.display_name || user.username;
@@ -266,6 +307,78 @@ export function createUserDetailPage(getDeps = identityDeps) {
         bindings.push(binding);
         /** @type {HTMLElement} */ (fragment.querySelector('[data-profile-slot]')).replaceWith(card);
       }
+
+      // ----- Linked employee (ADR 041) -----
+      /** @type {FormBinding | null} */
+      let employeeBinding = null;
+      const drawEmployee = async () => {
+        if (employeeBinding) {
+          bindings = bindings.filter((b) => b !== employeeBinding);
+          employeeBinding.destroy();
+        }
+        const picker = createEmployeePicker({
+          api: deps.api,
+          can: (code) => deps.session.can(code),
+          preselect: user.employee_id ?? null,
+          mode: 'edit',
+        });
+        const card = html`<section class="card" aria-labelledby="user-employee-title">
+          <div class="card__head">
+            <h2 class="card__title" id="user-employee-title" tabindex="-1">Linked employee</h2>
+          </div>
+          <div class="card__body">
+            <form class="stack" data-form="employee" novalidate>
+              ${formAlert()}
+              <div data-picker></div>
+              <div class="btn-row"><button type="submit" class="btn btn--primary">Save link</button></div>
+            </form>
+          </div>
+        </section>`;
+        /** @type {HTMLElement} */ (card.querySelector('[data-picker]')).replaceWith(picker.fragment);
+        const form = /** @type {HTMLFormElement} */ (card.querySelector('form'));
+        const alert = /** @type {HTMLElement} */ (form.querySelector('[data-form-alert]'));
+        const binding = bindForm(form, {
+          onSubmit: async () => {
+            showAlert(alert, '');
+            if (!picker.changed()) return;
+            const reason = picker.reason();
+            if (!reason) {
+              binding.setErrors({ link_reason: 'Enter a reason for changing the employee link.' });
+              return;
+            }
+            try {
+              const result = await deps.api.patch(
+                path,
+                { employee_id: picker.value(), reason },
+                { ifMatch: etag ?? undefined },
+              );
+              update(result.data, result.etag);
+              binding.markClean();
+              const message = picker.value()
+                ? 'The account is linked to the employee.'
+                : 'The employee link was removed.';
+              toast.show({ message, tone: 'success' });
+              await drawEmployee();
+              /** @type {HTMLElement | null} */ (employeeSlot.querySelector('#user-employee-title'))?.focus();
+            } catch (error) {
+              if (error instanceof ApiError && error.status === 412) {
+                showAlert(alert, STALE_MESSAGE);
+                return;
+              }
+              const mapped = withFieldErrors(error, {
+                EMPLOYEE_NOT_FOUND: 'employee_id',
+                EMPLOYEE_ALREADY_LINKED: 'employee_id',
+              });
+              if (isFieldError(mapped)) throw mapped;
+              showAlert(alert, errorText(error));
+            }
+          },
+        });
+        employeeBinding = binding;
+        bindings.push(binding);
+        employeeSlot.replaceChildren(card);
+        await picker.ready();
+      };
 
       // ----- Roles editor -----
       /** @type {FormBinding | null} */
@@ -398,6 +511,14 @@ export function createUserDetailPage(getDeps = identityDeps) {
           const result = await deps.api.post(`${path}/${action.path}`, body);
           update(result.data, result.etag);
           drawActions();
+          const oneTime = result.meta?.one_time_password;
+          if (typeof oneTime === 'string' && oneTime) {
+            await showSecrets({
+              heading: 'One-time password',
+              intro: `Give this password to ${user.display_name || user.username} in person. They must change it when they sign in.`,
+              secrets: [oneTime],
+            });
+          }
           toast.show({ message: action.done, tone: 'success' });
           announce(action.done);
           /** @type {HTMLElement | null} */ (actionsSlot.querySelector('#user-actions-title'))?.focus();
@@ -409,12 +530,13 @@ export function createUserDetailPage(getDeps = identityDeps) {
 
       drawSummary();
       if (canManage && !self) drawRoles();
+      if (canManage && !self && deps.session.can('employees.read_directory')) await drawEmployee();
       if (canManage) drawActions();
       /** @type {HTMLElement} */ (fragment.querySelector('[data-extensions]')).replaceChildren(
         extensionSections(user.extensions),
       );
       for (const slot of fragment.querySelectorAll(
-        '[data-profile-slot], [data-roles-slot]:empty, [data-actions-slot]:empty',
+        '[data-profile-slot], [data-employee-slot]:empty, [data-roles-slot]:empty, [data-actions-slot]:empty',
       )) {
         slot.remove();
       }

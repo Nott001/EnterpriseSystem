@@ -323,6 +323,31 @@ final readonly class UserAdministration
         });
     }
 
+    /**
+     * ADR 041: a one-time password for an account whose email cannot get a reset link. The user must change it at
+     * the next sign-in; their sessions, trusted devices and open reset links end. The password is never audited.
+     *
+     * @return array{0: UserRecord, 1: string} the user and the one-time password, shown once
+     */
+    public function resetWithOneTimePassword(UserRecord $target, UserIdentity $actor): array
+    {
+        return $this->transactions->run(function () use ($target, $actor): array {
+            $user = $this->lockTarget($target);
+            $this->assertNotSelf($user, $actor, 'Use My account to change your own password.');
+            $this->assertMayManagePrivileged($user, $actor);
+            $password = $this->passwords->generate(new PasswordContext($user->username, $user->email(), $user->display_name));
+            $before = $user->must_change_password;
+            $user->password_hash = $this->hasher->make($password);
+            $user->must_change_password = true;
+            $this->users->save($user);
+            $this->sessions->deleteAllForUser($user->id);
+            $this->resets->deleteForUser($user->id);
+            $this->recorder->audit('user.password_reset_one_time', $user, ['must_change_password' => $before], ['must_change_password' => true]);
+
+            return [$user, $password];
+        });
+    }
+
     public function revokeSessions(UserRecord $target): UserRecord
     {
         return $this->transactions->run(function () use ($target): UserRecord {

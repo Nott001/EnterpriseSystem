@@ -45,6 +45,7 @@ export const AUDIT_MODULES = [
       'user.unlocked',
       'user.mfa_reset',
       'user.password_reset_forced',
+      'user.password_reset_one_time',
       'user.sessions_revoked',
       'user.view_as_started',
       'user.view_as_ended',

@@ -128,6 +128,19 @@ final class UsersController
         return $this->userResponse($admin->forcePasswordReset($this->find($id), $this->actor()));
     }
 
+    /** ADR 041: the one-time password is shown once, like on creation, and never stored in clear, logged or audited. */
+    public function oneTimePassword(EmptyRequest $request, UserAdministration $admin, string $id): JsonResponse
+    {
+        [$user, $password] = $admin->resetWithOneTimePassword($this->find($id), $this->actor());
+        $response = $this->userResponse($user);
+        $body = $response->getData(true);
+        $body['meta']['one_time_password'] = $password;
+        $response->setData($body);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
     public function revokeSessions(EmptyRequest $request, UserAdministration $admin, string $id): JsonResponse
     {
         return $this->userResponse($admin->revokeSessions($this->find($id)));
