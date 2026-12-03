@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Demo data runs again after ADR 040.** `CatalogDemoExtrasSeeder` leaves accounts that are not linked to an
+  employee off the demo terminals instead of failing, so `DemoSeeder` can be repeated on the preview.
+
 ### Added — OmniProduct polish (ADR 040)
 
 - **OmniProduct name and logo.** The app is now called OmniProduct everywhere users see it. The new wordmark

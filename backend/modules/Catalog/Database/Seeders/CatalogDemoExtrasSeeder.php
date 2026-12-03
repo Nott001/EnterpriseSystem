@@ -20,7 +20,7 @@ use RuntimeException;
  * Staging demo additions to the demo catalog (ADR 038, 039): a picture for every product without one, through the
  * same image pipeline as an upload (its photo when `database/demo-photos` has one, else a drawn tile), and the demo
  * cashiers and supervisors assigned to the demo terminals. Run after CatalogDemoMoreSeeder and IdentityDemoSeeder.
- * Safe to repeat.
+ * Safe to repeat. Accounts not linked to an employee are left off the terminals (ADR 040 item 3).
  */
 final class CatalogDemoExtrasSeeder extends Seeder
 {
@@ -56,7 +56,9 @@ final class CatalogDemoExtrasSeeder extends Seeder
             }
             $ulids = array_values(array_filter(array_map(fn (string $u): ?string => $this->users->ulidForUsername($u), $usernames)));
             $current = DB::table('cat_terminal_users')->where('terminal_id', $terminal->id)->pluck('user_ulid')->map(fn ($u) => (string) $u)->all();
-            $this->terminals->assignUsers($terminal, array_values(array_unique([...$current, ...$ulids])));
+            // Only accounts linked to an employee may hold a terminal (ADR 040 item 3); older unlinked assignments are dropped.
+            $linked = array_filter(array_unique([...$current, ...$ulids]), fn (string $u): bool => $this->users->employeeUlidFor($u) !== null);
+            $this->terminals->assignUsers($terminal, array_values($linked));
         }
     }
 }

@@ -100,6 +100,20 @@ it('loads the demo dataset through the services, once', function (): void {
         ->and(app(Clock::class))->not->toBeInstanceOf(FrozenClock::class);
 });
 
+it('runs again when a terminal already has an account that is not linked to an employee', function (): void {
+    Storage::fake('s3');
+    seedDemo();
+    // An older assignment (before ADR 040 item 3) of an account with no employee.
+    $unlinked = DB::table('iam_users')->where('username', 'demo.cashier1')->value('ulid');
+    DB::table('iam_users')->where('ulid', $unlinked)->update(['employee_ulid' => null]);
+    $t01 = DB::table('cat_terminals')->where('code', 'T01')->value('id');
+
+    app(CatalogDemoExtrasSeeder::class)->run();
+
+    expect(DB::table('cat_terminal_users')->where('terminal_id', $t01)->pluck('user_ulid')->all())->not->toContain($unlinked)
+        ->and(DB::table('cat_terminal_users')->where('terminal_id', $t01)->count())->toBe(2);
+});
+
 it('refuses to load demo data or act as a demo account in production', function (string $seeder): void {
     app()->instance('env', 'production');
     try {
