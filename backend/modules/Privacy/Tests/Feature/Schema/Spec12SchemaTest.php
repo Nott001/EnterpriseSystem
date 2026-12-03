@@ -115,7 +115,7 @@ it('creates prv_incidents with the ADR 036 item 21 fields', function (): void {
         'category' => 'varchar(32)|NO|ascii_bin', 'severity' => 'varchar(16)|NO|ascii_bin',
         'discovered_at' => S12_TS, 'is_personal_data_breach' => S12_BOOL,
         'npc_deadline_at' => S12_TS_NULL, 'npc_notified_at' => S12_TS_NULL, 'subjects_notified_at' => S12_TS_NULL,
-        'est_subjects' => S12_UINT_NULL, 'status' => 'varchar(16)|NO|ascii_bin',
+        'est_subjects' => S12_UINT_NULL, 'status' => 'varchar(16)|NO|ascii_bin', 'closed_at' => S12_TS_NULL,
         'root_cause' => S12_TEXT_NULL, 'corrective_actions' => S12_TEXT_NULL,
         'reported_by_note' => 'varchar(200)|YES|utf8mb4_0900_ai_ci', 'systems_affected' => S12_TEXT_NULL,
         'data_affected' => S12_TEXT_NULL, 'containment_actions' => S12_TEXT_NULL, 'lessons_learned' => S12_TEXT_NULL,

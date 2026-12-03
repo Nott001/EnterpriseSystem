@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Modules\Privacy;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Container;
 use Modules\Privacy\Application\Registry\PrivacyParticipants;
 use Modules\Privacy\Contracts\NoticeAcknowledgments;
+use Modules\Privacy\Infrastructure\Console\RetentionCommand;
 use Modules\Privacy\Infrastructure\DatabaseNoticeAcknowledgments;
+use Modules\Privacy\Infrastructure\DatabaseRetentionRules;
+use Modules\Privacy\Infrastructure\Retention\DsarRetentionHandler;
+use Modules\Privacy\Infrastructure\Retention\IncidentRetentionHandler;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
 use Modules\Shared\Application\Privacy\Anonymizer;
 use Modules\Shared\Application\Privacy\PersonalDataProvider;
 use Modules\Shared\Application\Privacy\RetentionHandler;
+use Modules\Shared\Application\Privacy\RetentionRules;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
@@ -21,6 +27,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     /** @var array<class-string, class-string> */
     public array $singletons = [
         NoticeAcknowledgments::class => DatabaseNoticeAcknowledgments::class,
+        RetentionRules::class => DatabaseRetentionRules::class,
     ];
 
     public function register(): void
@@ -40,6 +47,17 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app->tag([DsarRetentionHandler::class, IncidentRetentionHandler::class], 'privacy.retention_handlers');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([RetentionCommand::class]);
+        }
+
+        // 02:30 in Manila, one category at a time and never overlapping (ADR 036 item 17).
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('privacy:retention')->dailyAt('02:30')->timezone('Asia/Manila')->withoutOverlapping();
+        });
 
         // DATA-01: the DSAR due period is configurable; the floor and ceiling are enforced by the schema.
         $schema = $this->app->make(SettingsSchema::class);

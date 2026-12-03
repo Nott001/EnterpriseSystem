@@ -30,6 +30,8 @@ use Modules\Reporting\Infrastructure\Listeners\ProjectPayRun;
 use Modules\Reporting\Infrastructure\Listeners\ProjectRefund;
 use Modules\Reporting\Infrastructure\Listeners\ProjectSale;
 use Modules\Reporting\Infrastructure\Listeners\ProjectVoid;
+use Modules\Reporting\Privacy\ExportRetentionHandler;
+use Modules\Reporting\Privacy\PayrollEntryRetentionHandler;
 use Modules\Sales\Contracts\Events\RefundIssued;
 use Modules\Sales\Contracts\Events\SaleCompleted;
 use Modules\Sales\Contracts\Events\SaleVoided;
@@ -72,6 +74,8 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app->tag([ExportRetentionHandler::class, PayrollEntryRetentionHandler::class], 'privacy.retention_handlers');
 
         foreach (self::LISTENERS as $event => $listener) {
             Event::listen($event, $listener);

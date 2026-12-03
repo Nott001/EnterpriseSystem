@@ -9730,6 +9730,26 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /privacy/retention/dry-run:
+    post:
+      operationId: dryRunRetention
+      tags: [Privacy]
+      summary: Preview the retention counts without changing data.
+      description: |
+        Spec 12. Runs every active rule through its handler's count only. The same run ULID scheme and
+        disposal log (with `dry_run = true`) are used, so the preview is exact. No personal data is logged.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The categories and the rows the real run would dispose of.
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /privacy/legal-holds:
     get:
       operationId: listLegalHolds

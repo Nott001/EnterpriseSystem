@@ -76,7 +76,7 @@ GRANT UPDATE ON `{{DB}}`.`pos_shifts`           TO 'app_rw'@'%', 'app_retention'
 GRANT UPDATE ON `{{DB}}`.`pos_receipt_counters` TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`pos_sales`            TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`pos_sale_lines`       TO 'app_rw'@'%', 'app_retention'@'%';
-GRANT UPDATE ON `{{DB}}`.`pos_authorizations`   TO 'app_rw'@'%', 'app_retention'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`pos_authorizations` TO 'app_rw'@'%', 'app_retention'@'%';
 
 -- Payroll (spec 10). Business records are never deleted (01b rule 3): no DELETE, except pay_entry_lines, which
 -- compute regenerates (ADR 034 item 4). Runs, entries and lines are locked after release in the domain (01b §4.5).
@@ -102,11 +102,11 @@ GRANT UPDATE, DELETE ON `{{DB}}`.`rpt_exports`              TO 'app_rw'@'%', 'ap
 GRANT UPDATE ON `{{DB}}`.`rpt_access_reviews`      TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`rpt_access_review_items` TO 'app_rw'@'%', 'app_retention'@'%';
 
--- Privacy (spec 12). DSARs, rules, holds, consents and incidents are updated, never deleted by app_rw; the
--- retention user disposes of them through the same grant when their rule ends. prv_dsar_events,
+-- Privacy (spec 12). DSARs are updated by app_rw and deleted by the retention job when closed; rules, holds,
+-- consents and incidents are updated, never deleted. prv_dsar_events,
 -- prv_disposal_log and prv_incident_events are append-only (schema-level SELECT, INSERT only).
 -- prv_dsar_attachments is write-once and is removed by the DSAR cascade.
-GRANT UPDATE ON `{{DB}}`.`prv_dsars`             TO 'app_rw'@'%', 'app_retention'@'%';
+GRANT UPDATE, DELETE ON `{{DB}}`.`prv_dsars`     TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`prv_retention_rules`   TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`prv_legal_holds`       TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`prv_consents`          TO 'app_rw'@'%', 'app_retention'@'%';

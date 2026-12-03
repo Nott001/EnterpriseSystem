@@ -829,7 +829,7 @@ prv_consents
 prv_incidents
   id PK · ulid ULID · title STR(200) · category CODE(32) · severity ENUM{low,medium,high,critical}
   discovered_at TS · is_personal_data_breach BOOL · npc_deadline_at TS? · npc_notified_at TS? · subjects_notified_at TS?
-  est_subjects INT? · status ENUM{open,contained,closed} · root_cause TEXT? · corrective_actions TEXT?
+  est_subjects INT? · status ENUM{open,contained,closed} · closed_at TS? · root_cause TEXT? · corrective_actions TEXT?
   reported_by_note STR(200)? · systems_affected TEXT? · data_affected TEXT? · containment_actions TEXT? · lessons_learned TEXT?
   created_by XREF · version VER · STAMPS · idx (status, npc_deadline_at)
 

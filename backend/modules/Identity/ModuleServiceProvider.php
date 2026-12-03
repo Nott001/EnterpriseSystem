@@ -37,6 +37,9 @@ use Modules\Identity\Infrastructure\DatabaseUserDirectory;
 use Modules\Identity\Infrastructure\InMemoryUserAccountExtensionSlot;
 use Modules\Identity\Infrastructure\NullEmployeeLookup;
 use Modules\Identity\Infrastructure\Passwords\FileBreachedPasswordList;
+use Modules\Identity\Privacy\AccountRetentionHandler;
+use Modules\Identity\Privacy\LoginAttemptRetentionHandler;
+use Modules\Identity\Privacy\PasswordResetRetentionHandler;
 use Modules\Shared\Application\ActorResolver;
 use Modules\Shared\Application\PermissionChecker;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
@@ -87,6 +90,8 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app->tag([AccountRetentionHandler::class, LoginAttemptRetentionHandler::class, PasswordResetRetentionHandler::class], 'privacy.retention_handlers');
 
         $this->loadViewsFrom(__DIR__.'/Resources/views', 'identity');
 

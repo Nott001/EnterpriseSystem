@@ -5,22 +5,31 @@ declare(strict_types=1);
 namespace Modules\Identity\Infrastructure\Console;
 
 use Illuminate\Console\Command;
-use Modules\Identity\Infrastructure\Persistence\LoginAttemptRepository;
-use Modules\Identity\Infrastructure\Persistence\PasswordResetRepository;
+use Modules\Identity\Privacy\LoginAttemptRetentionHandler;
+use Modules\Identity\Privacy\PasswordResetRetentionHandler;
+use Modules\Shared\Application\Privacy\HeldSubjects;
+use Modules\Shared\Application\Privacy\RetentionRules;
 use Modules\Shared\Domain\Clock;
 
-/** Daily retention: login attempts after 90 days (spec 05 §4), used or expired reset tokens after 7 days. */
+/** Daily retention through the rules: login attempts and password reset tokens (spec 05 §4). */
 final class PurgeIdentityDataCommand extends Command
 {
     protected $signature = 'iam:purge';
 
     protected $description = 'Delete old login attempts and spent password reset tokens.';
 
-    public function handle(LoginAttemptRepository $attempts, PasswordResetRepository $resets, Clock $clock): int
+    public function handle(LoginAttemptRetentionHandler $attempts, PasswordResetRetentionHandler $resets, RetentionRules $rules, Clock $clock): int
     {
+        $attemptsRule = $rules->active('identity.login_attempts');
+        $resetsRule = $rules->active('identity.password_resets');
+        $days = [
+            'identity.login_attempts' => $attemptsRule === null ? 90 : $attemptsRule->retainDays,
+            'identity.password_resets' => $resetsRule === null ? 1 : $resetsRule->retainDays,
+        ];
+
         $now = $clock->now();
-        $a = $attempts->purgeOlderThan($now->modify('-90 days'));
-        $r = $resets->purge($now->modify('-7 days'));
+        $a = $attempts->dispose($days['identity.login_attempts'], HeldSubjects::none(), $now, 500)->count;
+        $r = $resets->dispose($days['identity.password_resets'], HeldSubjects::none(), $now, 500)->count;
         $this->info("Deleted {$a} login attempts and {$r} reset tokens.");
 
         return self::SUCCESS;

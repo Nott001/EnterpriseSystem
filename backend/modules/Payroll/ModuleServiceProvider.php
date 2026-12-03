@@ -6,6 +6,7 @@ namespace Modules\Payroll;
 
 use Modules\Payroll\Contracts\PayrollReader;
 use Modules\Payroll\Infrastructure\DatabasePayrollReader;
+use Modules\Payroll\Privacy\PayrollRecordRetentionHandler;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
@@ -25,6 +26,8 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app->tag([PayrollRecordRetentionHandler::class], 'privacy.retention_handlers');
 
         // The `payroll` settings group (ADR 034 item 8), shown as the "Payroll" tab on the Settings page.
         $schema = $this->app->make(SettingsSchema::class);
