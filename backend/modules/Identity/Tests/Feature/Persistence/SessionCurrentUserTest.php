@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:SESS-01');
+
 it('reports nobody when signed out', function (): void {
     expect(app(CurrentUser::class)->identity())->toBeNull()
         ->and(app(ActorResolver::class)->currentUserUlid())->toBeNull()

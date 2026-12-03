@@ -10,6 +10,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:AUTH-01', 'control:AUTH-03', 'control:SESS-01', 'control:SESS-02');
+
 beforeEach(fn () => $this->setUpAuth());
 
 /** @return array<string, mixed> */

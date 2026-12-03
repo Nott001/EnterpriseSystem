@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Shared\Infrastructure\Security\HmacBlindIndexer;
 
+pest()->group('control:CRY-03');
+
 const BIDX_KEY_A = '0123456789abcdef0123456789abcdef';
 
 it('produces a stable hex HMAC-SHA256', function (): void {

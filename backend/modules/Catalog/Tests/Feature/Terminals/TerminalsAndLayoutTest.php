@@ -10,6 +10,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, CatalogApi::class);
 
+pest()->group('control:AC-03');
+
 beforeEach(function (): void {
     $this->admin = $this->signInAs(['ADMIN']);
     $this->cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);

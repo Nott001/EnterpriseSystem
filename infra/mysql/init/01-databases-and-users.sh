@@ -4,7 +4,7 @@
 # app_rw / app_readonly table privileges come from infra/db/grants.sql (applied by `make grants`).
 set -euo pipefail
 
-: "${DB_MIGRATOR_PASSWORD:?}" "${DB_PASSWORD:?}" "${DB_READONLY_PASSWORD:?}"
+: "${DB_MIGRATOR_PASSWORD:?}" "${DB_PASSWORD:?}" "${DB_READONLY_PASSWORD:?}" "${DB_RETENTION_PASSWORD:?}"
 
 mysql --protocol=socket -uroot -p"${MYSQL_ROOT_PASSWORD}" <<SQL
 CREATE DATABASE IF NOT EXISTS erp_dev  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -13,6 +13,8 @@ CREATE DATABASE IF NOT EXISTS erp_test CHARACTER SET utf8mb4 COLLATE utf8mb4_090
 CREATE USER IF NOT EXISTS 'app_migrator'@'%' IDENTIFIED BY '${DB_MIGRATOR_PASSWORD}' REQUIRE SSL;
 CREATE USER IF NOT EXISTS 'app_rw'@'%'       IDENTIFIED BY '${DB_PASSWORD}'          REQUIRE SSL;
 CREATE USER IF NOT EXISTS 'app_readonly'@'%' IDENTIFIED BY '${DB_READONLY_PASSWORD}' REQUIRE SSL;
+-- The retention/archive command only (01b §7, spec 12); it may delete aud_logs after archiving.
+CREATE USER IF NOT EXISTS 'app_retention'@'%' IDENTIFIED BY '${DB_RETENTION_PASSWORD}' REQUIRE SSL;
 
 -- app_migrator: DDL + DML on the app schemas; no GRANT OPTION, no SUPER.
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES,

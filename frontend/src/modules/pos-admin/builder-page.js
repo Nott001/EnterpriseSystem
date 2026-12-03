@@ -513,7 +513,11 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             const results = /** @type {HTMLElement} */ (form.querySelector('[data-results]'));
             const count = /** @type {HTMLElement} */ (form.querySelector('[data-count]'));
             const search = /** @type {HTMLInputElement} */ (form.elements.namedItem('q'));
+            // Only the latest search may render: the first load can answer after a search the user typed,
+            // and must not overwrite its results.
+            let latest = 0;
             const run = async () => {
+              const ticket = ++latest;
               const q = search.value.trim();
               const found =
                 (
@@ -521,6 +525,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
                     query: { q: q.length >= 2 ? q : undefined, filter: { active: '1' }, page: { size: 25 } },
                   })
                 ).data ?? [];
+              if (ticket !== latest) return;
               results.replaceChildren(
                 ...(found.length
                   ? found.map(

@@ -376,6 +376,7 @@ hr_employees
   date_separated            DATE?             CHECK (date_separated IS NULL OR date_separated >= date_hired)
   separation_reason         STR(255)?
   status                    ENUM{active,separated,anonymized}
+  blocked_at                TS?               -- spec 12: hidden from HR screens until retention ends
   basic_rate_centavos       MONEY+
   honorarium_rate_centavos  MONEY+
   other_rate_centavos       MONEY+
@@ -769,7 +770,7 @@ rpt_headcount_daily
   PRIMARY KEY (date, department_ulid, status)
 
 rpt_exports
-  id PK · ulid ULID · user_ulid XREF · report CODE(64) · params JSON · format ENUM{csv,pdf}
+  id PK · ulid ULID · user_ulid XREF · report CODE(64) · params JSON · format ENUM{csv,pdf,zip}
   reason STR(255) · status ENUM{queued,running,ready,failed,expired} · row_count INT?
   file_key STR(255)? · error STR(255)? · expires_at TS? · STAMPS
   idx (user_ulid, created_at) · idx (status, expires_at)
@@ -799,9 +800,14 @@ prv_dsars
   received_at TS · due_at TS · status ENUM{received,verified,in_progress,completed,denied}
   verified_by XREF? · verified_at TS? · outcome TEXT? · legal_basis_note STR(500)? · closed_at TS?
   version VER · STAMPS · idx (status, due_at)
+  CHECK (subject_employee_ulid IS NOT NULL OR subject_user_ulid IS NOT NULL)
 
 prv_dsar_events — APPEND-ONLY
-  id PK · dsar_id FK→prv_dsars · actor_ulid XREF · action CODE(32) · note STR(500)? · occurred_at TS
+  id PK · dsar_id FK→prv_dsars CASCADE · actor_ulid XREF · action CODE(32) · note STR(500)? · occurred_at TS
+
+prv_dsar_attachments — write-once
+  id PK · ulid ULID · dsar_id FK→prv_dsars CASCADE · object_key STR(255) · media_type CODE(64)
+  byte_size INT · sha256 HASH · uploaded_by XREF · uploaded_at TS
 
 prv_retention_rules
   id PK · category CODE(48) · retain_days INT · action ENUM{anonymize,delete,archive,block}
@@ -823,12 +829,12 @@ prv_consents
 prv_incidents
   id PK · ulid ULID · title STR(200) · category CODE(32) · severity ENUM{low,medium,high,critical}
   discovered_at TS · is_personal_data_breach BOOL · npc_deadline_at TS? · npc_notified_at TS? · subjects_notified_at TS?
-  est_subjects INT? · status ENUM{open,contained,closed} · root_cause TEXT? · corrective_actions TEXT?
+  est_subjects INT? · status ENUM{open,contained,closed} · closed_at TS? · root_cause TEXT? · corrective_actions TEXT?
+  reported_by_note STR(200)? · systems_affected TEXT? · data_affected TEXT? · containment_actions TEXT? · lessons_learned TEXT?
   created_by XREF · version VER · STAMPS · idx (status, npc_deadline_at)
 
 prv_incident_events — APPEND-ONLY
-  id PK · incident_id FK→prv_incidents · actor_ulid XREF · note TEXT · occurred_at TS
-```
+  id PK · incident_id FK→prv_incidents CASCADE · actor_ulid XREF · action CODE(32) · note TEXT · occurred_at TS
 
 ## 7. Database users and permissions
 
@@ -924,9 +930,9 @@ storage < 2 GB (spec 13).
 | 09 | `pos_shifts`, `pos_cash_movements`, `pos_cash_counts`, `pos_readings`, `pos_receipt_counters`, `pos_sales`, `pos_sale_lines`, `pos_sale_line_modifiers`, `pos_payments`, `pos_refunds`, `pos_refund_lines`, `pos_authorizations` |
 | 10 | `pay_rule_sets`, `pay_periods`, `pay_runs`, `pay_entries`, `pay_entry_lines`, `pay_loans`, `pay_loan_ledger`, `pay_payslips` |
 | 11 | `rpt_processed_events`, `rpt_sales_daily`, `rpt_sales_product_daily`, `rpt_sales_discount_daily`, `rpt_sales_payment_daily`, `rpt_payroll_entries`, `rpt_headcount_daily`, `rpt_exports`, `rpt_access_reviews`, `rpt_access_review_items` |
-| 12 | `prv_dsars`, `prv_dsar_events`, `prv_retention_rules`, `prv_legal_holds`, `prv_disposal_log`, `prv_consents`, `prv_incidents`, `prv_incident_events` |
+| 12 | `prv_dsars`, `prv_dsar_events`, `prv_dsar_attachments`, `prv_retention_rules`, `prv_legal_holds`, `prv_disposal_log`, `prv_consents`, `prv_incidents`, `prv_incident_events` |
 
-**Total: 70 application tables** plus the Laravel framework tables.
+**Total: 71 application tables** plus the Laravel framework tables.
 
 ## 13. Acceptance (checked in every build spec that adds tables)
 

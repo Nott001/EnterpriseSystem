@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Log;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Tests\Support\AuditDatabase;
 
+pest()->group('control:LOG-02');
+
 // Rows are committed (no wrapping transaction) so the migrator connection can tamper with them.
 
 beforeEach(function (): void {

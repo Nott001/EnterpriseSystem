@@ -10,6 +10,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:AC-05');
+
 beforeEach(function (): void {
     $this->setUpAuth();
     $this->supervisor = $this->makeUser(['SUPERVISOR'], ['username' => 'sup.reyes']);

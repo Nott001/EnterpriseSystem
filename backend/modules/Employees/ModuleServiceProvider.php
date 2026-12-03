@@ -13,6 +13,11 @@ use Modules\Employees\Infrastructure\DatabaseEmployeeDirectory;
 use Modules\Employees\Infrastructure\EmployeeExportAdapter;
 use Modules\Employees\Infrastructure\EmployeeLookupAdapter;
 use Modules\Employees\Infrastructure\S3EmployeePhotoStorage;
+use Modules\Employees\Privacy\EmployeeAnonymizer;
+use Modules\Employees\Privacy\EmployeeBlockRetentionHandler;
+use Modules\Employees\Privacy\EmployeeMasterRetentionHandler;
+use Modules\Employees\Privacy\EmployeePersonalData;
+use Modules\Employees\Privacy\PhotoConsentWithdrawal;
 use Modules\Identity\Contracts\EmployeeLookup;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
@@ -40,6 +45,11 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app->tag([EmployeeBlockRetentionHandler::class, EmployeeMasterRetentionHandler::class], 'privacy.retention_handlers');
+        $this->app->tag([EmployeeAnonymizer::class], 'privacy.anonymizers');
+        $this->app->tag([EmployeePersonalData::class], 'privacy.providers');
+        $this->app->tag([PhotoConsentWithdrawal::class], 'privacy.consent_withdrawal_handlers');
 
         $schema = $this->app->make(SettingsSchema::class);
         $schema->define(new SettingDefinition(

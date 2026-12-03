@@ -43,11 +43,17 @@ it('an HR Officer gets security, headcount and pending actions', function (): vo
     expect(array_column($this->getJson('/api/v1/dashboard')->assertOk()->json('data'), 'key'))->toBe(['security', 'headcount', 'pending_actions']);
 });
 
-it('a Cashier gets 403, and so do an Employee and the DPO', function (string $role): void {
+it('a Cashier gets 403, and so does an Employee', function (string $role): void {
     $this->signInAs([$role]);
 
     $this->getJson('/api/v1/dashboard')->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
-})->with(['CASHIER', 'EMPLOYEE', 'DPO']);
+})->with(['CASHIER', 'EMPLOYEE']);
+
+it('the DPO gets their account security and pending actions (Spec 12, ADR 037 item 24)', function (): void {
+    $this->signInAs(['DPO']);
+
+    expect(array_column($this->getJson('/api/v1/dashboard')->assertOk()->json('data'), 'key'))->toBe(['security', 'pending_actions']);
+});
 
 it('needs a sign-in', function (): void {
     $this->getJson('/api/v1/dashboard')->assertUnauthorized();

@@ -5,6 +5,8 @@ SHELL := /bin/bash
 DC      := docker compose
 PHP     := $(DC) exec -T php
 ARTISAN := $(PHP) php artisan
+# The compliance generators read the whole repo (03, infra, workflows), mounted read-only at /repo.
+COMPLIANCE := docker compose run --rm -T --no-deps -v "$(CURDIR):/repo:ro" php php artisan
 NODE    := $(DC) run --rm node
 PW      := $(DC) --profile tools run --rm -T playwright
 
@@ -21,7 +23,7 @@ TF       := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURD
 TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo -e TF_VAR_github_ids,$(TF))
 SH_FILES := $$(git ls-files 'infra/*.sh' infra/provision/bin infra/tests/stubs)
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan compliance
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -29,7 +31,7 @@ help: ## List targets
 setup: certs ## First-time setup: TLS certs and a .env with generated secrets
 	@if [[ ! -f .env ]]; then \
 	  cp .env.example .env; \
-	  for k in DB_PASSWORD DB_MIGRATOR_PASSWORD DB_READONLY_PASSWORD MYSQL_ROOT_PASSWORD AWS_SECRET_ACCESS_KEY BLIND_INDEX_KEY; do \
+	  for k in DB_PASSWORD DB_MIGRATOR_PASSWORD DB_READONLY_PASSWORD DB_RETENTION_PASSWORD MYSQL_ROOT_PASSWORD AWS_SECRET_ACCESS_KEY BLIND_INDEX_KEY; do \
 	    sed -i "s|^$$k=.*|$$k=$$(openssl rand -hex 24)|" .env; \
 	  done; \
 	  sed -i "s|^APP_KEY=.*|APP_KEY=base64:$$(openssl rand -base64 32)|" .env; \
@@ -118,6 +120,10 @@ ci-php: ## Pint, PHPStan, Deptrac, Pest with coverage >= 80% on Domain/Applicati
 	$(PHP) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) ./vendor/bin/deptrac analyse --no-progress
 	$(PHP) php -d memory_limit=1G ./vendor/bin/pest --coverage --min=80
+	$(COMPLIANCE) compliance:controls-matrix --check --root=/repo
+
+compliance: ## Regenerate docs/security/controls-matrix.md (Spec 12)
+	$(COMPLIANCE) compliance:controls-matrix --root=/repo > docs/security/controls-matrix.md
 
 ci-js: ## ESLint, Prettier, tsc, Vitest, production build and size budget
 	$(NODE) sh -c "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run size"

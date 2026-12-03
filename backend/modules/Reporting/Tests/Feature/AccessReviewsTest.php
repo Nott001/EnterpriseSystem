@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AC-07');
+
 // Spec 11 §3.4 and §6 (audit.read), AC-05 and AC-07, ADR 035 items 17 and 18.
 
 beforeEach(function (): void {

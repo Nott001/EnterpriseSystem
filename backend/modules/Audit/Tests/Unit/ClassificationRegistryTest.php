@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Modules\Audit\Application\InMemoryClassificationRegistry;
 use Modules\Audit\Contracts\FieldClassification;
 
+pest()->group('control:LOG-03');
+
 it('classifies registered fields and defaults unknown ones to Internal', function (): void {
     $registry = new InMemoryClassificationRegistry;
     $registry->register('employee', ['birthdate' => FieldClassification::SPI, 'name' => FieldClassification::PI]);

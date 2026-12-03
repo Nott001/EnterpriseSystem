@@ -64,7 +64,7 @@ final readonly class EmployeeList
      */
     public function filtered(array $f, bool $mayFindByGovernmentId): Builder
     {
-        $builder = EmployeeRecord::query()->with(['department', 'position']);
+        $builder = EmployeeRecord::query()->with(['department', 'position'])->whereNull('blocked_at');
 
         if (isset($f['q'])) {
             $q = trim($f['q']);

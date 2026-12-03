@@ -3904,7 +3904,7 @@ paths:
       - Employees
       summary: Show an employee (SPI masked).
       description: Spec 07. SPI is masked in every response; see ADR 028.
-      x-permission: employees.read
+      x-permission: employees.read|privacy.manage
       x-rate-limit: api
       x-audited: false
       responses:
@@ -9647,6 +9647,863 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /privacy/retention-rules:
+    get:
+      operationId: listRetentionRules
+      tags: [Privacy]
+      summary: List the active retention rules.
+      description: |
+        Spec 12. One active version per category, with the statutory floor the DPO may not go below.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The active retention rules.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [category, retain_days, action, basis_note, version, floor_days]
+                      properties:
+                        category: {type: string}
+                        retain_days: {type: integer, minimum: 0}
+                        action: {type: string, enum: [anonymize, archive, block, delete]}
+                        basis_note: {type: string}
+                        version: {type: integer, minimum: 1}
+                        floor_days: {type: integer, minimum: 0}
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      operationId: updateRetentionRules
+      tags: [Privacy]
+      summary: Write a new version of one or more retention rules (needs re-authentication).
+      description: |
+        Spec 12. Each changed category gets the next version and deactivates the old one. A value below the
+        category floor gives 422 `RETENTION_BELOW_FLOOR`; an unknown category gives 422
+        `RETENTION_UNKNOWN_CATEGORY`. Audited as `privacy.retention_rules_updated` with categories and versions
+        only.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rules, reason]
+              properties:
+                rules:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [category, retain_days, basis_note]
+                    properties:
+                      category: {type: string, maxLength: 48}
+                      retain_days: {type: integer, minimum: 0, maximum: 36500}
+                      basis_note: {type: string, maxLength: 500}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: The active retention rules after the change.
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/retention/dry-run:
+    post:
+      operationId: dryRunRetention
+      tags: [Privacy]
+      summary: Preview the retention counts without changing data.
+      description: |
+        Spec 12. Runs every active rule through its handler's count only. The same run ULID scheme and
+        disposal log (with `dry_run = true`) are used, so the preview is exact. No personal data is logged.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The categories and the rows the real run would dispose of.
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /privacy/legal-holds:
+    get:
+      operationId: listLegalHolds
+      tags: [Privacy]
+      summary: List active and released legal holds.
+      description: Spec 12. Newest first; released holds stay in the list.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The legal holds.
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: placeLegalHold
+      tags: [Privacy]
+      summary: Place a legal hold on a subject.
+      description: |
+        Spec 12. Subject types: employee, user, pay_run, sale, dsar, incident. One active hold per subject;
+        a second gives 409 `LEGAL_HOLD_ACTIVE`. Audited as `privacy.legal_hold_placed` without the reason text.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [subject_type, subject_ulid, reason]
+              properties:
+                subject_type: {type: string, enum: [employee, user, pay_run, sale, dsar, incident]}
+                subject_ulid: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '201':
+          description: The active hold.
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/legal-holds/{hold}/release:
+    post:
+      operationId: releaseLegalHold
+      tags: [Privacy]
+      summary: Release a legal hold (needs re-authentication).
+      description: |
+        Spec 12. Sets the release; the row is kept. A second release gives 409 `LEGAL_HOLD_ALREADY_RELEASED`.
+        Audited as `privacy.legal_hold_released`.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: hold
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: The released hold.
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars:
+    get:
+      operationId: listDsars
+      tags: [Privacy]
+      summary: List data subject requests.
+      description: |
+        Spec 12 §2.1. Requester details are never in the list. Filters `filter[status]`, `filter[type]`; sort `due_at` (default), `received_at`, `status`.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: The requests.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createDsar
+      tags: [Privacy]
+      summary: Log a data subject request.
+      description: |
+        ADR 037 items 4, 5 and 7. Requester name and contact are encrypted. The due date is N working days (setting `privacy.dsar_due_working_days`). The other side of the subject is filled in from the account link. Audited as `privacy.dsar_received` without personal data.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [type, requester_name, requester_contact]
+              properties:
+                type: {type: string, enum: [access, correction, objection, erasure, withdraw_consent]}
+                requester_name: {type: string, maxLength: 200}
+                requester_contact: {type: string, maxLength: 300}
+                subject_employee_id: {type: string, nullable: true, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+                subject_user_id: {type: string, nullable: true, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '201':
+          description: The request, with its ETag.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}:
+    get:
+      operationId: showDsar
+      tags: [Privacy]
+      summary: One data subject request with its timeline and attachments.
+      description: |
+        ADR 037 items 5–12. Includes the decrypted requester details, events, attachments and the erasure outcome summary.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '200':
+          description: The request; the ETag header is set.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateDsar
+      tags: [Privacy]
+      summary: Move, deny, extend or annotate a request.
+      description: |
+        ADR 037 item 5. `status` may become `in_progress` or `denied` (denial needs `legal_basis_note`, 422 `DSAR_DENIAL_NEEDS_BASIS`). `due_at` extends the due date once (needs `reason`; a second extension gives 409 `DSAR_DUE_ALREADY_EXTENDED`). `outcome` is the working note. Needs `If-Match`. Audited as `privacy.dsar_updated`.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status: {type: string, enum: [in_progress, denied]}
+                legal_basis_note: {type: string, maxLength: 500, nullable: true}
+                outcome: {type: string, maxLength: 5000, nullable: true}
+                due_at: {type: string, format: date-time}
+                reason: {type: string, minLength: 3, maxLength: 500}
+      responses:
+        '200':
+          description: The updated request.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}/verify-identity:
+    post:
+      operationId: verifyDsarIdentity
+      tags: [Privacy]
+      summary: Record that the requester's identity was verified (needs re-authentication).
+      description: |
+        ADR 037 item 5. Only from `received`; otherwise 422 `DSAR_INVALID_TRANSITION`. Audited.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '200':
+          description: OK.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}/export:
+    post:
+      operationId: exportDsar
+      tags: [Privacy]
+      summary: Build the access bundle (needs re-authentication).
+      description: |
+        ADR 037 item 8. An AES-256 encrypted ZIP through the export pipeline (manifest, one JSON per module, one CSV per dataset), downloaded from `/reports/exports/{id}/download` by the requester only, for 24 hours. The passphrase is in this response only and is never stored. 409 `DSAR_NOT_VERIFIED` before verification. Audited as `privacy.dsar_exported` and `report.exported`.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: exports
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '201':
+          description: OK.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}/anonymize:
+    post:
+      operationId: anonymizeDsar
+      tags: [Privacy]
+      summary: Run the anonymizer for an erasure request (needs re-authentication and Idempotency-Key).
+      description: |
+        ADR 037 items 11 and 12. Each module plans erase, block or held; a legal hold anywhere changes nothing. 409 `DSAR_NOT_ERASURE`, `DSAR_NOT_VERIFIED` or `DSAR_SUBJECT_EMPLOYED`. Audited as `privacy.dsar_anonymized` with categories and counts only.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: OK.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}/close:
+    post:
+      operationId: closeDsar
+      tags: [Privacy]
+      summary: Complete a request (needs re-authentication).
+      description: |
+        ADR 037 item 12. An erasure request closes only after the anonymizer ran (409 `DSAR_ERASURE_NOT_RUN`). Audited as `privacy.dsar_closed`.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '200':
+          description: OK.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}/attachments:
+    post:
+      operationId: addDsarAttachment
+      tags: [Privacy]
+      summary: Attach identity proof or a letter (multipart).
+      description: |
+        ADR 037 item 6. PDF (kept as uploaded, served only as a download) or JPEG, PNG and WebP (re-encoded); at most 5 MB; private storage; no original filename kept. Audited.
+      x-permission: privacy.manage
+      x-rate-limit: uploads
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: The attachment (no storage key).
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/dsars/{dsar}/attachments/{attachment}:
+    get:
+      operationId: downloadDsarAttachment
+      tags: [Privacy]
+      summary: Download an attachment.
+      description: |
+        ADR 037 item 6. Always `Content-Disposition: attachment` with `nosniff`. Audited as `privacy.dsar_attachment_downloaded`.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: dsar
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - name: attachment
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '200':
+          description: The file.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/consents:
+    get:
+      operationId: listConsents
+      tags: [Privacy]
+      summary: List consent records.
+      description: |
+        ADR 037 item 19. Filters `filter[employee_id]`, `filter[purpose]`. Newest first.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The consents.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/acknowledgments:
+    get:
+      operationId: listNoticeAcknowledgments
+      tags: [Privacy]
+      summary: Who acknowledged a privacy notice version.
+      description: |
+        ADR 037 item 20. `filter[notice_version]` is required (400 otherwise). Active users only, pending first.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: filter[notice_version]
+          in: query
+          required: true
+          schema: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Acknowledged and pending users.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /employees/{employee}/consents/{purpose}/withdraw:
+    post:
+      operationId: withdrawConsent
+      tags: [Privacy]
+      summary: Withdraw a consent.
+      description: |
+        ADR 037 item 19. Withdrawing `photo` deletes the photo and clears its consent time. 409 `CONSENT_NOT_ACTIVE` without an active consent. Audited as `privacy.consent_withdrawn`.
+      x-permission: employees.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: employee
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - name: purpose
+          in: path
+          required: true
+          schema: {type: string, enum: [photo]}
+      responses:
+        '200':
+          description: The ended consent.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/incidents:
+    get:
+      operationId: listIncidents
+      tags: [Privacy]
+      summary: List incidents.
+      description: |
+        ADR 037 items 2 and 21. Filters `filter[status]`, `filter[is_personal_data_breach]`; sort `-discovered_at` (default), `npc_deadline_at`, `severity`.
+      x-permission: privacy.incidents.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: The incidents.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: recordIncident
+      tags: [Privacy]
+      summary: Record an incident.
+      description: |
+        ADR 037 items 21 and 22. A personal data breach sets `npc_deadline_at = discovered_at + 72 h`. Free text is checked for card numbers. Audited as `privacy.incident_recorded` with codes, flags and times only.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, category, severity, discovered_at]
+              properties:
+                title: {type: string, minLength: 3, maxLength: 200}
+                category: {type: string, enum: [security, privacy, availability, other]}
+                severity: {type: string, enum: [low, medium, high, critical]}
+                discovered_at: {type: string, format: date-time}
+                is_personal_data_breach: {type: boolean}
+                est_subjects: {type: integer, minimum: 0, nullable: true}
+                reported_by_note: {type: string, maxLength: 200, nullable: true}
+                systems_affected: {type: string, maxLength: 5000, nullable: true}
+                data_affected: {type: string, maxLength: 5000, nullable: true}
+                containment_actions: {type: string, maxLength: 5000, nullable: true}
+                root_cause: {type: string, maxLength: 5000, nullable: true}
+                corrective_actions: {type: string, maxLength: 5000, nullable: true}
+                lessons_learned: {type: string, maxLength: 5000, nullable: true}
+      responses:
+        '201':
+          description: The incident, with its ETag.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/incidents/{incident}:
+    get:
+      operationId: showIncident
+      tags: [Privacy]
+      summary: One incident with its timeline.
+      description: |
+        ADR 037 item 21.
+      x-permission: privacy.incidents.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: incident
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      responses:
+        '200':
+          description: The incident; the ETag header is set.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateIncident
+      tags: [Privacy]
+      summary: Edit an incident.
+      description: |
+        ADR 037 items 21 and 22. Moving `discovered_at` recomputes the deadline; clearing the breach flag needs `reason`. Needs `If-Match`. A closed incident gives 409 `INCIDENT_CLOSED`. Audited as `privacy.incident_updated`.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: incident
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                title: {type: string, minLength: 3, maxLength: 200}
+                category: {type: string, enum: [security, privacy, availability, other]}
+                severity: {type: string, enum: [low, medium, high, critical]}
+                discovered_at: {type: string, format: date-time}
+                is_personal_data_breach: {type: boolean}
+                est_subjects: {type: integer, minimum: 0, nullable: true}
+                reported_by_note: {type: string, maxLength: 200, nullable: true}
+                systems_affected: {type: string, maxLength: 5000, nullable: true}
+                data_affected: {type: string, maxLength: 5000, nullable: true}
+                containment_actions: {type: string, maxLength: 5000, nullable: true}
+                root_cause: {type: string, maxLength: 5000, nullable: true}
+                corrective_actions: {type: string, maxLength: 5000, nullable: true}
+                lessons_learned: {type: string, maxLength: 5000, nullable: true}
+                status: {type: string, enum: [open, contained]}
+                npc_notified_at: {type: string, format: date-time, nullable: true}
+                subjects_notified_at: {type: string, format: date-time, nullable: true}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: The updated incident.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/incidents/{incident}/events:
+    post:
+      operationId: addIncidentNote
+      tags: [Privacy]
+      summary: Add a timeline note.
+      description: |
+        ADR 037 item 21. Audited as `privacy.incident_note_added` without the note.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: incident
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [note]
+              properties:
+                note: {type: string, minLength: 2, maxLength: 5000}
+      responses:
+        '201':
+          description: The incident with its timeline.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/incidents/{incident}/close:
+    post:
+      operationId: closeIncident
+      tags: [Privacy]
+      summary: Close an incident.
+      description: |
+        ADR 037 item 21. Needs root cause, corrective actions and lessons learned, and for a breach the NPC and subject notification times (or `subjects_not_notified_reason`); otherwise 422 `INCIDENT_NOT_CLOSABLE`. Audited as `privacy.incident_closed`.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: incident
+          in: path
+          required: true
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                root_cause: {type: string, maxLength: 5000, nullable: true}
+                corrective_actions: {type: string, maxLength: 5000, nullable: true}
+                lessons_learned: {type: string, maxLength: 5000, nullable: true}
+                npc_notified_at: {type: string, format: date-time, nullable: true}
+                subjects_notified_at: {type: string, format: date-time, nullable: true}
+                subjects_not_notified_reason: {type: string, maxLength: 500, nullable: true}
+      responses:
+        '200':
+          description: The closed incident.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     cookieAuth:

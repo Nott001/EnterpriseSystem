@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AC-04');
+
 it('presents a user without secrets or internal IDs', function (): void {
     $user = $this->makeUser(['HR', 'EMPLOYEE'], ['username' => 'ana.cruz', 'display_name' => 'Ana Cruz', 'email' => 'ana@example.test']);
     app(MfaRepository::class)->saveSecret($user->id, 'JBSWY3DPEHPK3PXP');

@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:SESS-03');
+
 beforeEach(fn () => $this->setUpAuth());
 
 function storeSessionSetting(string $key, int $value): void

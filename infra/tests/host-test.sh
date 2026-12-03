@@ -19,7 +19,7 @@ p() { printf '%s\n' "$2" >"/stub/params/$1"; }
 VERIFY="$(r)"
 p app/APP_DOMAIN erp.example.com; p app/MAIL_FROM_ADDRESS no-reply@example.com; p app/DB_HOST db.internal
 p app/AWS_BUCKET media; p app/AWS_BACKUPS_BUCKET backups; p app/AWS_EXPORTS_BUCKET exports
-p app/DB_PASSWORD "$(r)"; p app/BLIND_INDEX_KEY "$(r)"; p app/APP_KEY "base64:$(head -c 32 /dev/urandom | base64)"
+p app/DB_PASSWORD "$(r)"; p app/DB_RETENTION_PASSWORD "$(r)"; p app/BLIND_INDEX_KEY "$(r)"; p app/APP_KEY "base64:$(head -c 32 /dev/urandom | base64)"
 p app/AWS_ENDPOINT http://s3.internal:9000; p app/AWS_USE_PATH_STYLE_ENDPOINT true
 p deploy/DB_ADMIN_PASSWORD rootpw-for-test; p deploy/DB_MIGRATOR_PASSWORD "$(r)"; p deploy/DB_READONLY_PASSWORD "$(r)"
 p host/ORIGIN_VERIFY_SECRET "$VERIFY"; p host/ORIGIN_DOMAIN origin.erp.example.com

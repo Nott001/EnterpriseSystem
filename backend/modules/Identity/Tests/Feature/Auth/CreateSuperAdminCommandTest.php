@@ -13,6 +13,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AUTH-08');
+
 it('creates a Super Admin with a forced password change and prints a strong one-time password once', function (): void {
     $exit = Artisan::call('iam:create-super-admin', [
         '--username' => ' Root.Admin ', '--email' => 'root@example.test', '--display-name' => 'Break Glass', '--no-interaction' => true,

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Modules\Identity\Domain\Mfa\Base32;
 use Modules\Identity\Domain\Mfa\Totp;
 
+pest()->group('control:AUTH-05');
+
 // RFC 6238 Appendix B, SHA-1, truncated to 6 digits.
 function rfcSecret(): string
 {

@@ -9,6 +9,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:AUTH-05', 'control:SESS-02');
+
 beforeEach(function (): void {
     $this->setUpAuth();
     $this->user = $this->makeUser(['EMPLOYEE'], ['username' => 'ana.cruz']);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Identity\Domain\Lockout\LockoutPolicy;
 
+pest()->group('control:AUTH-04');
+
 // ADR 020: lock after 5 failures within 15 minutes; 15 min × 2^floor((n−1)/5), capped at 24 h.
 it('does not lock below five failures in the window', function (): void {
     expect(LockoutPolicy::lockSecondsAfterFailure(4, 4))->toBeNull();

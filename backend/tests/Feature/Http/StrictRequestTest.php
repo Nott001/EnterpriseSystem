@@ -8,6 +8,8 @@ use Illuminate\Validation\ValidationException;
 use Modules\Shared\Http\StrictFormRequest;
 use Tests\Feature\Http\Support\HttpTestDoubles;
 
+pest()->group('control:VAL-01');
+
 beforeEach(function (): void {
     HttpTestDoubles::signIn($this->app);
 });

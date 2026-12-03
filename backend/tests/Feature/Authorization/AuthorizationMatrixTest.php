@@ -11,6 +11,8 @@ use Tests\TestCase;
 
 uses(SignsIn::class);
 
+pest()->group('control:AC-01', 'control:AC-02', 'control:AC-06');
+
 /**
  * Calls a matrix route the way its client does: upload routes (config api.upload_routes) take multipart, so
  * the media-type check doesn't answer 415 before authorization runs; every other route takes JSON.

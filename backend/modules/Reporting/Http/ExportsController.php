@@ -13,6 +13,7 @@ use Modules\Identity\Contracts\CurrentUser;
 use Modules\Reporting\Application\Exports\ExportRegistry;
 use Modules\Reporting\Application\Exports\Exports;
 use Modules\Reporting\Application\Exports\RequestExport;
+use Modules\Reporting\Application\Exports\RunBundle;
 use Modules\Reporting\Application\Exports\RunExport;
 use Modules\Shared\Application\Exceptions\Forbidden;
 use Modules\Shared\Application\Exceptions\NotFound;
@@ -33,6 +34,7 @@ final class ExportsController
         private readonly ExportRegistry $registry,
         private readonly CurrentUser $user,
         private readonly AuditLogger $audit,
+        private readonly RunBundle $bundles,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -73,7 +75,8 @@ final class ExportsController
         }
         $this->audit->record('report.export_downloaded', new AuditSubject('report_export', $export), [], ['report' => $row->report, 'row_count' => (int) $row->row_count]);
         $stream = Storage::disk(RunExport::DISK)->readStream((string) $row->file_key);
-        $name = str_replace('.', '-', (string) $row->report).'-'.(new \DateTimeImmutable((string) $row->created_at, new \DateTimeZone('UTC')))->format('Ymd\THis\Z').'.csv';
+        $zip = $row->format === 'zip';
+        $name = str_replace('.', '-', (string) $row->report).'-'.(new \DateTimeImmutable((string) $row->created_at, new \DateTimeZone('UTC')))->format('Ymd\THis\Z').($zip ? '.zip' : '.csv');
 
         return new StreamedResponse(function () use ($stream): void {
             if (is_resource($stream)) {
@@ -81,7 +84,7 @@ final class ExportsController
                 fclose($stream);
             }
         }, 200, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Type' => $zip ? 'application/zip' : 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$name.'"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
@@ -118,6 +121,14 @@ final class ExportsController
     private function assertStillAllowed(\stdClass $row): void
     {
         $identity = $this->user->identity() ?? throw new Unauthenticated;
+        if ($row->format === 'zip') {
+            $source = $this->bundles->source((string) $row->report) ?? throw self::notFound();
+            if (array_intersect($source->permissions(), array_values($identity->permissions)) === []) {
+                throw new Forbidden;
+            }
+
+            return;
+        }
         $definition = $this->registry->get((string) $row->report) ?? throw self::notFound();
         $held = array_values($identity->permissions);
         $allowed = array_intersect($definition->permissions(), $held) !== [];

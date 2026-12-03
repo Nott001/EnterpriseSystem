@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Identity\Infrastructure;
 
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\UserDirectory;
 
@@ -48,5 +49,29 @@ final class DatabaseUserDirectory implements UserDirectory
         }
 
         return $users;
+    }
+
+    public function employeeUlidFor(string $userUlid): ?string
+    {
+        $ulid = DB::table('iam_users')->where('ulid', $userUlid)->value('employee_ulid');
+
+        return is_string($ulid) ? $ulid : null;
+    }
+
+    public function userUlidFor(string $employeeUlid): ?string
+    {
+        $ulid = DB::table('iam_users')->where('employee_ulid', $employeeUlid)->value('ulid');
+
+        return is_string($ulid) ? $ulid : null;
+    }
+
+    public function emails(array $ulids): array
+    {
+        $emails = [];
+        foreach (DB::table('iam_users')->whereIn('ulid', $ulids ?: [''])->whereNotNull('email_enc')->get(['ulid', 'email_enc']) as $row) {
+            $emails[(string) $row->ulid] = Crypt::decryptString((string) $row->email_enc);
+        }
+
+        return $emails;
     }
 }

@@ -26,7 +26,13 @@ final class VerifyAuditChain
     private function walk(): ChainVerification
     {
         $head = $this->store->head();
-        $walk = ChainWalk::run($this->store->rowsAfter(...), AuditChain::GENESIS_HASH, 0, $this->batchSize);
+        $archive = $this->store->latestArchive();
+        $walk = ChainWalk::run(
+            $this->store->rowsAfter(...),
+            $archive['last_hash'] ?? AuditChain::GENESIS_HASH,
+            $archive['last_id'] ?? 0,
+            $this->batchSize,
+        );
 
         return $walk->failure ?? $walk->headMismatch($head) ?? new ChainVerification(true, $walk->checked);
     }

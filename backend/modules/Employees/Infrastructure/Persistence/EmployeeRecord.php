@@ -51,6 +51,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $education_enc
  * @property string|null $photo_key
  * @property string|null $photo_consent_at
+ * @property string|null $blocked_at
  * @property string|null $created_by
  * @property int $version
  * @property string $created_at

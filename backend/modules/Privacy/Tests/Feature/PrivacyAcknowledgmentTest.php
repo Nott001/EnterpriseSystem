@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-08');
+
 beforeEach(function (): void {
     app()->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-11-30T02:00:00Z')));
 });

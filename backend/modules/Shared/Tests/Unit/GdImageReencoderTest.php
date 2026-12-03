@@ -6,6 +6,8 @@ use Modules\Shared\Application\Images\InvalidImage;
 use Modules\Shared\Infrastructure\Images\GdImageReencoder;
 use Modules\Shared\Infrastructure\Images\JpegOrientation;
 
+pest()->group('control:VAL-05');
+
 /** A JPEG built with GD, wider than tall, with an optional APP1 Exif segment carrying orientation and a GPS marker. */
 function reencoderJpeg(int $width = 60, int $height = 20, ?int $orientation = null, bool $bigEndian = true): string
 {

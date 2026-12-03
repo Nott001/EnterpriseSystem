@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AC-04', 'control:DATA-03');
+
 beforeEach(function (): void {
     $this->employee = EmployeeFixtures::employee();
 });

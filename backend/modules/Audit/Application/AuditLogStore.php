@@ -54,4 +54,11 @@ interface AuditLogStore
     public function rowsBetween(int $afterId, int $lastId, int $limit): array;
 
     public function hasRowsAfter(int $id): bool;
+
+    /**
+     * The last archived prefix recorded by an audit.retention_archived entry: its last log id and last hash.
+     *
+     * @return array{last_id: int, last_hash: string}|null
+     */
+    public function latestArchive(): ?array;
 }

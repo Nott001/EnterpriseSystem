@@ -13,8 +13,8 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 08 | POS catalog and builder | Merged into `main` (PR #9, 2026-12-02) | `spec/08-catalog-builder` | [spec-08-pos-catalog-builder](reports/spec-08-pos-catalog-builder.md) |
 | 09 | POS selling | Merged into `main` (PR #11, 2026-12-02) | `spec/09-pos-selling` | [spec-09-pos-selling](reports/spec-09-pos-selling.md) |
 | 10 | Payroll | Merged into `main` (2026-12-03) | `spec/10-payroll` | [spec-10-payroll](reports/spec-10-payroll.md) |
-| 11 | Reports and dashboard | Built; pull request open (2026-12-03) | `spec/11-reports-dashboard` | [spec-11-reports-dashboard](reports/spec-11-reports-dashboard.md) |
-| 12 | Privacy and compliance operations | Not started | — | — |
+| 11 | Reports and dashboard | Merged into `main` (PR #14, 2026-12-03) | `spec/11-reports-dashboard` | [spec-11-reports-dashboard](reports/spec-11-reports-dashboard.md) |
+| 12 | Privacy and compliance operations | Built; PR open for review | `spec/12-privacy-compliance-ops` | [spec-12-privacy-compliance-ops](reports/spec-12-privacy-compliance-ops.md) |
 | 13 | AWS deployment | Built and validated offline, not applied; waiting for the owner | `spec/13-aws-deployment` | [spec-13-aws-deployment](reports/spec-13-aws-deployment.md) |
 | 14 | Performance, security testing and go-live | Not started | — | — |
 

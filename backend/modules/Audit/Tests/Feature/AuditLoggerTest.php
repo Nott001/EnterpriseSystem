@@ -12,6 +12,8 @@ use Modules\Audit\Contracts\FieldClassification;
 use Modules\Audit\Domain\AuditChain;
 use Modules\Shared\Application\ActorResolver;
 
+pest()->group('control:LOG-01');
+
 beforeEach(function (): void {
     $request = Request::create('/api/v1/employees/x', 'PATCH', server: [
         'REMOTE_ADDR' => '203.0.113.7',

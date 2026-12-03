@@ -37,7 +37,7 @@ final class IdentitySeeder extends Seeder
 
     /** code => [module, description, roles granted]. */
     public const PERMISSIONS = [
-        'dashboard.view' => ['reporting', 'View the dashboard', ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'SUPERVISOR', 'IT_ADMIN', 'AUDITOR']],
+        'dashboard.view' => ['reporting', 'View the dashboard', ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'SUPERVISOR', 'IT_ADMIN', 'AUDITOR', 'DPO']],
         'users.read' => ['identity', 'View user accounts', ['SUPER_ADMIN', 'ADMIN', 'IT_ADMIN', 'AUDITOR']],
         'users.manage' => ['identity', 'Create, edit and disable user accounts; reset MFA and passwords; assign non-privileged roles', ['SUPER_ADMIN', 'IT_ADMIN']],
         'users.grant_privileged' => ['identity', 'Grant privileged roles', ['SUPER_ADMIN']],
@@ -61,7 +61,8 @@ final class IdentitySeeder extends Seeder
         'reports.employees' => ['reporting', 'View employee reports', ['SUPER_ADMIN', 'ADMIN', 'HR', 'AUDITOR']],
         'reports.sales_all' => ['reporting', 'View sales reports for every terminal, not only assigned ones', ['SUPER_ADMIN', 'ADMIN', 'AUDITOR']],
         'sales.read_discount_references' => ['sales', 'Export senior and PWD discount reference numbers', ['SUPER_ADMIN', 'ADMIN', 'AUDITOR']],
-        'privacy.manage' => ['privacy', 'Manage privacy operations', ['SUPER_ADMIN']],
+        'privacy.manage' => ['privacy', 'Manage privacy operations', ['SUPER_ADMIN', 'DPO']],
+        'privacy.incidents.read' => ['privacy', 'Read the incident and breach register', ['SUPER_ADMIN', 'DPO', 'AUDITOR']],
         'self.payslips' => ['payroll', 'View own payslips', self::ALL_ROLES],
         'self.profile' => ['identity', 'Manage own profile, password, MFA and sessions', self::ALL_ROLES],
     ];

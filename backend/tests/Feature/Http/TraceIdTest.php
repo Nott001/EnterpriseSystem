@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Shared\Domain\Ulid;
 
+pest()->group('control:LOG-04');
+
 it('assigns a fresh ULID trace id to every response', function (): void {
     $first = $this->get('/api/v1/health')->headers->get('X-Trace-Id');
     $second = $this->get('/api/v1/health')->headers->get('X-Trace-Id');

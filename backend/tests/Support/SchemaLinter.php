@@ -45,7 +45,9 @@ final class SchemaLinter
 
     /** Business records that are disabled, never deleted (01b rule 3): app_rw may UPDATE but not DELETE. */
     public const NO_DELETE_TABLES = ['iam_users', 'hr_departments', 'hr_positions', 'hr_employee_sequences', 'hr_employees',
-        'cat_products', 'cat_discount_types', 'cat_profiles', 'cat_terminals', 'rpt_access_reviews', 'rpt_access_review_items'];
+        'cat_products', 'cat_discount_types', 'cat_profiles', 'cat_terminals', 'rpt_access_reviews', 'rpt_access_review_items',
+        // prv_dsars is not here: closed requests are deleted by the retention job after five years (ADR 037 item 13).
+        'prv_retention_rules', 'prv_legal_holds', 'prv_consents', 'prv_incidents'];
 
     /** Rows are inserted and later purged, never edited (iam_login_attempts: 90-day retention). */
     public const PURGE_ONLY_TABLES = ['iam_login_attempts'];
@@ -58,7 +60,7 @@ final class SchemaLinter
     public const WRITE_ONCE_TABLES = [
         'sys_privacy_notices', 'prv_acknowledgments',
         'pos_cash_movements', 'pos_cash_counts', 'pos_readings', 'pos_sale_line_modifiers', 'pos_payments', 'pos_refunds', 'pos_refund_lines',
-        'pay_payslips',
+        'pay_payslips', 'prv_dsar_attachments',
     ];
 
     public const APPEND_ONLY_TABLES = [

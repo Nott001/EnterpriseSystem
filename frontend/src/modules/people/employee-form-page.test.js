@@ -203,13 +203,44 @@ describe('employee form page', () => {
     expect(options).toContain(POS);
   });
 
-  it('removes the photo after confirming, in edit', async () => {
+  it('withdraws the photo consent after confirming, in edit (spec 12)', async () => {
     const { container, calls } = await renderForm({
       id: ID,
       handlers: {
         [`GET /employees/${ID}`]: {
           body: { data: sampleEmployee({ has_photo: true }), meta: { etag: '"e1"' } },
           headers: { ETag: '"e1"' },
+        },
+        [`POST /employees/${ID}/consents/photo/withdraw`]: { body: { data: { purpose: 'photo', active: false } } },
+      },
+    });
+    buttonNamed(container, 'Remove photo')?.click();
+    await flush();
+    const dialog = /** @type {HTMLElement} */ (document.querySelector('app-modal'));
+    buttonNamed(dialog, 'Remove photo')?.click();
+    await flush();
+    expect(calls.some((c) => c.method === 'POST' && c.path === `/employees/${ID}/consents/photo/withdraw`)).toBe(true);
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(container.querySelector('[data-remove-photo]')).toBeNull();
+  });
+
+  it('removes a photo that has no consent record directly', async () => {
+    const { container, calls } = await renderForm({
+      id: ID,
+      handlers: {
+        [`GET /employees/${ID}`]: {
+          body: { data: sampleEmployee({ has_photo: true }), meta: { etag: '"e1"' } },
+          headers: { ETag: '"e1"' },
+        },
+        [`POST /employees/${ID}/consents/photo/withdraw`]: {
+          status: 409,
+          body: {
+            type: 'about:blank',
+            title: 'Conflict',
+            status: 409,
+            code: 'CONSENT_NOT_ACTIVE',
+            detail: 'No active consent.',
+          },
         },
         [`DELETE /employees/${ID}/photo`]: { status: 204 },
       },

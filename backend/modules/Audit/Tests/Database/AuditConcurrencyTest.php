@@ -8,6 +8,8 @@ use Modules\Audit\Tests\Support\AuditDatabase;
 use Symfony\Component\Process\Process;
 use Tests\Support\TestDatabase;
 
+pest()->group('control:LOG-02');
+
 // Review Focus 2: two connections appending at once must still produce one linear chain.
 
 beforeEach(fn () => AuditDatabase::prepare());

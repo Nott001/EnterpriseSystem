@@ -5,6 +5,23 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 12: Privacy and compliance operations
+
+- **Privacy Center** at `/privacy/center` (Administration): requests, retention, legal holds, consents,
+  acknowledgments and incidents. The Auditor sees incidents only, read-only. The public notice stays at `/privacy`.
+- **Data subject requests:** register with a working-day due date, identity verification, attachments, an encrypted
+  ZIP access bundle through the export pipeline (passphrase shown once), erasure with erase, block or legal-hold
+  outcomes, and close. Requester details are encrypted.
+- **Retention:** editable schedules with statutory floors, a nightly job and dry run, legal holds, and a disposal
+  log. The audit retention archive writes under `audit/retention/`.
+- **Consents and acknowledgments:** photo consent records; removing a photo withdraws the consent. A report of who
+  acknowledged each notice version.
+- **Incidents:** register with the 72-hour NPC clock, reminders at 24, 48 and 66 hours and when overdue, and
+  pending actions on the dashboard (the DPO now has `dashboard.view`).
+- **Compliance:** `compliance:controls-matrix` builds `docs/security/controls-matrix.md` from `control:<ID>` test
+  groups and `docs/security/manual-evidence.yaml`; CI fails on a gap or a stale file. Policies, ROPA, PIA template,
+  ASVS checklist and privacy runbooks.
+
 ### Added — Staging demo data (ADR 038)
 
 - `php artisan db:seed --class=DemoSeeder --force`, for local and staging only, loads:

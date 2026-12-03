@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
+pest()->group('control:LOG-04');
+
 function readJsonLog(string $path): array
 {
     $lines = array_values(array_filter(explode("\n", (string) file_get_contents($path))));

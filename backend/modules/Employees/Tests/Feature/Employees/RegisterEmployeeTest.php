@@ -12,6 +12,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:CRY-03');
+
 beforeEach(function (): void {
     $this->app->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-03-02T01:00:00Z')));
     $this->department = EmployeeFixtures::department();

@@ -7,6 +7,8 @@ use Modules\Audit\Contracts\AuditSubject;
 use Modules\Audit\Contracts\AuditTrailQuery;
 use Tests\Feature\Http\Support\HttpTestDoubles;
 
+pest()->group('control:LOG-01');
+
 const TRAIL_ANA = '01JD5Z8Q3N4M6P7R8S9T0V1W2A';
 const TRAIL_BEN = '01JD5Z8Q3N4M6P7R8S9T0V1W2B';
 

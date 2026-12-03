@@ -37,5 +37,5 @@ it('deletes rows older than 24 hours and keeps newer ones', function (): void {
 it('is scheduled daily', function (): void {
     Artisan::call('schedule:list');
 
-    expect(Artisan::output())->toContain('idempotency:purge')->toContain('0 18 * * *');
+    expect(Artisan::output())->toContain('idempotency:purge')->toMatch('/\b0\s+18 \* \* \*\s+php artisan idempotency:purge/');
 });

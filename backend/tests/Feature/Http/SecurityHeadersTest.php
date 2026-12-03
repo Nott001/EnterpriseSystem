@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+pest()->group('control:VAL-04');
+
 const EXPECTED_SECURITY_HEADERS = [
     'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://media.erp.example.test; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; require-trusted-types-for 'script'",
     'Strict-Transport-Security' => 'max-age=31536000; includeSubDomains',

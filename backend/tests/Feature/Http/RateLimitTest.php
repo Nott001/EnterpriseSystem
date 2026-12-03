@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Feature\Http\Support\HttpTestDoubles;
 
+pest()->group('control:VAL-07');
+
 /**
  * @return list<Limit>
  */

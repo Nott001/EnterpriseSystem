@@ -19,6 +19,11 @@ final class FrozenClock implements Clock
         return $this->at;
     }
 
+    public function set(\DateTimeImmutable $at): void
+    {
+        $this->at = $at;
+    }
+
     public function advance(string $modifier): void
     {
         $this->at = $this->at->modify($modifier);

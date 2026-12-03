@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:VAL-05');
+
 function photoJpeg(int $width = 1600, int $height = 1200): string
 {
     $image = imagecreatetruecolor($width, $height);

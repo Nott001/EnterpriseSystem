@@ -22,4 +22,18 @@ interface UserDirectory
      * @return array<string, array{username: string, display_name: string}> ulid => names
      */
     public function withAnyPermission(array $permissions): array;
+
+    /** The employee linked to this user account (any status), or null (spec 12, DSAR subject resolution). */
+    public function employeeUlidFor(string $userUlid): ?string;
+
+    /** The user account linked to this employee (any status), or null. */
+    public function userUlidFor(string $employeeUlid): ?string;
+
+    /**
+     * Sign-in email addresses for notifications (spec 12 breach reminders). Users without one are left out.
+     *
+     * @param  list<string>  $ulids
+     * @return array<string, string> ulid => email
+     */
+    public function emails(array $ulids): array;
 }

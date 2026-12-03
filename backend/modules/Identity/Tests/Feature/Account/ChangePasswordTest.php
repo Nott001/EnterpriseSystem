@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AUTH-02');
+
 const CHANGE_PASSWORD_NEW = 'violet kettle drifting north';
 
 beforeEach(fn () => config(['session.driver' => 'database']));

@@ -83,7 +83,7 @@ final class EmployeesController
 
     public function show(string $employee): JsonResponse
     {
-        return $this->employeeResponse($this->find($employee));
+        return $this->employeeResponse($this->find($employee, $this->current->can('privacy.manage')));
     }
 
     public function update(UpdateEmployeeRequest $request, EmployeeRegistry $registry, string $employee): JsonResponse
@@ -115,9 +115,14 @@ final class EmployeesController
         return $this->employeeResponse($registry->reinstate($this->find($employee), trim((string) $request->validated('reason'))));
     }
 
-    private function find(string $ulid): EmployeeRecord
+    private function find(string $ulid, bool $allowBlocked = false): EmployeeRecord
     {
-        return $this->employees->findByUlid($ulid) ?? throw new NotFound;
+        $record = $this->employees->findByUlid($ulid) ?? throw new NotFound;
+        if (! $allowBlocked && $record->blocked_at !== null) {
+            throw new NotFound;
+        }
+
+        return $record;
     }
 
     private function actorUlid(): string

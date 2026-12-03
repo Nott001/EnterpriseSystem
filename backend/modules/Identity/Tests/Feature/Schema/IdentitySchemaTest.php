@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\SchemaLinter;
 use Tests\Support\TestDatabase;
 
+pest()->group('control:AUTH-01', 'control:CRY-03');
+
 const IAM_TABLES = [
     'iam_users', 'iam_roles', 'iam_permissions', 'iam_role_permissions', 'iam_user_roles',
     'iam_mfa', 'iam_recovery_codes', 'iam_password_resets', 'iam_login_attempts',

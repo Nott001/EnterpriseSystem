@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Shared\Domain\PanDetector;
 
+pest()->group('control:PCI-02', 'control:VAL-08');
+
 it('finds card numbers that pass Luhn in free text (VAL-08, PCI-02)', function (string $text, bool $found): void {
     expect(PanDetector::containsPan($text))->toBe($found);
 })->with([

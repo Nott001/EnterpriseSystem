@@ -22,6 +22,7 @@ use Modules\Shared\Infrastructure\NullActorResolver;
 use Modules\Shared\Infrastructure\Security\HmacBlindIndexer;
 use Modules\Shared\Infrastructure\SymfonyUlidGenerator;
 use Modules\Shared\Infrastructure\SystemClock;
+use Modules\Shared\Privacy\IdempotencyKeyRetentionHandler;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
 {
@@ -33,6 +34,13 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         TransactionManager::class => DatabaseTransactionManager::class,
         ImageReencoder::class => GdImageReencoder::class,
     ];
+
+    public function boot(): void
+    {
+        parent::boot();
+
+        $this->app->tag([IdempotencyKeyRetentionHandler::class], 'privacy.retention_handlers');
+    }
 
     public function register(): void
     {

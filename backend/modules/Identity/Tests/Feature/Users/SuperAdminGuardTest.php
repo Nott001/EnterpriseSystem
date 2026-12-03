@@ -12,6 +12,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AC-06');
+
 beforeEach(fn () => RecordingPasswordResetLinks::install());
 
 it('refuses to remove the role from the only active Super Admin', function (): void {

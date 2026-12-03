@@ -26,6 +26,8 @@ use Modules\Audit\Infrastructure\DatabaseAuditTrailQuery;
 use Modules\Audit\Infrastructure\DatabaseChainStatus;
 use Modules\Audit\Infrastructure\RequestAuditContextProvider;
 use Modules\Audit\Infrastructure\S3AuditArchiveStore;
+use Modules\Audit\Privacy\AuditArchiveHandler;
+use Modules\Audit\Privacy\AuditPersonalData;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider
@@ -51,6 +53,9 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        $this->app->tag([AuditArchiveHandler::class], 'privacy.retention_handlers');
+        $this->app->tag([AuditPersonalData::class], 'privacy.providers');
 
         if ($this->app->runningInConsole()) {
             $this->commands([ArchiveAuditDayCommand::class, VerifyAuditChainCommand::class]);
