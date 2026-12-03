@@ -16,6 +16,7 @@ use Modules\Employees\Infrastructure\S3EmployeePhotoStorage;
 use Modules\Employees\Privacy\EmployeeAnonymizer;
 use Modules\Employees\Privacy\EmployeeBlockRetentionHandler;
 use Modules\Employees\Privacy\EmployeeMasterRetentionHandler;
+use Modules\Employees\Privacy\EmployeePersonalData;
 use Modules\Identity\Contracts\EmployeeLookup;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
@@ -46,6 +47,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
 
         $this->app->tag([EmployeeBlockRetentionHandler::class, EmployeeMasterRetentionHandler::class], 'privacy.retention_handlers');
         $this->app->tag([EmployeeAnonymizer::class], 'privacy.anonymizers');
+        $this->app->tag([EmployeePersonalData::class], 'privacy.providers');
 
         $schema = $this->app->make(SettingsSchema::class);
         $schema->define(new SettingDefinition(

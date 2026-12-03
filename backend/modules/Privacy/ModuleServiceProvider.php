@@ -13,6 +13,7 @@ use Modules\Privacy\Infrastructure\DatabaseNoticeAcknowledgments;
 use Modules\Privacy\Infrastructure\DatabaseRetentionRules;
 use Modules\Privacy\Infrastructure\Retention\DsarRetentionHandler;
 use Modules\Privacy\Infrastructure\Retention\IncidentRetentionHandler;
+use Modules\Privacy\Privacy\PrivacyPersonalData;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
@@ -48,6 +49,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     {
         parent::boot();
 
+        $this->app->tag([PrivacyPersonalData::class], 'privacy.providers');
         $this->app->tag([DsarRetentionHandler::class, IncidentRetentionHandler::class], 'privacy.retention_handlers');
 
         if ($this->app->runningInConsole()) {
