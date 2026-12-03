@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **"View as" no longer shows the privacy acknowledgment.** The page skipped the server's rule and asked the
+  admin to acknowledge for the viewed user; agreeing then failed with "no permission" because view-as is read-only.
 - **Demo data runs again after ADR 040.** `CatalogDemoExtrasSeeder` leaves accounts that are not linked to an
   employee off the demo terminals instead of failing, so `DemoSeeder` can be repeated on the preview.
 

@@ -18,11 +18,14 @@ import { createPrivacyAck } from './privacy-ack-modal.js';
 /** @param {PrivacyGateDeps} deps */
 export function createPrivacyGate(deps) {
   const ack = createPrivacyAck(deps);
+  // A viewing admin is never asked: the acknowledgment belongs to the viewed user, the server skips its gate and
+  // refuses the write while viewing (ADR 040 item 6).
+  const viewingAs = () => Boolean(deps.session.me()?.viewing_as);
   return {
     /** @returns {Promise<boolean>} */
     async check() {
       const { api, session } = deps;
-      if (!session.isAuthenticated() || session.mfaPending()) return true;
+      if (!session.isAuthenticated() || session.mfaPending() || viewingAs()) return true;
       try {
         const { data } = await api.get('/me/privacy-acknowledgment');
         if (data && data.acknowledged === false && data.current_version !== null) return ack.request();
@@ -33,6 +36,7 @@ export function createPrivacyGate(deps) {
     },
     /** @returns {Promise<boolean>} */
     onRequired() {
+      if (viewingAs()) return Promise.resolve(true);
       return ack.request();
     },
   };

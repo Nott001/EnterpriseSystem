@@ -6,14 +6,14 @@ const flush = async () => {
   for (let i = 0; i < 4; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-/** @param {Record<string, any>} handlers @param {{ authenticated?: boolean, pending?: boolean }} [state] */
-function gateFor(handlers, { authenticated = true, pending = false } = {}) {
+/** @param {Record<string, any>} handlers @param {{ authenticated?: boolean, pending?: boolean, viewingAs?: boolean }} [state] */
+function gateFor(handlers, { authenticated = true, pending = false, viewingAs = false } = {}) {
   const { api, calls } = fakeBackend(handlers);
   const session = {
     isAuthenticated: () => authenticated,
     mfaPending: () => pending,
     logout: vi.fn(async () => {}),
-    me: () => null,
+    me: () => (viewingAs ? { viewing_as: { admin: { id: 'A', display_name: 'Admin' }, expires_at: '' } } : null),
   };
   return { gate: createPrivacyGate({ api, session, navigate: vi.fn() }), calls };
 }
@@ -31,6 +31,17 @@ describe('createPrivacyGate', () => {
       expect(await gate.check()).toBe(true);
       expect(calls).toHaveLength(0);
     }
+  });
+
+  it("never asks a viewing admin: the acknowledgment is the viewed user's own (ADR 040 item 6)", async () => {
+    const { gate, calls } = gateFor(
+      { 'GET /me/privacy-acknowledgment': { body: { data: { current_version: 2, acknowledged: false } } } },
+      { viewingAs: true },
+    );
+    expect(await gate.check()).toBe(true);
+    expect(await gate.onRequired()).toBe(true);
+    expect(calls).toHaveLength(0);
+    expect(document.querySelector('app-modal')).toBeNull();
   });
 
   it('does not open the modal when the user already acknowledged', async () => {

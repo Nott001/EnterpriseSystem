@@ -26,7 +26,7 @@ import { renderNotice } from './markdown.js';
 /**
  * @typedef {object} PrivacyAckDeps
  * @property {Pick<import('../../core/api-client.js').ApiClient, 'get' | 'post'>} api
- * @property {{ logout: () => Promise<void>, me: () => { regional?: import('../../core/regional.js').Regional } | null }} session
+ * @property {{ logout: () => Promise<void>, me: () => { regional?: import('../../core/regional.js').Regional, viewing_as?: unknown } | null }} session
  * @property {(path: string) => unknown} navigate
  * @property {HTMLElement} [host] Where the modal is attached (default `document.body`).
  */
