@@ -22,6 +22,11 @@ variable "github_repo" {
   type = string
 }
 
+variable "github_ids" {
+  description = "Numeric owner and repository IDs, for GitHub's immutable subject format."
+  type        = object({ owner = number, repo = number })
+}
+
 variable "mail_from" {
   type = string
 }
@@ -52,9 +57,13 @@ variable "document_name" {
 }
 
 locals {
-  deploy_subject = "repo:${var.github_repo}:environment:${var.env}"
-  plan_subject   = "repo:${var.github_repo}:pull_request"
-  oidc           = "token.actions.githubusercontent.com"
+  # GitHub's classic subject, and the immutable one with numeric IDs (repo:owner@id/name@id:...), which newer
+  # repositories send. The IDs pin the repository even if a name is reused after a rename or deletion.
+  owner_repo       = split("/", var.github_repo)
+  subject_prefixes = ["repo:${var.github_repo}", "repo:${local.owner_repo[0]}@${var.github_ids.owner}/${local.owner_repo[1]}@${var.github_ids.repo}"]
+  deploy_subjects  = [for p in local.subject_prefixes : "${p}:environment:${var.env}"]
+  plan_subjects    = [for p in local.subject_prefixes : "${p}:pull_request"]
+  oidc             = "token.actions.githubusercontent.com"
 
   # The application's identity (ADR 032 item 11): its own objects and outgoing mail. No parameters, no deletes on
   # backups, no reads of dumps or the audit archive.
@@ -214,7 +223,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 data "aws_iam_policy_document" "github" {
-  for_each = { deploy = local.deploy_subject, plan = local.plan_subject }
+  for_each = { deploy = local.deploy_subjects, plan = local.plan_subjects }
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
     principals {
@@ -229,7 +238,7 @@ data "aws_iam_policy_document" "github" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc}:sub"
-      values   = [each.value]
+      values   = each.value
     }
   }
 }
@@ -309,12 +318,12 @@ output "role_arns" {
   value = { runtime = aws_iam_role.runtime.arn, deploy = aws_iam_role.deploy.arn, plan = aws_iam_role.plan.arn }
 }
 
-output "deploy_subject" {
-  value = local.deploy_subject
+output "deploy_subjects" {
+  value = local.deploy_subjects
 }
 
-output "plan_subject" {
-  value = local.plan_subject
+output "plan_subjects" {
+  value = local.plan_subjects
 }
 
 output "runtime_statements" {
