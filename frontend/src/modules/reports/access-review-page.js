@@ -15,6 +15,9 @@ import { reportsDeps } from './deps.js';
 import { openExportDialog } from './export-dialog.js';
 import { errorText, formAlert, icon, manilaTime, num, pageHead, showAlert } from './shared.js';
 
+/** The server takes at most this many decisions per call (AccessReview::MAX_DECISIONS_PER_CALL). */
+const DECISIONS_PER_SAVE = 100;
+
 /** @type {Record<string, string>} */
 const FLAGS = {
   separated_employee: 'Employee has separated',
@@ -205,10 +208,10 @@ export function createAccessReviewPage(getDeps = reportsDeps) {
         }
         if (decisions.length === 0) return true;
         try {
-          for (let i = 0; i < decisions.length; i += 200) {
+          for (let i = 0; i < decisions.length; i += DECISIONS_PER_SAVE) {
             const result = await deps.api.patch(
               `/reports/access-reviews/${params.id}`,
-              { items: decisions.slice(i, i + 200) },
+              { items: decisions.slice(i, i + DECISIONS_PER_SAVE) },
               { ifMatch: current.etag ?? '' },
             );
             current = { data: result.data, etag: result.etag };

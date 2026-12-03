@@ -248,10 +248,10 @@ test('an access review is started, decided and signed off', async ({ browser, pl
   let review = await call(api, 'get', `/reports/access-reviews/${reviewId}`);
   const items = /** @type {any[]} */ (review.body.data.items);
   const others = items.filter((i) => i.user_id !== world.auditor.id && i.decision === 'pending');
-  for (let i = 0; i < others.length; i += 200) {
+  for (let i = 0; i < others.length; i += 100) {
     review = await call(api, 'patch', `/reports/access-reviews/${reviewId}`, {
       data: {
-        items: others.slice(i, i + 200).map((item) => ({
+        items: others.slice(i, i + 100).map((item) => ({
           user_id: item.user_id,
           decision: item.flags.length > 0 ? 'disable' : 'keep',
           comment: item.flags.length > 0 ? 'Separated employee (synthetic).' : null,

@@ -203,6 +203,37 @@ describe('access reviews', () => {
     expect(container.querySelector('[data-form-alert]')?.textContent).toContain('Decide every account first.');
   });
 
+  it('saves many decisions in calls of at most 100, the server limit', async () => {
+    const base = review();
+    const many = Array.from({ length: 150 }, (_, i) => ({
+      ...base.items[2],
+      user_id: `01KB0TTT${String(i).padStart(18, '0')}`,
+      snapshot: { ...base.items[2].snapshot, username: `cash.${i}`, display_name: `Cash ${i}` },
+    }));
+    /** @type {any[]} */
+    const patches = [];
+    const backend = fakeBackend({
+      [`GET /reports/access-reviews/${REVIEW}`]: { body: { data: review({ items: many }) }, headers: { ETag: '"v1"' } },
+      [`PATCH /reports/access-reviews/${REVIEW}`]: (call) => {
+        patches.push(call);
+        return { body: { data: review({ items: many }) }, headers: { ETag: `"v${patches.length + 1}"` } };
+      },
+    });
+    const { deps } = depsFor(backend.api, ['audit.read']);
+    const container = mount();
+    await createAccessReviewPage(() => deps).render(container, { id: REVIEW });
+    for (const select of /** @type {HTMLSelectElement[]} */ (
+      Array.from(container.querySelectorAll('[data-item] select'))
+    )) {
+      select.value = 'keep';
+      select.dispatchEvent(new Event('change'));
+    }
+    buttonNamed(container, 'Save decisions')?.click();
+    await flush();
+    expect(patches.map((p) => p.body.items.length)).toEqual([100, 50]);
+    expect(patches[1].headers['If-Match']).toBe('"v2"');
+  });
+
   it('shows a signed-off review read-only', async () => {
     const backend = fakeBackend({
       [`GET /reports/access-reviews/${REVIEW}`]: {

@@ -47,6 +47,8 @@ Local runs of `make ci`, with `RATE_LIMIT_API_PER_MINUTE=120` as CI sets it:
 
 - **GitHub CI, first run on PR #14:** every job passed except the e2e. Both export tests timed out because no export ever became ready. CI builds `.env` from `.env.example`, where `AWS_EXPORTS_BUCKET=` is empty, and Laravel reads an empty value as `""`, not as missing. The fallback to `AWS_BUCKET` therefore never applied, and every export job failed. The owner's local `.env` has no such key, so local runs passed. The config now uses `env('AWS_EXPORTS_BUCKET') ?: env('AWS_BUCKET')`; the same mistake would have broken exports in any environment with the key set empty. The matrix now takes about 40 minutes, so the job's timeout went from 40 to 60 minutes. `make e2e` restarts the worker after the database reset, and CI prints the worker's log on failure.
 
+- **GitHub CI, second run:** the exports passed. The access review test failed in the last two projects. By then there were more than 100 accounts, but the review page and the test saved decisions in calls of 200, while the server takes at most 100 per call. A real reviewer with more than 100 accounts would have hit the same error. The page now sends calls of 100 (unit test "saves many decisions in calls of at most 100, the server limit"), and so does the test.
+
 The GitHub CI run on the pull request is the record for every gate.
 
 ## 4. Reviews
