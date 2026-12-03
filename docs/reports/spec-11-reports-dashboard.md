@@ -45,6 +45,8 @@ Local runs of `make ci`, with `RATE_LIMIT_API_PER_MINUTE=120` as CI sets it:
 - **Playwright rerun, after the fixes:** `employees.spec.js` and `reports.spec.js` passed in all 9 projects (64 tests, 14 minutes). The first rerun found a real fault: once the headcount report had data, its page scrolled sideways at 320 and 390 px. The report's grid column took the table's full width. It is now `minmax(0, 1fr)`, so the table scrolls inside its own wrapper.
 - **Benchmark group:** excluded from the default suite (ADR 030 item 15); `make bench` runs it.
 
+- **GitHub CI, first run on PR #14:** every job passed except the e2e. Both export tests timed out because no export ever became ready. CI builds `.env` from `.env.example`, where `AWS_EXPORTS_BUCKET=` is empty, and Laravel reads an empty value as `""`, not as missing. The fallback to `AWS_BUCKET` therefore never applied, and every export job failed. The owner's local `.env` has no such key, so local runs passed. The config now uses `env('AWS_EXPORTS_BUCKET') ?: env('AWS_BUCKET')`; the same mistake would have broken exports in any environment with the key set empty. The matrix now takes about 40 minutes, so the job's timeout went from 40 to 60 minutes. `make e2e` restarts the worker after the database reset, and CI prints the worker's log on failure.
+
 The GitHub CI run on the pull request is the record for every gate.
 
 ## 4. Reviews
