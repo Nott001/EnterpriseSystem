@@ -23,9 +23,9 @@ function rolesGranted(string $permission): array
         ->all();
 }
 
-it('seeds the eleven roles and the twenty-seven permissions', function (): void {
+it('seeds the eleven roles and the twenty-eight permissions', function (): void {
     expect(DB::table('iam_roles')->orderBy('code')->pluck('code')->all())->toBe(ROLE_CODES)
-        ->and(DB::table('iam_permissions')->count())->toBe(27);
+        ->and(DB::table('iam_permissions')->count())->toBe(28);
 });
 
 it('grants permissions exactly as the matrix says', function (): void {
@@ -39,7 +39,8 @@ it('grants permissions exactly as the matrix says', function (): void {
         ->and(rolesGranted('employees.read_sensitive'))->toBe(['HR', 'SUPER_ADMIN'])
         ->and(rolesGranted('employees.read_pay_ids'))->toBe(['PAYROLL_OFFICER'])
         ->and(rolesGranted('self.profile'))->toBe(ROLE_CODES)
-        ->and(rolesGranted('privacy.manage'))->toBe(['SUPER_ADMIN']);
+        ->and(rolesGranted('privacy.manage'))->toBe(['DPO', 'SUPER_ADMIN'])
+        ->and(rolesGranted('privacy.incidents.read'))->toBe(['AUDITOR', 'DPO', 'SUPER_ADMIN']);
 });
 
 it('marks privileged and MFA-required roles (ADR 019, AUTH-05)', function (): void {
@@ -50,13 +51,13 @@ it('marks privileged and MFA-required roles (ADR 019, AUTH-05)', function (): vo
         ->and($mfa)->toBe(['ADMIN', 'AUDITOR', 'DPO', 'HR', 'IT_ADMIN', 'PAYROLL_APPROVER', 'PAYROLL_OFFICER', 'SUPER_ADMIN']);
 });
 
-it('gives DPO only the self-service permissions for now', function (): void {
+it('gives DPO the privacy permissions and self-service', function (): void {
     $dpo = DB::table('iam_role_permissions as rp')
         ->join('iam_roles as r', 'r.id', '=', 'rp.role_id')
         ->join('iam_permissions as p', 'p.id', '=', 'rp.permission_id')
         ->where('r.code', 'DPO')->orderBy('p.code')->pluck('p.code')->all();
 
-    expect($dpo)->toBe(['self.payslips', 'self.profile']);
+    expect($dpo)->toBe(['privacy.incidents.read', 'privacy.manage', 'self.payslips', 'self.profile']);
 });
 
 it('creates no users (AUTH-08)', function (): void {

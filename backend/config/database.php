@@ -45,6 +45,8 @@ return [
         'migrator' => $mysql((string) env('DB_MIGRATOR_USERNAME', 'app_migrator'), (string) env('DB_MIGRATOR_PASSWORD', '')),
         // Read-only investigations and reporting (01b §7); also used by tests to prove column-level grants.
         'readonly' => $mysql((string) env('DB_READONLY_USERNAME', 'app_readonly'), (string) env('DB_READONLY_PASSWORD', '')),
+        // Retention/archive command only (01b §7, spec 12); separate credentials so app_rw cannot delete audit rows.
+        'retention' => $mysql((string) env('DB_RETENTION_USERNAME', 'app_retention'), (string) env('DB_RETENTION_PASSWORD', '')),
     ],
 
     /*

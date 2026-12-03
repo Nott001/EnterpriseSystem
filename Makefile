@@ -21,7 +21,7 @@ help: ## List targets
 setup: certs ## First-time setup: TLS certs and a .env with generated secrets
 	@if [[ ! -f .env ]]; then \
 	  cp .env.example .env; \
-	  for k in DB_PASSWORD DB_MIGRATOR_PASSWORD DB_READONLY_PASSWORD MYSQL_ROOT_PASSWORD AWS_SECRET_ACCESS_KEY BLIND_INDEX_KEY; do \
+	  for k in DB_PASSWORD DB_MIGRATOR_PASSWORD DB_READONLY_PASSWORD DB_RETENTION_PASSWORD MYSQL_ROOT_PASSWORD AWS_SECRET_ACCESS_KEY BLIND_INDEX_KEY; do \
 	    sed -i "s|^$$k=.*|$$k=$$(openssl rand -hex 24)|" .env; \
 	  done; \
 	  sed -i "s|^APP_KEY=.*|APP_KEY=base64:$$(openssl rand -base64 32)|" .env; \

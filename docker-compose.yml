@@ -70,6 +70,7 @@ services:
       DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD}
+      DB_RETENTION_PASSWORD: ${DB_RETENTION_PASSWORD}
     volumes:
       - mysql-data:/var/lib/mysql
       - ./infra/mysql/my.cnf:/etc/mysql/conf.d/erp.cnf:ro
