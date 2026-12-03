@@ -116,6 +116,27 @@ final class DatabaseAuditLogStore implements AuditLogStore
         return $this->connection()->table('aud_logs')->where('id', '>', $id)->exists();
     }
 
+    public function latestArchive(): ?array
+    {
+        $row = $this->connection()->table('aud_logs')
+            ->where('action', 'audit.archived')
+            ->orderByDesc('id')
+            ->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        /** @var array{before?: array<string, mixed>, after?: array<string, mixed>}|null $changes */
+        $changes = $row->changes === null ? null : json_decode((string) $row->changes, true, 512, JSON_THROW_ON_ERROR);
+        $after = $changes['after'] ?? null;
+        if (! is_array($after) || ! isset($after['last_id'], $after['last_hash'])) {
+            return null;
+        }
+
+        return ['last_id' => (int) $after['last_id'], 'last_hash' => (string) $after['last_hash']];
+    }
+
     private static function timestamp(\DateTimeImmutable $at): string
     {
         return $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');

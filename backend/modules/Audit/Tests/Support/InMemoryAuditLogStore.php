@@ -71,4 +71,9 @@ final class InMemoryAuditLogStore implements AuditLogStore
     {
         return array_filter($this->rows, fn (array $r): bool => $r['id'] > $id) !== [];
     }
+
+    public function latestArchive(): ?array
+    {
+        return null;
+    }
 }

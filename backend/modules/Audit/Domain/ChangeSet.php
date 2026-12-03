@@ -49,6 +49,9 @@ final class ChangeSet
     public static function isAlwaysSensitive(string $key): bool
     {
         $key = strtolower($key);
+        if ($key === 'last_hash') {
+            return false;
+        }
         if (in_array($key, self::SENSITIVE_KEYS, true)) {
             return true;
         }
