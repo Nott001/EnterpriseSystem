@@ -29,7 +29,7 @@ variable "secrets_version" {
 
 # Ephemeral values never reach the plan or the state (ADR 032 item 12).
 ephemeral "random_password" "this" {
-  for_each = toset(["db-master", "db-migrator", "db-app", "db-readonly", "app-key", "blind-index"])
+  for_each = toset(["db-master", "db-migrator", "db-app", "db-readonly", "db-retention", "app-key", "blind-index"])
   length   = each.key == "app-key" ? 32 : 40
   special  = false
 }
@@ -38,10 +38,11 @@ locals {
   # /deploy/* is read by root on the host only while deploying. The application never sees it.
   # Generated value => parameter it is stored in.
   secret_parameters = {
-    db-master   = "deploy/DB_ADMIN_PASSWORD"
-    db-migrator = "deploy/DB_MIGRATOR_PASSWORD"
-    db-readonly = "deploy/DB_READONLY_PASSWORD"
-    db-app      = "app/DB_PASSWORD"
+    db-master    = "deploy/DB_ADMIN_PASSWORD"
+    db-migrator  = "deploy/DB_MIGRATOR_PASSWORD"
+    db-readonly  = "deploy/DB_READONLY_PASSWORD"
+    db-app       = "app/DB_PASSWORD"
+    db-retention = "app/DB_RETENTION_PASSWORD" # Spec 12 (ADR 037): the retention job's app_retention user
   }
   db_parameters = {
     require_secure_transport        = "1"

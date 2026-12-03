@@ -32,6 +32,7 @@ app[APP_URL]="https://${app[APP_DOMAIN]}"
 app[MEDIA_CDN]="${app[APP_DOMAIN]}"
 app[DB_DATABASE]=erp_preview
 app[DB_USERNAME]=app_rw
+app[DB_RETENTION_USERNAME]=app_retention
 app[DB_SSL_CA]=/etc/pki/erp/rds.pem
 app[LOG_CHANNEL]=json
 app[LOG_STREAM]=/var/log/erp/laravel.log
@@ -50,6 +51,8 @@ for k in "${!deploy[@]}"; do
   [[ "${deploy[$k]}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "parameter $k has unsafe characters" >&2; exit 1; }
 done
 [[ "${app[DB_PASSWORD]}" =~ ^[A-Za-z0-9]+$ ]] || { echo "DB_PASSWORD has unsafe characters" >&2; exit 1; }
+# Spec 12 (ADR 037): the retention job's own database user. Terraform stores its password with the app group.
+[[ "${app[DB_RETENTION_PASSWORD]:-}" =~ ^[A-Za-z0-9]+$ ]] || { echo "DB_RETENTION_PASSWORD is missing or unsafe: run terraform apply" >&2; exit 1; }
 
 mkdir "$NEW"
 cp -a "$STAGED/." "$NEW/"
@@ -74,8 +77,10 @@ CREATE DATABASE IF NOT EXISTS erp_preview CHARACTER SET utf8mb4 COLLATE utf8mb4_
 CREATE USER IF NOT EXISTS 'app_migrator'@'%' IDENTIFIED BY '${deploy[DB_MIGRATOR_PASSWORD]}' REQUIRE SSL;
 CREATE USER IF NOT EXISTS 'app_rw'@'%'       IDENTIFIED BY '${app[DB_PASSWORD]}'             REQUIRE SSL;
 CREATE USER IF NOT EXISTS 'app_readonly'@'%' IDENTIFIED BY '${deploy[DB_READONLY_PASSWORD]}' REQUIRE SSL;
+CREATE USER IF NOT EXISTS 'app_retention'@'%' IDENTIFIED BY '${app[DB_RETENTION_PASSWORD]}' REQUIRE SSL;
 ALTER USER 'app_migrator'@'%' IDENTIFIED BY '${deploy[DB_MIGRATOR_PASSWORD]}' REQUIRE SSL;
 ALTER USER 'app_readonly'@'%' IDENTIFIED BY '${deploy[DB_READONLY_PASSWORD]}' REQUIRE SSL;
+ALTER USER 'app_retention'@'%' IDENTIFIED BY '${app[DB_RETENTION_PASSWORD]}' REQUIRE SSL;
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES, CREATE VIEW, SHOW VIEW, LOCK TABLES
   ON erp_preview.* TO 'app_migrator'@'%';
 SQL
