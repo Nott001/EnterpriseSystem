@@ -21,7 +21,7 @@ TF       := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURD
 TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo,$(TF))
 SH_FILES := $$(git ls-files 'infra/*.sh' infra/provision/bin infra/tests/stubs)
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan compliance
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -118,6 +118,12 @@ ci-php: ## Pint, PHPStan, Deptrac, Pest with coverage >= 80% on Domain/Applicati
 	$(PHP) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) ./vendor/bin/deptrac analyse --no-progress
 	$(PHP) php -d memory_limit=1G ./vendor/bin/pest --coverage --min=80
+	$(ARTISAN) compliance:controls-matrix --check
+	$(ARTISAN) compliance:data-inventory --check
+
+compliance: ## Regenerate docs/security/controls-matrix.md and docs/privacy/data-inventory.md (Spec 12)
+	$(ARTISAN) compliance:controls-matrix > docs/security/controls-matrix.md
+	$(ARTISAN) compliance:data-inventory > docs/privacy/data-inventory.md
 
 ci-js: ## ESLint, Prettier, tsc, Vitest, production build and size budget
 	$(NODE) sh -c "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run size"

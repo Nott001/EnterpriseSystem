@@ -60,5 +60,5 @@ Route::prefix('privacy/incidents')->name('privacy.incidents.')->group(function (
 
 // Withdrawing a consent sits on the employee (spec 12 §4); HR records it, Privacy owns the record.
 Route::post('employees/{employee}/consents/{purpose}/withdraw', [ConsentsController::class, 'withdraw'])
-    ->where(['employee' => $ulid, 'purpose' => 'photo'])
+    ->where('employee', $ulid)
     ->middleware('permission:employees.manage')->name('privacy.consents.withdraw');

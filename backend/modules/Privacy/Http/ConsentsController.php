@@ -9,7 +9,9 @@ use Illuminate\Http\Request;
 use Modules\Privacy\Application\Acknowledgments\AcknowledgmentReport;
 use Modules\Privacy\Application\Consents\ConsentList;
 use Modules\Privacy\Application\Consents\WithdrawConsent;
+use Modules\Privacy\Infrastructure\DatabaseConsentRegistry;
 use Modules\Shared\Application\Exceptions\InvalidQueryParameter;
+use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\ListQuery;
 use Modules\Shared\Application\ListQuerySpec;
 
@@ -29,6 +31,11 @@ final class ConsentsController
 
     public function withdraw(WithdrawConsent $withdraw, string $employee, string $purpose): JsonResponse
     {
+        // The purpose is checked after the permission, so an unknown one is a plain 404.
+        if (! in_array($purpose, DatabaseConsentRegistry::PURPOSES, true)) {
+            throw new NotFound;
+        }
+
         return new JsonResponse(['data' => $withdraw->handle($employee, $purpose)], 200, ['Cache-Control' => 'no-store, private'], self::JSON);
     }
 

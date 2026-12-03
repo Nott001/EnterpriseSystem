@@ -51,13 +51,13 @@ it('marks privileged and MFA-required roles (ADR 019, AUTH-05)', function (): vo
         ->and($mfa)->toBe(['ADMIN', 'AUDITOR', 'DPO', 'HR', 'IT_ADMIN', 'PAYROLL_APPROVER', 'PAYROLL_OFFICER', 'SUPER_ADMIN']);
 });
 
-it('gives DPO the privacy permissions and self-service', function (): void {
+it('gives DPO the dashboard, the privacy permissions and self-service', function (): void {
     $dpo = DB::table('iam_role_permissions as rp')
         ->join('iam_roles as r', 'r.id', '=', 'rp.role_id')
         ->join('iam_permissions as p', 'p.id', '=', 'rp.permission_id')
         ->where('r.code', 'DPO')->orderBy('p.code')->pluck('p.code')->all();
 
-    expect($dpo)->toBe(['privacy.incidents.read', 'privacy.manage', 'self.payslips', 'self.profile']);
+    expect($dpo)->toBe(['dashboard.view', 'privacy.incidents.read', 'privacy.manage', 'self.payslips', 'self.profile']);
 });
 
 it('creates no users (AUTH-08)', function (): void {
