@@ -24,7 +24,7 @@ it('changes with the blind index key', function (): void {
     $_ENV['BLIND_INDEX_KEY'] = $_SERVER['BLIND_INDEX_KEY'] = $key;
     $first = AnonymizedName::for($ulid);
 
-    $other = strrev($key);
+    $other = str_repeat('j', 32);
     $_ENV['BLIND_INDEX_KEY'] = $_SERVER['BLIND_INDEX_KEY'] = $other;
 
     expect(AnonymizedName::for($ulid))->not->toBe($first);
