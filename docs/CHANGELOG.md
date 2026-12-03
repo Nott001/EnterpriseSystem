@@ -22,6 +22,15 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   groups and `docs/security/manual-evidence.yaml`; CI fails on a gap or a stale file. Policies, ROPA, PIA template,
   ASVS checklist and privacy runbooks.
 
+### Added — More demo data and product photos (ADR 039)
+
+- 75 product photos (CC0 or public domain, credited in `backend/database/demo-photos/CREDITS.md`) for every demo SKU.
+- Filipino Kitchen, Café and Mini-mart profiles on four terminals, with modifiers, a bundle, card and e-wallet payments,
+  and two more discount types.
+- 15 demo accounts, 60 employees (four separated), 60 days of trading with discounts, voids, refunds and paid-outs, loans,
+  ten released pay runs and one awaiting approval, Privacy Center records, company details with a logo, and an access
+  review in progress.
+
 ### Added — Staging demo data (ADR 038)
 
 - `php artisan db:seed --class=DemoSeeder --force`, for local and staging only, loads:
