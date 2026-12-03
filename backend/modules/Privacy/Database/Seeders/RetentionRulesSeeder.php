@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Version 1 of every retention rule (ADR 036 item 13). Idempotent: a second run inserts nothing.
+ * Version 1 of every retention rule (ADR 037 item 13). Idempotent: a second run inserts nothing.
  * The defaults and floors are to be confirmed with the DPO or counsel; they are editable through the API.
  */
 final class RetentionRulesSeeder extends Seeder

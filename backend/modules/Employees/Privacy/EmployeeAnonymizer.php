@@ -18,7 +18,7 @@ use Modules\Shared\Application\Privacy\RetentionRules;
 use Modules\Shared\Application\Privacy\SubjectRef;
 use Modules\Shared\Domain\Clock;
 
-/** Employees' erasure plan: block while master retention runs, then erase the record (ADR 036 item 26). */
+/** Employees' erasure plan: block while master retention runs, then erase the record (ADR 037 item 26). */
 final readonly class EmployeeAnonymizer implements Anonymizer
 {
     public function __construct(

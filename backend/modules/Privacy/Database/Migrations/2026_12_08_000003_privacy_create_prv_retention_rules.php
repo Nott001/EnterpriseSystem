@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Modules\Shared\Infrastructure\Database\SchemaMacros;
 
 // Privacy (spec 12). One active version per category; a change writes a new version and deactivates the old
-// (ADR 036 item 15). 01b §6.8.
+// (ADR 037 item 15). 01b §6.8.
 return new class extends Migration
 {
     public function up(): void

@@ -13,7 +13,7 @@ use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\UlidGenerator;
 
-/** POST /privacy/legal-holds: one active hold per subject (ADR 036 item 16). */
+/** POST /privacy/legal-holds: one active hold per subject (ADR 037 item 16). */
 final readonly class PlaceHold
 {
     public function __construct(

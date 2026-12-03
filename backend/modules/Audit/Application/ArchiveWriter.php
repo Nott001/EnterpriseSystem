@@ -14,7 +14,7 @@ use Modules\Shared\Domain\Clock;
 
 /**
  * Writes aged audit rows as gzip NDJSON with a SHA-256 manifest after verifying their chain links.
- * It does not delete rows; the handler does that through the retention connection (ADR 036 item 18).
+ * It does not delete rows; the handler does that through the retention connection (ADR 037 item 18).
  */
 final readonly class ArchiveWriter
 {
@@ -41,7 +41,7 @@ final readonly class ArchiveWriter
         }
 
         $now = $this->clock->now();
-        $base = sprintf('audit/%s/%s', $now->format('Y/m/d'), strtoupper(bin2hex(random_bytes(13))));
+        $base = sprintf('audit/retention/%s/%s', $now->format('Y/m/d'), strtoupper(bin2hex(random_bytes(13))));
         $file = $base.'.ndjson.gz';
         $manifestFile = $base.'.manifest.json';
 

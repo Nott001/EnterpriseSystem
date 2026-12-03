@@ -8,7 +8,7 @@
 - `privacy:retention` runs nightly at **02:30 Asia/Manila**, without overlapping, one queued job per category.
 - Each handler works in batches (default 500) and selects only rows still eligible, so a second run disposes of
   nothing (idempotent).
-- Categories, actions and periods are in `docs/security/policies/data-retention-disposal.md` and ADR 036 item 13.
+- Categories, actions and periods are in `docs/security/policies/data-retention-disposal.md` and ADR 037 item 13.
 - Legal holds stop disposal. The job is the only path that deletes business data.
 
 ## 2. Preview before a change

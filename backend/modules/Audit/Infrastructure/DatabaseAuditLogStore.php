@@ -119,7 +119,7 @@ final class DatabaseAuditLogStore implements AuditLogStore
     public function latestArchive(): ?array
     {
         $row = $this->connection()->table('aud_logs')
-            ->where('action', 'audit.archived')
+            ->where('action', 'audit.retention_archived')
             ->orderByDesc('id')
             ->first();
 

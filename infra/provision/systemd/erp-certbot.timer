@@ -1,0 +1,10 @@
+[Unit]
+Description=Renew the origin certificate
+
+[Timer]
+OnCalendar=*-*-* 03,15:20:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

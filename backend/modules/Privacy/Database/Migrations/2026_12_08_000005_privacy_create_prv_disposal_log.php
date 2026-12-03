@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Privacy (spec 12). Disposal evidence: APPEND-ONLY and contains no PI (01b §4.4, §6.8; ADR 036 item 17).
+// Privacy (spec 12). Disposal evidence: APPEND-ONLY and contains no PI (01b §4.4, §6.8; ADR 037 item 17).
 return new class extends Migration
 {
     public function up(): void

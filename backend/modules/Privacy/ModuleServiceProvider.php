@@ -56,7 +56,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
             $this->commands([RetentionCommand::class]);
         }
 
-        // 02:30 in Manila, one category at a time and never overlapping (ADR 036 item 17).
+        // 02:30 in Manila, one category at a time and never overlapping (ADR 037 item 17).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('privacy:retention')->dailyAt('02:30')->timezone('Asia/Manila')->withoutOverlapping();
         });

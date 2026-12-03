@@ -13,7 +13,7 @@ use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Clock;
 
-/** POST /privacy/legal-holds/{id}/release: sets the release, never deletes the row (ADR 036 item 16). */
+/** POST /privacy/legal-holds/{id}/release: sets the release, never deletes the row (ADR 037 item 16). */
 final readonly class ReleaseHold
 {
     public function __construct(

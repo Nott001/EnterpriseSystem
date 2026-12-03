@@ -28,7 +28,7 @@ return [
             'level' => env('LOG_LEVEL', 'info'),
             'handler' => StreamHandler::class,
             'handler_with' => [
-                'stream' => 'php://stderr',
+                'stream' => env('LOG_STREAM', 'php://stderr'),
             ],
             'formatter' => JsonFormatter::class,
             'processors' => [

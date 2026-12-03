@@ -11,7 +11,7 @@ use Modules\Shared\Application\Privacy\BatchedRetentionHandler;
 use Modules\Shared\Application\Privacy\DisposalResult;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 
-/** privacy.dsars: delete closed requests and their attachments after five years (ADR 036 item 13). */
+/** privacy.dsars: delete closed requests and their attachments after five years (ADR 037 item 13). */
 final class DsarRetentionHandler extends BatchedRetentionHandler
 {
     public function category(): string

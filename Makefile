@@ -12,8 +12,16 @@ PW      := $(DC) --profile tools run --rm -T playwright
 SPECTRAL := stoplight/spectral:6.17.1@sha256:3b05e6cd9d43375c454cc0c022e91b3285851043b05c3e738342ea3f84cde76d
 SEMGREP  := semgrep/semgrep:1.186.0@sha256:6e1b04340e60e910fbb4ddbf3c857ab0918f064417ad5ac530014ccb3cf8c8f1
 GITLEAKS := zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+TFIMAGE  := hashicorp/terraform:1.17.2@sha256:6e9c1e647c31a960dc9b59e13272f9111d90010c10b717f77ffb324767660475
+TFLINT   := ghcr.io/terraform-linters/tflint:v0.66.0@sha256:65b9944a9274c4989492c1d79998c2801664bf8a55fddb4bd3a9e6d73a006ddc
+CHECKOV  := bridgecrew/checkov:3.4.12@sha256:a1953c4c33200d97bc71f740048cae5a5afa8a38fdd8f8fb82842e1e3071e3fb
+SHCHECK  := koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+ZAP      := ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+TF       := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)/infra:/work/infra" -w /work/infra/terraform $(TFIMAGE)
+TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo,$(TF))
+SH_FILES := $$(git ls-files 'infra/*.sh' infra/provision/bin infra/tests/stubs)
 
-.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary
+.PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-14s %s\n",$$1,$$2}'
@@ -102,14 +110,14 @@ admin: ## Create a Super Admin interactively (prints a one-time password once)
 hooks: ## Install git hooks (Gitleaks pre-commit)
 	git config core.hooksPath .githooks
 
-ci: ci-php ci-js ci-openapi ci-migrations ci-security ci-e2e ## Every CI job, locally in Docker
+ci: ci-php ci-js ci-openapi ci-migrations ci-security ci-infra ci-host ci-e2e ## Every CI job, locally in Docker
 	@echo "make ci: all jobs passed"
 
 ci-php: ## Pint, PHPStan, Deptrac, Pest with coverage >= 80% on Domain/Application
 	$(PHP) ./vendor/bin/pint --test
 	$(PHP) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) ./vendor/bin/deptrac analyse --no-progress
-	$(PHP) ./vendor/bin/pest --coverage --min=80
+	$(PHP) php -d memory_limit=1G ./vendor/bin/pest --coverage --min=80
 
 ci-js: ## ESLint, Prettier, tsc, Vitest, production build and size budget
 	$(NODE) sh -c "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run size"
@@ -132,6 +140,32 @@ ci-security: ## Semgrep, Gitleaks (full history), composer audit, npm audit
 	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo $(GITLEAKS) git --redact --config .gitleaks.toml /repo
 	$(PHP) composer audit --no-interaction
 	$(NODE) npm audit --omit=dev --audit-level=high
+
+ci-infra: ## Terraform format, validate and tests, tflint, checkov, ShellCheck (no AWS access)
+	$(TF) fmt -check -recursive
+	$(TF) -chdir=bootstrap init -backend=false -input=false
+	$(TF) -chdir=bootstrap validate
+	$(TF) -chdir=envs/preview init -backend=false -input=false -lockfile=readonly
+	$(TF) -chdir=envs/preview validate
+	$(TF) -chdir=envs/preview test
+	docker run --rm -v "$(CURDIR)/infra/terraform:/data:ro" $(TFLINT) --recursive
+	docker run --rm -v "$(CURDIR)/infra/terraform:/tf:ro" $(CHECKOV) -d /tf --framework terraform --compact --quiet
+	docker run --rm -v "$(CURDIR):/mnt:ro" -w /mnt $(SHCHECK) -x $(SH_FILES)
+
+infra-images: ## Print the tool images ci-infra uses
+	@echo $(TFIMAGE) $(TFLINT) $(CHECKOV) $(SHCHECK)
+
+ci-host: ## Provision, deploy and roll back on a clean Amazon Linux 2023 container (needs 8 GB free)
+	infra/tests/run-host-test.sh
+
+ci-zap: ## Smoke test and OWASP ZAP baseline against the running local stack (build the SPA first)
+	CURL_CA_BUNDLE=infra/certs/dev-ca.crt infra/deploy/smoke.sh https://localhost
+	docker run --rm --network host -v "$(CURDIR)/infra/zap:/zap/wrk:ro" $(ZAP) zap-baseline.py -t https://localhost -c baseline.conf -I -m 2
+
+tf-plan: ## Terraform plan for pull requests (read-only role, needs AWS credentials in the environment)
+	$(TF_AWS) -chdir=envs/preview init -input=false -lockfile=readonly -backend-config="bucket=$$TF_STATE_BUCKET"
+	@# Only addresses and counts: job logs of a public repository are public, and a full plan shows account data.
+	set -o pipefail; $(TF_AWS) -chdir=envs/preview plan -input=false -lock=false -refresh=false -no-color | grep -E '^  # |^Plan:|^No changes'
 
 arch-canary: ## Prove the architecture checks fail on a forbidden import
 	@bash infra/scripts/arch-canary.sh

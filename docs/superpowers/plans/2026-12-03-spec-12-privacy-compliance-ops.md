@@ -7,14 +7,14 @@
 **Goal:** Make the Data Privacy Act duties operable in the app: DSARs, retention and disposal, legal holds, consents, the incident register with its 72-hour clock, per-module anonymizers, and a generated compliance pack.
 
 **Architecture:**
-- The privacy contracts live in `modules/Shared/Application/Privacy/` (ADR 036 item 3). Each module implements them in its own `Privacy/` folder and tags them in its service provider. Privacy collects them by tag.
+- The privacy contracts live in `modules/Shared/Application/Privacy/` (ADR 037 item 3). Each module implements them in its own `Privacy/` folder and tags them in its service provider. Privacy collects them by tag.
 - Privacy owns the `prv_` tables, the Privacy Center API and the scheduled jobs.
 - Reporting publishes `BundleExports` so the DSAR access bundle goes through the Spec 11 export pipeline as an AES-256 ZIP.
 - Alerts are `alert`-level log records (ADR 022). Spec 13 routes them to SNS.
 
 **Tech Stack:** PHP 8.4 / Laravel 13, MySQL 8.4, Pest; vanilla JS Web Components, Vitest, Playwright. No new dependencies (`ext-zip` is already in the image).
 
-**Spec:** `project-prompt-specs/12-privacy-compliance-ops.md`; decisions in `docs/adr/036-spec-12-grilling-decisions.md`; tables in `01b-database-standard.md` §6.8 (with ADR 036's amendments).
+**Spec:** `project-prompt-specs/12-privacy-compliance-ops.md`; decisions in `docs/adr/037-spec-12-grilling-decisions.md`; tables in `01b-database-standard.md` §6.8 (with ADR 037's amendments).
 
 ## Global Constraints
 
@@ -22,7 +22,7 @@
 - Unknown request fields → 422. Every route declares a permission (AC-01). `If-Match` on `PATCH /privacy/dsars/{id}` and `PATCH /privacy/incidents/{id}`.
 - Re-auth on: DSAR verify-identity, export, anonymize, close; retention-rule PUT; legal-hold release. `Idempotency-Key` on anonymize.
 - No cross-module joins or models. Privacy uses Contracts and Shared only (Deptrac unchanged).
-- Audit `changes` for privacy actions hold codes, statuses, counts and categories only. No PI (ADR 036 item 27).
+- Audit `changes` for privacy actions hold codes, statuses, counts and categories only. No PI (ADR 037 item 27).
 - `prv_disposal_log`, `prv_dsar_events`, `prv_incident_events` are append-only (`app_rw` has SELECT, INSERT only).
 - All free text passes the PAN detector (VAL-08).
 - UI: 320 px and up, 44 px targets, WCAG 2.2 AA, keyboard-operable, tables become cards below 640 px.
@@ -70,7 +70,7 @@
 
 **Files:**
 - Create: 9 Privacy migrations, Employees `blocked_at` migration, `config/privacy.php`, `Privacy/Tests/Feature/Schema/Spec12SchemaTest.php`, `RetentionRulesSeeder`.
-- Modify: 01b §6.3, §6.8, §12 (ADR 036 amendments); `IdentitySeeder` (`privacy.manage` → SUPER_ADMIN, DPO; `privacy.incidents.read` → SUPER_ADMIN, DPO, AUDITOR; DPO MFA-required); `AuthorizationMatrixTest`; `infra/db/grants.sql` (append-only `prv_*` tables, `app_retention` user); `docker-compose.yml` and `.env.example` (`DB_RETENTION_USERNAME/PASSWORD`, synthetic local values); `config/database.php` (`retention` connection); `SettingsSchema` registration `privacy.dsar_due_working_days` (int, 5–30, default 15).
+- Modify: 01b §6.3, §6.8, §12 (ADR 037 amendments); `IdentitySeeder` (`privacy.manage` → SUPER_ADMIN, DPO; `privacy.incidents.read` → SUPER_ADMIN, DPO, AUDITOR; DPO MFA-required); `AuthorizationMatrixTest`; `infra/db/grants.sql` (append-only `prv_*` tables, `app_retention` user); `docker-compose.yml` and `.env.example` (`DB_RETENTION_USERNAME/PASSWORD`, synthetic local values); `config/database.php` (`retention` connection); `SettingsSchema` registration `privacy.dsar_due_working_days` (int, 5–30, default 15).
 
 - [ ] **Step 1:** Merge `origin/main` (see Start condition).
 - [ ] **Step 2:** Write `Spec12SchemaTest` (columns, types, nullability, keys, indexes per 01b §6.8 as amended, `hr_employees.blocked_at`), a grants test (`app_rw` UPDATE on each new append-only table fails), a seeder idempotency test (two runs, same rows, 16 categories, version 1), and matrix rows for the two permissions.
@@ -109,7 +109,7 @@
 
 ### Task 4: Retention handlers, the job and the dry run
 
-**Files:** each owner's `Privacy/*RetentionHandler.php` (all categories in ADR 036 item 13 except `audit.logs`, which is Task 5); `Privacy/Application/Retention/{RunRetention,DryRun}.php`; `Infrastructure/Jobs/RunRetentionCategory.php`; `Infrastructure/Console/RetentionCommand.php`; the existing purge commands rewired to the handlers; `routes/console.php` (`privacy:retention` 02:30 Manila, `withoutOverlapping`); tests `Privacy/Tests/Feature/Retention/*`, plus one handler test per module.
+**Files:** each owner's `Privacy/*RetentionHandler.php` (all categories in ADR 037 item 13 except `audit.logs`, which is Task 5); `Privacy/Application/Retention/{RunRetention,DryRun}.php`; `Infrastructure/Jobs/RunRetentionCategory.php`; `Infrastructure/Console/RetentionCommand.php`; the existing purge commands rewired to the handlers; `routes/console.php` (`privacy:retention` 02:30 Manila, `withoutOverlapping`); tests `Privacy/Tests/Feature/Retention/*`, plus one handler test per module.
 
 **Endpoint:** `POST /privacy/retention/dry-run` → `{data: {run_id, categories: [{category, rule_version, action, count}]}}`.
 

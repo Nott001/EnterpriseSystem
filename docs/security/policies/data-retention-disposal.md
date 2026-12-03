@@ -21,7 +21,7 @@
 
 ## 2. Retention schedule
 
-Defaults from ADR 036 item 13 (seeded by `RetentionRulesSeeder`); **[confirm]** every value with the DPO/counsel.
+Defaults from ADR 037 item 13 (seeded by `RetentionRulesSeeder`); **[confirm]** every value with the DPO/counsel.
 
 | Category | Action | Period | Starts from |
 |---|---|---|---|

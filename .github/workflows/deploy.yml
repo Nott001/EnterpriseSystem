@@ -1,0 +1,185 @@
+# Release to the preview environment (spec 13 section 5, SDLC-06, ADR 032 item 16).
+# A signed v* tag on main starts a deploy. For a rollback, run this workflow on a v* tag and choose "rollback".
+name: Deploy
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions: {}
+
+concurrency:
+  group: deploy-preview
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Gate (tag on main, signed, CI green)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::run this on a tag"; exit 1; }
+          [[ "$GITHUB_REF_NAME" =~ ^v[A-Za-z0-9._-]{1,60}$ ]] || { echo "::error::unsafe tag name"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::the tag is not on main"; exit 1; }
+          object=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq '.object.type + " " + .object.sha')
+          [ "${object% *}" = tag ] || { echo "::error::use a signed annotated tag"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/${object#* }" >tag.json
+          [ "$(jq -r .verification.verified tag.json)" = true ] || { echo "::error::the tag signature is not verified"; exit 1; }
+          [ "$(jq -r .object.sha tag.json)" = "$GITHUB_SHA" ] || { echo "::error::the tag moved"; exit 1; }
+      - name: Check CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+          [ "$green" -gt 0 ] || { echo "::error::CI is not green on main for this commit"; exit 1; }
+
+  # Third-party code runs here, so this job has no AWS access and no write permission.
+  build:
+    name: Build and test
+    needs: gate
+    if: github.event_name == 'push' || inputs.action == 'deploy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+      web_sha256: ${{ steps.pack.outputs.web_sha256 }}
+    env:
+      COMPOSE_PROJECT_NAME: erp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test
+        run: |
+          make setup up
+          docker compose exec -T php composer install --no-interaction --no-progress --prefer-dist
+          docker compose run --rm -T node npm ci --no-audit --no-fund
+          docker compose exec -T php ./vendor/bin/pest
+          docker compose run --rm -T node npm test
+      - name: Build
+        run: |
+          docker compose exec -T php sh -c 'rm -rf vendor bootstrap/cache/*.php'
+          docker compose exec -T php composer install --no-dev --no-scripts --optimize-autoloader --classmap-authoritative --no-interaction --no-progress --prefer-dist
+          docker compose run --rm -T node npm run build
+      - name: Pack
+        id: pack
+        run: |
+          mkdir out
+          tar -czf out/release.tar.gz --exclude=backend/tests --exclude='backend/.env*' --exclude='backend/storage/*' \
+            --exclude='backend/bootstrap/cache/*.php' --exclude=infra/terraform --exclude=infra/tests --exclude=infra/certs backend infra
+          tar -czf out/web.tar.gz -C frontend/dist --exclude=./.vite .
+          echo "sha256=$(sha256sum out/release.tar.gz | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
+          echo "web_sha256=$(sha256sum out/web.tar.gz | cut -d' ' -f1)" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: out
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    name: Release
+    needs: [gate, build]
+    if: always() && needs.gate.result == 'success' && (needs.build.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment:
+      name: preview
+      url: https://${{ vars.APP_DOMAIN }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'deploy' }}
+      SHA256: ${{ needs.build.outputs.sha256 }}
+      WEB_SHA256: ${{ needs.build.outputs.web_sha256 }}
+      WEB_BUCKET: ${{ vars.WEB_BUCKET }}
+      ARTIFACTS_BUCKET: ${{ vars.ARTIFACTS_BUCKET }}
+      CLOUDFRONT_ID: ${{ vars.CLOUDFRONT_ID }}
+      INSTANCE_ID: ${{ vars.INSTANCE_ID }}
+      RELEASE_DOCUMENT: ${{ vars.RELEASE_DOCUMENT }}
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.ACTION == 'deploy'
+        with:
+          name: release
+          path: out
+      - name: Check the hashes
+        if: env.ACTION == 'deploy'
+        run: |
+          echo "$SHA256  out/release.tar.gz" | sha256sum -c --quiet
+          echo "$WEB_SHA256  out/web.tar.gz" | sha256sum -c --quiet
+          mkdir web && tar -xzf out/web.tar.gz -C web
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: ap-southeast-1
+          role-duration-seconds: 3600
+      - name: Upload
+        if: env.ACTION == 'deploy'
+        run: |
+          aws s3 cp --only-show-errors out/release.tar.gz "s3://$ARTIFACTS_BUCKET/releases/$GITHUB_REF_NAME.tar.gz"
+          aws s3 cp --only-show-errors web/index.html "s3://$ARTIFACTS_BUCKET/releases/$GITHUB_REF_NAME.index.html"
+          # New assets first, so the new API never meets a page whose files are missing. Old assets stay for open tabs
+          # and for rollback.
+          aws s3 sync --only-show-errors --cache-control 'public, max-age=31536000, immutable' web/assets "s3://$WEB_BUCKET/assets"
+      - name: Run the release on the host
+        run: |
+          id=$(aws ssm send-command --document-name "$RELEASE_DOCUMENT" --instance-ids "$INSTANCE_ID" --timeout-seconds 600 \
+            --parameters "ReleaseId=$GITHUB_REF_NAME,Sha256=${SHA256:-$(printf '0%.0s' {1..64})},Action=$ACTION" --query Command.CommandId --output text)
+          for _ in $(seq 200); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending | InProgress | Delayed) ;; *) break ;; esac
+          done
+          # The repository is public, and so are its logs. The output can name hosts or data, so it stays in AWS
+          # (Systems Manager, Run Command, or the host's log groups).
+          echo "Run Command $id: $status"
+          [ "$status" = Success ] || { echo "::error::release ended with status $status"; exit 1; }
+      - name: Publish the page
+        run: |
+          if [ "$ACTION" = rollback ]; then
+            mkdir -p web
+            version=$(curl -sf --max-time 20 "https://$APP_DOMAIN/api/v1/health" | jq -er .version)
+            [[ "$version" =~ ^v[A-Za-z0-9._-]{1,60}$ ]]
+            aws s3 cp --only-show-errors "s3://$ARTIFACTS_BUCKET/releases/$version.index.html" web/index.html
+          else
+            version="$GITHUB_REF_NAME"
+            aws s3 cp --recursive --only-show-errors --cache-control 'public, max-age=300' --exclude 'assets/*' --exclude index.html web "s3://$WEB_BUCKET"
+          fi
+          echo "VERSION=$version" >>"$GITHUB_ENV"
+          aws s3 cp --only-show-errors --cache-control no-cache --content-type text/html web/index.html "s3://$WEB_BUCKET/index.html"
+          # With Cloudflare in front (ADR 036) there is no distribution; the page is served with no-cache.
+          if [ -n "$CLOUDFRONT_ID" ]; then
+            aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_ID" --paths /index.html --query Invalidation.Id --output text
+          fi
+      - name: Smoke test
+        run: |
+          for _ in 1 2 3 4 5 6; do infra/deploy/smoke.sh "https://$APP_DOMAIN" "$VERSION" >smoke.log && break; sleep 10; done
+          cat smoke.log
+          tail -1 smoke.log | grep -qx 'smoke test: all passed'

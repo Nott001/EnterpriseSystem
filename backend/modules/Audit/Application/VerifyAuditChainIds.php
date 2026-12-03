@@ -6,7 +6,7 @@ namespace Modules\Audit\Application;
 
 use Modules\Audit\Domain\AuditChain;
 
-/** Verifies one contiguous id range of the chain before it is archived (ADR 036 item 18). */
+/** Verifies one contiguous id range of the chain before it is archived (ADR 037 item 18). */
 final readonly class VerifyAuditChainIds
 {
     public function __construct(

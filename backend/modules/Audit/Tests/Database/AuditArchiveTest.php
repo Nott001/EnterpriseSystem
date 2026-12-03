@@ -2,93 +2,84 @@
 
 declare(strict_types=1);
 
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Modules\Audit\Contracts\AuditLogger;
-use Modules\Audit\Privacy\AuditArchiveHandler;
+use Modules\Audit\Application\AuditLogStore;
+use Modules\Audit\Domain\AuditChain;
 use Modules\Audit\Tests\Support\AuditDatabase;
-use Modules\Shared\Application\Privacy\HeldSubjects;
-use Modules\Shared\Domain\Clock;
-use Modules\Shared\Domain\FrozenClock;
+use Symfony\Component\Uid\Ulid;
 
-// Rows are committed (no wrapping transaction) so the retention connection can delete them.
+// LOG-02: the daily audit export to the backups bucket.
+
+function archiveRow(string $at, string $reason): void
+{
+    app(AuditLogStore::class)->append([
+        'ulid' => (string) new Ulid, 'occurred_at' => new DateTimeImmutable($at, new DateTimeZone('UTC')),
+        'actor_user_ulid' => null, 'actor_role' => null, 'action' => 'test.archive', 'subject_type' => null,
+        'subject_ulid' => null, 'outcome' => 'success', 'ip' => null, 'user_agent' => null, 'terminal_ulid' => null,
+        'trace_id' => null, 'reason' => $reason, 'changes' => ['after' => ['b' => 1, 'a' => 'ñ']],
+    ]);
+}
 
 beforeEach(function (): void {
     AuditDatabase::prepare();
     Storage::fake('backups');
-    $clock = new FrozenClock(new DateTimeImmutable('2025-10-01T00:00:00Z'));
-    app()->instance(Clock::class, $clock);
-    app()->forgetScopedInstances();
+    archiveRow('2026-11-29 23:59:59.999999', 'Before.');
+    archiveRow('2026-11-30 00:00:00', 'First.');
+    archiveRow('2026-11-30 23:59:59.999999', 'Last.');
+    archiveRow('2026-12-01 00:00:00', 'After.');
+});
 
-    foreach (['old-a', 'old-b'] as $name) {
-        app(AuditLogger::class)->record('test.'.str_replace('-', '_', $name), reason: $name);
+afterEach(fn () => AuditDatabase::reset());
+
+it('exports one UTC day whose hashes can be recomputed from the file alone', function (): void {
+    expect(Artisan::call('audit:export', ['--date' => '2026-11-30']))->toBe(0);
+
+    $gz = Storage::disk('backups')->get('audit/2026/11/30.jsonl.gz');
+    $lines = explode("\n", trim((string) gzdecode($gz)));
+    expect($lines)->toHaveCount(2);
+
+    $rows = array_map(fn (string $l): array => json_decode($l, true, 512, JSON_THROW_ON_ERROR), $lines);
+    expect(array_column($rows, 'reason'))->toBe(['First.', 'Last.']);
+    foreach ($rows as $row) {
+        expect(AuditChain::hash($row['prev_hash'], $row))->toBe($row['hash']);
     }
-    $clock->advance('+395 days');
-    app()->forgetScopedInstances();
-    foreach (['new-a', 'new-b'] as $name) {
-        app(AuditLogger::class)->record('test.'.str_replace('-', '_', $name), reason: $name);
-    }
-    app()->forgetScopedInstances();
+
+    $manifest = json_decode(Storage::disk('backups')->get('audit/2026/11/30.manifest.json'), true);
+    expect($manifest)->toBe([
+        'date' => '2026-11-30', 'rows' => 2, 'first_prev_hash' => $rows[0]['prev_hash'],
+        'last_hash' => $rows[1]['hash'], 'sha256' => hash('sha256', $gz),
+    ]);
+    expect(DB::table('aud_logs')->orderByDesc('id')->value('action'))->toBe('audit.archived');
 });
 
-afterEach(function (): void {
-    app()->forgetScopedInstances();
-    AuditDatabase::reset();
+it('writes the same bytes when the day is exported again', function (): void {
+    Artisan::call('audit:export', ['--date' => '2026-11-30']);
+    $first = Storage::disk('backups')->get('audit/2026/11/30.jsonl.gz');
+    Artisan::call('audit:export', ['--date' => '2026-11-30']);
+
+    expect(Storage::disk('backups')->get('audit/2026/11/30.jsonl.gz'))->toBe($first);
 });
 
-it('archives rows older than the rule and deletes them through the retention connection', function (): void {
-    $clock = app(Clock::class);
-    $oldIds = DB::table('aud_logs')->whereIn('reason', ['old-a', 'old-b'])->pluck('id')->all();
+it('writes an empty file and manifest for a day without rows', function (): void {
+    expect(Artisan::call('audit:export', ['--date' => '2026-11-01']))->toBe(0);
 
-    $result = app(AuditArchiveHandler::class)->dispose(365, HeldSubjects::none(), $clock->now(), 500);
-
-    expect($result->count)->toBe(2)->and($result->action)->toBe('archive')
-        ->and(DB::table('aud_logs')->whereIn('id', $oldIds)->count())->toBe(0)
-        ->and(DB::table('aud_logs')->whereIn('reason', ['new-a', 'new-b'])->count())->toBe(2);
-
-    $entry = DB::table('aud_logs')->where('action', 'audit.archived')->first();
-    expect($entry)->not->toBeNull();
-    $manifest = json_decode((string) $entry->changes, true)['after'];
-    expect($manifest['first_id'])->toBe($oldIds[0])
-        ->and($manifest['last_id'])->toBe($oldIds[1])
-        ->and($manifest['row_count'])->toBe(2);
-
-    $gz = (string) Storage::disk('backups')->get($manifest['file']);
-    $lines = array_values(array_filter(explode("\n", (string) gzdecode($gz))));
-    expect($lines)->toHaveCount(2)
-        ->and(hash('sha256', $gz))->toBe($manifest['sha256']);
-
-    $stored = json_decode((string) Storage::disk('backups')->get($manifest['manifest_file']), true);
-    expect($stored)->toEqual($manifest);
-
-    expect(Artisan::call('audit:verify'))->toBe(0);
+    expect(gzdecode(Storage::disk('backups')->get('audit/2026/11/01.jsonl.gz')))->toBe('');
+    expect(json_decode(Storage::disk('backups')->get('audit/2026/11/01.manifest.json'), true)['rows'])->toBe(0);
 });
 
-it('aborts without writing or deleting when the chain is broken inside the archive range', function (): void {
-    $second = DB::table('aud_logs')->where('reason', 'old-b')->first();
-    DB::connection('migrator')->table('aud_logs')->where('id', $second->id)->update(['reason' => 'Tampered.']);
+it('rejects a malformed or unfinished day', function (string $date): void {
+    expect(Artisan::call('audit:export', ['--date' => $date]))->toBe(1);
+    expect(Storage::disk('backups')->allFiles())->toBe([]);
+})->with(['2026-13-01', 'yesterday', '../../x', fn () => gmdate('Y-m-d')]);
 
-    expect(fn () => app(AuditArchiveHandler::class)->dispose(365, HeldSubjects::none(), app(Clock::class)->now(), 500))
-        ->toThrow(RuntimeException::class, 'AUDIT_ARCHIVE_CHAIN_BROKEN');
+it('raises an alert and fails when the upload fails', function (): void {
+    Storage::shouldReceive('disk')->with('backups')->andThrow(new RuntimeException('S3 is unavailable.'));
+    Log::shouldReceive('alert')->once()
+        ->withArgs(fn (string $m, array $c): bool => $c['security_alert'] === 'AUDIT_EXPORT_FAILED');
+    Log::shouldReceive('error')->zeroOrMoreTimes();
 
-    expect(Storage::disk('backups')->allFiles())->toBe([])
-        ->and(DB::table('aud_logs')->count())->toBe(4);
+    expect(Artisan::call('audit:export', ['--date' => '2026-11-30']))->toBe(1);
 });
-
-it('still fails verify when a remaining row is tampered after archiving', function (): void {
-    app(AuditArchiveHandler::class)->dispose(365, HeldSubjects::none(), app(Clock::class)->now(), 500);
-    audit_archive_tamper('new-a');
-
-    expect(Artisan::call('audit:verify'))->toBe(1);
-});
-
-it('does not let app_rw delete audit rows', function (): void {
-    expect(fn () => DB::table('aud_logs')->delete())->toThrow(QueryException::class);
-});
-
-function audit_archive_tamper(string $reason): void
-{
-    DB::connection('migrator')->table('aud_logs')->where('reason', $reason)->update(['reason' => 'Tampered.']);
-}

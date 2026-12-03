@@ -11,7 +11,7 @@ use Modules\Shared\Application\Privacy\BatchedRetentionHandler;
 use Modules\Shared\Application\Privacy\DisposalResult;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 
-/** sales.discount_references: null senior/PWD references after ten years (ADR 036 item 26). */
+/** sales.discount_references: null senior/PWD references after ten years (ADR 037 item 26). */
 final class DiscountReferenceRetentionHandler extends BatchedRetentionHandler
 {
     public function category(): string

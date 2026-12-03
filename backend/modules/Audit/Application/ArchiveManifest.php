@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Audit\Application;
 
-/** What one audit archive run wrote and removed from the live chain (ADR 036 item 18). */
+/** What one audit archive run wrote and removed from the live chain (ADR 037 item 18). */
 final readonly class ArchiveManifest
 {
     public function __construct(

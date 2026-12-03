@@ -1,0 +1,11 @@
+[Unit]
+Description=Block instance metadata for non-root users
+Before=php-fpm.service erp-queue.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/nftables/erp.nft
+
+[Install]
+WantedBy=multi-user.target

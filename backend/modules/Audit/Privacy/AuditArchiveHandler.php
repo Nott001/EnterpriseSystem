@@ -17,7 +17,7 @@ use Modules\Shared\Application\Privacy\HeldSubjects;
 use Modules\Shared\Application\Privacy\RetentionHandler;
 use Modules\Shared\Application\Privacy\RetentionRules;
 
-/** audit.logs: archive aged rows to the backups bucket, then delete them through app_retention (ADR 036 item 18). */
+/** audit.logs: archive aged rows to the backups bucket, then delete them through app_retention (ADR 037 item 18). */
 final readonly class AuditArchiveHandler implements RetentionHandler
 {
     private const BATCH = 500;
@@ -49,7 +49,7 @@ final readonly class AuditArchiveHandler implements RetentionHandler
         }
 
         $this->deleteThroughRetention($manifest);
-        $this->audit->record('audit.archived', after: $manifest->toArray());
+        $this->audit->record('audit.retention_archived', after: $manifest->toArray());
 
         return new DisposalResult($manifest->rowCount, 'archive');
     }

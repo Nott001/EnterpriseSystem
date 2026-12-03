@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# AWS CLI stub: parameters come from files in /stub/params/<path>; sts and s3 are canned.
+set -euo pipefail
+case "$1 $2" in
+  "ssm get-parameters-by-path")
+    path=""
+    while [ $# -gt 0 ]; do [ "$1" = --path ] && path="$2"; shift; done
+    case "$path" in /app/preview/app | /app/preview/deploy | /app/preview/host) ;; *) echo AccessDenied >&2; exit 254 ;; esac
+    for f in "/stub/params/${path##*/}"/*; do printf '{"Name":"%s/%s","Value":%s}\n' "$path" "${f##*/}" "$(jq -Rs 'rtrimstr("\n")' <"$f")"; done | jq -s '{Parameters: .}'
+    ;;
+  "sts assume-role")
+    echo '{"Credentials":{"AccessKeyId":"testuser","SecretAccessKey":"testpassword","SessionToken":"","Expiration":"2099-01-01T00:00:00Z"}}'
+    ;;
+  "s3 cp")
+    cat >/stub/uploaded 2>/dev/null || true
+    printf '%s\n' "$*" >>/stub/s3.log
+    ;;
+  *) echo "unexpected aws call: $*" >&2; exit 1 ;;
+esac

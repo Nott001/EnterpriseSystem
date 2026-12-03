@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Shared\Application\Privacy\RetentionCategory;
 use Modules\Shared\Application\Privacy\RetentionRules;
 
-/** Reads the active version of one retention rule (ADR 036 items 13–15). */
+/** Reads the active version of one retention rule (ADR 037 items 13–15). */
 final readonly class DatabaseRetentionRules implements RetentionRules
 {
     public function active(string $category): ?RetentionCategory

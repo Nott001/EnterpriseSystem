@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Which DSAR actions the UI offers, by status (spec 12 §2.1, ADR 036 item 5). The server still
+ * Which DSAR actions the UI offers, by status (spec 12 §2.1, ADR 037 item 5). The server still
  * enforces the status machine; this only decides what to show.
  *
  * @typedef {object} DsarAction

@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Privacy (spec 12). Consent is given and later withdrawn; the row is kept as evidence (ADR 036 item 19).
+// Privacy (spec 12). Consent is given and later withdrawn; the row is kept as evidence (ADR 037 item 19).
 return new class extends Migration
 {
     public function up(): void

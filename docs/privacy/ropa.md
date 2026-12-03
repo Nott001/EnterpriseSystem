@@ -17,7 +17,7 @@
 
 The field-level source of truth is [`docs/privacy/data-inventory.md`](data-inventory.md), generated from the
 classification map in code. The retention categories and defaults are in
-[`docs/adr/036-spec-12-grilling-decisions.md`](../adr/036-spec-12-grilling-decisions.md) item 13 and are seeded
+[`docs/adr/037-spec-12-grilling-decisions.md`](../adr/037-spec-12-grilling-decisions.md) item 13 and are seeded
 by `backend/modules/Privacy/Database/Seeders/RetentionRulesSeeder.php`. **[confirm]** every retention period and
 lawful-basis note below with the DPO or counsel.
 

@@ -61,7 +61,7 @@ pending DPO sign-off.
 | Flow | HR enters data → encrypted fields in `hr_employees` → masked reads → reveal via `POST /employees/{id}/reveal` → CSV export through Reporting |
 | Recipients | HR, Payroll, authorised reports, government agencies |
 | Transfer | AWS Singapore; see `cross-border-transfer.md` |
-| Retention | `employees.master` and `employees.block` per ADR 036 item 13 **[confirm]** |
+| Retention | `employees.master` and `employees.block` per ADR 037 item 13 **[confirm]** |
 | Risks | Excess access to SPI; re-identification from exported data; stale data after separation; photo misuse |
 | Safeguards | Field encryption (CRY-03); masking and reveal with re-auth + audit (DATA-03); permissioned access (AC); export guards (VAL-06); retention and blocking (DATA-05); photo consent (DATA-02) |
 | Residual risk | **Medium** — acceptable with the listed controls and quarterly access review (AC-07) **[confirm]** |

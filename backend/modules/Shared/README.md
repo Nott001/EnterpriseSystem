@@ -4,7 +4,7 @@
 - **Tables:** `— (platform table sys_idempotency_keys)`
 - **Built in spec:** 04
 - **Published contracts:** Everything in Domain/Application is usable by every module
-- **Privacy contracts (Spec 12, ADR 036):** `Application/Privacy/` holds the cross-module contracts every module
+- **Privacy contracts (Spec 12, ADR 037):** `Application/Privacy/` holds the cross-module contracts every module
   implements and Privacy collects by container tag: `PersonalDataProvider`, `RetentionHandler`, `Anonymizer`,
   `ConsentRegistry`, `ConsentWithdrawalHandler`, with DTOs (`SubjectRef`, `PersonalDataSet`, `InventoryEntry`,
   `RetentionCategory`, `DisposalResult`, `AnonymizationPlan`, `AnonymizationResult`, `HeldSubjects`,

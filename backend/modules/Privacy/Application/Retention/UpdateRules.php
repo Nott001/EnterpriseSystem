@@ -12,7 +12,7 @@ use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
-/** PUT /privacy/retention-rules: a change writes a new version and deactivates the old one (ADR 036 item 15). */
+/** PUT /privacy/retention-rules: a change writes a new version and deactivates the old one (ADR 037 item 15). */
 final readonly class UpdateRules
 {
     public function __construct(

@@ -11,7 +11,7 @@ use Modules\Privacy\Application\Retention\UpdateRules;
 use Modules\Privacy\Domain\RetentionRule;
 use Modules\Shared\Application\Exceptions\Unauthenticated;
 
-/** GET/PUT /privacy/retention-rules (ADR 036 items 13–15). */
+/** GET/PUT /privacy/retention-rules (ADR 037 items 13–15). */
 final class RetentionRulesController
 {
     public function __construct(private readonly CurrentUser $current) {}

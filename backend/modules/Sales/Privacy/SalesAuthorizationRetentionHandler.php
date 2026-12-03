@@ -11,7 +11,7 @@ use Modules\Shared\Application\Privacy\BatchedRetentionHandler;
 use Modules\Shared\Application\Privacy\DisposalResult;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 
-/** sales.authorizations: delete supervisor authorizations one day after expiry (ADR 036 item 13). */
+/** sales.authorizations: delete supervisor authorizations one day after expiry (ADR 037 item 13). */
 final class SalesAuthorizationRetentionHandler extends BatchedRetentionHandler
 {
     public function category(): string

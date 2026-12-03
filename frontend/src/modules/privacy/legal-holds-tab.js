@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Legal holds tab (spec 12 §2.1.2, ADR 036 item 16). A hold stops disposal for its subject;
+ * Legal holds tab (spec 12 §2.1.2, ADR 037 item 16). A hold stops disposal for its subject;
  * releasing keeps the record with who released it, when and why.
  */
 import '../../components/app-data-table.js';

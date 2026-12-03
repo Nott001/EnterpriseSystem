@@ -25,7 +25,7 @@ Relevant controls: **DATA-07** (cross-border transfer), **CRY-01/02** (transport
 | Purpose | Hosting, storage, backup, logging and processing for the ERP-lite system |
 | Transfer mechanism | Controller-to-processor arrangement under the AWS Data Processing Addendum (DPA); **[confirm]** whether standard contractual clauses or another NPC-recognised safeguard is also required |
 | Frequency | Continuous while the service operates |
-| Retention | Per the retention categories in ADR 036 item 13 |
+| Retention | Per the retention categories in ADR 037 item 13 |
 
 ## 3. Sub-processors
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Tests\Support\AuditDatabase;
 
@@ -52,4 +53,12 @@ it('reports a deleted last row as a head mismatch', function (): void {
 
     expect(Artisan::call('audit:verify'))->toBe(1)
         ->and(trim(Artisan::output()))->toBe('Audit chain broken at row 5 (missing): HEAD_MISMATCH');
+});
+
+it('raises the security alert when the chain is broken (LOG-05)', function (): void {
+    DB::connection('migrator')->table('aud_logs')->where('id', 3)->update(['reason' => 'Tampered.']);
+    Log::shouldReceive('alert')->once()
+        ->withArgs(fn (string $m, array $c): bool => $c['security_alert'] === 'AUDIT_CHAIN_INVALID');
+
+    expect(Artisan::call('audit:verify'))->toBe(1);
 });

@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Employees (spec 12, ADR 036 item 11): a blocked employee is hidden from HR screens and reports until the
+// Employees (spec 12, ADR 037 item 11): a blocked employee is hidden from HR screens and reports until the
 // retention period ends. Nullable; null means not blocked.
 return new class extends Migration
 {

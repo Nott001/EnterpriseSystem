@@ -6,10 +6,10 @@ namespace Modules\Privacy\Domain;
 
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
-/** One active version of a retention category (ADR 036 items 13–15). */
+/** One active version of a retention category (ADR 037 items 13–15). */
 final readonly class RetentionRule
 {
-    /** Statutory floors that the DPO may not go below (ADR 036 item 14). */
+    /** Statutory floors that the DPO may not go below (ADR 037 item 14). */
     public const FLOORS = [
         'payroll.records' => 3650,
         'reporting.payroll_entries' => 3650,

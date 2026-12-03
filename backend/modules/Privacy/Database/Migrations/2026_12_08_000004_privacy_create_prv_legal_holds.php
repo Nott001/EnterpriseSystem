@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Privacy (spec 12). A hold is released, never deleted, so the record of it stays (ADR 036 item 16).
+// Privacy (spec 12). A hold is released, never deleted, so the record of it stays (ADR 037 item 16).
 return new class extends Migration
 {
     public function up(): void

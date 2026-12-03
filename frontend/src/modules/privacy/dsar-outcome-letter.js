@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * The DSAR outcome letter (spec 12 §2.1, ADR 036 item 12). It is rendered in the browser as a
+ * The DSAR outcome letter (spec 12 §2.1, ADR 037 item 12). It is rendered in the browser as a
  * printable article; there is no server-side PDF. Every erased, blocked or held category is
  * listed with its legal basis and, for blocked data, the date the retention period ends.
  */

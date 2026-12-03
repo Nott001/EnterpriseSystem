@@ -7,7 +7,7 @@ namespace Modules\Privacy\Infrastructure\Console;
 use Illuminate\Console\Command;
 use Modules\Privacy\Application\Retention\RunRetention;
 
-/** privacy:retention {--dry-run}: nightly disposal with a preview mode (ADR 036 item 17). */
+/** privacy:retention {--dry-run}: nightly disposal with a preview mode (ADR 037 item 17). */
 final class RetentionCommand extends Command
 {
     protected $signature = 'privacy:retention {--dry-run : Count only; change nothing}';

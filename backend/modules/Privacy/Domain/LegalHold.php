@@ -7,7 +7,7 @@ namespace Modules\Privacy\Domain;
 use DateTimeImmutable;
 use DateTimeZone;
 
-/** A legal hold blocks disposal and erasure until it is released; the row is never deleted (ADR 036 item 16). */
+/** A legal hold blocks disposal and erasure until it is released; the row is never deleted (ADR 037 item 16). */
 final readonly class LegalHold
 {
     public const SUBJECT_TYPES = ['employee', 'user', 'pay_run', 'sale', 'dsar', 'incident'];

@@ -31,8 +31,8 @@ return [
             'report' => false,
         ],
 
-        // Audit archives (spec 12 §2.1, ADR 036 item 18): private gzip NDJSON and manifests. Production uses the
-        // Spec 13 backups-audit bucket; locally the MinIO bucket under audit/.
+        // Audit exports (LOG-02) and the retention archive under audit/retention/ (ADR 037 item 18). Separate
+        // bucket; the runtime role may only add objects (spec 13).
         'backups' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

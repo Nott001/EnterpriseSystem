@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# certbot stub: a self-signed certificate where Let's Encrypt would put one.
+set -euo pipefail
+printf '%s\n' "$*" >>/stub/certbot.log
+d=/etc/letsencrypt/live/origin.erp.example.com
+mkdir -p "$d"
+san=""; while [ $# -gt 0 ]; do [ "$1" = --domain ] && san="${san:+$san,}DNS:$2"; shift; done
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=origin.erp.example.com -addext "subjectAltName=${san:-DNS:origin.erp.example.com}" \
+  -keyout "$d/privkey.pem" -out "$d/fullchain.pem" 2>/dev/null

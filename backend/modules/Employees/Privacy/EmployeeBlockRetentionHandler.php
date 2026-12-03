@@ -11,7 +11,7 @@ use Modules\Shared\Application\Privacy\BatchedRetentionHandler;
 use Modules\Shared\Application\Privacy\DisposalResult;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 
-/** employees.block: hide separated employees from HR screens after three years (ADR 036 item 11). */
+/** employees.block: hide separated employees from HR screens after three years (ADR 037 item 11). */
 final class EmployeeBlockRetentionHandler extends BatchedRetentionHandler
 {
     public function category(): string

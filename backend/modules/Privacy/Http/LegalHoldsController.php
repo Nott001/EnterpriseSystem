@@ -13,7 +13,7 @@ use Modules\Privacy\Application\LegalHolds\ReleaseHold;
 use Modules\Privacy\Domain\LegalHold;
 use Modules\Shared\Application\Exceptions\Unauthenticated;
 
-/** GET/POST /privacy/legal-holds and POST /privacy/legal-holds/{id}/release (ADR 036 item 16). */
+/** GET/POST /privacy/legal-holds and POST /privacy/legal-holds/{id}/release (ADR 037 item 16). */
 final class LegalHoldsController
 {
     public function __construct(private readonly CurrentUser $current) {}

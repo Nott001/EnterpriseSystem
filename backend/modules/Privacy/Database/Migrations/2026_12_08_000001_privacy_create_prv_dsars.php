@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Modules\Shared\Infrastructure\Database\SchemaMacros;
 
-// Privacy (spec 12). Data subject access requests. 01b §6.8, ADR 036 items 5–7.
+// Privacy (spec 12). Data subject access requests. 01b §6.8, ADR 037 items 5–7.
 return new class extends Migration
 {
     public function up(): void

@@ -10,7 +10,7 @@ use Modules\Shared\Application\Privacy\RetentionRules;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Privacy\IdempotencyKeyRetentionHandler;
 
-/** Purges idempotency keys through the retention rule (02 §5, ADR 036 item 13). Scheduled nightly. */
+/** Purges idempotency keys through the retention rule (02 §5, ADR 037 item 13). Scheduled nightly. */
 final class PurgeIdempotencyKeys extends Command
 {
     protected $signature = 'idempotency:purge';

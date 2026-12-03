@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Deadline text for DSAR due dates and the 72-hour NPC breach clock (spec 12, ADR 036 item 22).
+ * Deadline text for DSAR due dates and the 72-hour NPC breach clock (spec 12, ADR 037 item 22).
  * The remaining time is always written out, so the badge still means something without colour
  * (WCAG 1.4.1). Badges are used in lists, detail pages and the Pending actions widget.
  */

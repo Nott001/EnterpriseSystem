@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Privacy (spec 12). Incident timeline: APPEND-ONLY (01b §4.4, §6.8). `action` marks reminders (ADR 036 item 20).
+// Privacy (spec 12). Incident timeline: APPEND-ONLY (01b §4.4, §6.8). `action` marks reminders (ADR 037 item 20).
 return new class extends Migration
 {
     public function up(): void

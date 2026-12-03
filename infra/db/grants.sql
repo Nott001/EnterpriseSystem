@@ -112,7 +112,7 @@ GRANT UPDATE ON `{{DB}}`.`prv_legal_holds`       TO 'app_rw'@'%', 'app_retention
 GRANT UPDATE ON `{{DB}}`.`prv_consents`          TO 'app_rw'@'%', 'app_retention'@'%';
 GRANT UPDATE ON `{{DB}}`.`prv_incidents`         TO 'app_rw'@'%', 'app_retention'@'%';
 
--- The audit archive deletes rows it has already written to S3 (ADR 036 item 18). No other user may.
+-- The audit archive deletes rows it has already written to S3 (ADR 037 item 18). No other user may.
 GRANT DELETE ON `{{DB}}`.`aud_logs` TO 'app_retention'@'%';
 
 -- app_readonly: investigations and ad-hoc reporting. No sessions or cache (they hold session state).

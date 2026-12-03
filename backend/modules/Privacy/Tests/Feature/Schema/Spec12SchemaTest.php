@@ -109,7 +109,7 @@ it('creates prv_disposal_log and prv_consents as in 01b §6.8', function (): voi
         ]);
 });
 
-it('creates prv_incidents with the ADR 036 item 21 fields', function (): void {
+it('creates prv_incidents with the ADR 037 item 21 fields', function (): void {
     expect(spec12Columns('prv_incidents'))->toBe([
         'id' => S12_ID, 'ulid' => 'char(26)|NO|ascii_bin', 'title' => 'varchar(200)|NO|utf8mb4_0900_ai_ci',
         'category' => 'varchar(32)|NO|ascii_bin', 'severity' => 'varchar(16)|NO|ascii_bin',

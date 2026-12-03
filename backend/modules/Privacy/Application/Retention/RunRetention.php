@@ -15,7 +15,7 @@ use Modules\Shared\Application\Privacy\HeldSubjects;
 use Modules\Shared\Application\Privacy\RetentionHandler;
 use Modules\Shared\Domain\Clock;
 
-/** Runs every active retention rule through its module's handler (ADR 036 items 13, 17 and 18). */
+/** Runs every active retention rule through its module's handler (ADR 037 items 13, 17 and 18). */
 final readonly class RunRetention
 {
     public function __construct(

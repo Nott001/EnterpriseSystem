@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Retention schedules tab (spec 12 §2.1.2, ADR 036 items 13–17). Each active rule has a day
+ * Retention schedules tab (spec 12 §2.1.2, ADR 037 items 13–17). Each active rule has a day
  * count and basis; the form refuses values below the statutory floor before the server does.
  * Saving writes a new version and needs re-authentication, which the api-client handles.
  */

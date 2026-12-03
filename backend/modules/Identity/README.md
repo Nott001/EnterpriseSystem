@@ -2,7 +2,7 @@
 
 - **Owns:** Users, credentials, MFA, sessions, roles, permissions, terminal assignment.
 - **Tables:** `iam_`
-- **Built in spec:** 05, 12 (privacy participants). Decisions: ADR 036.
+- **Built in spec:** 05, 12 (privacy participants). Decisions: ADR 037.
 - **Published contracts:** CurrentUser, Authorizer, UserDirectory
 - **Privacy (Spec 12):** `Privacy/` holds the `PersonalDataProvider` (account data for DSARs), the `Anonymizer`
   (disable the account, revoke sessions, replace username/display name, null email ciphertext and blind index,

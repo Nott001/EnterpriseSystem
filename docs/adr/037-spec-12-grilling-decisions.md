@@ -1,6 +1,7 @@
-# ADR 036 — Spec 12 grilling decisions
+# ADR 037 — Spec 12 grilling decisions
 
 - **Status:** Accepted (2026-12-03, Spec 12 planning). The owner started Spec 12 planning while PR #14 (Spec 11) was still open, and asked that the build wait until Spec 11 is merged. Under the owner's standing instruction (adopt the recommended answer in grilling; see ADR 035's status line), every item below is Claude's recommended answer. The owner may overturn any item before the build starts.
+- **Numbering:** first written as ADR 036; renumbered to 037 because Spec 13 (PR #10) merged ADR 036 (Cloudflare edge) first. The retention archive was moved under `audit/retention/` and renamed `audit.retention_archived` to sit beside Spec 13's daily audit export.
 - **Amends:**
   - 01b §6.3: `hr_employees` gains `blocked_at TS?` (item 11).
   - 01b §6.8: `prv_incident_events` gains `action CODE(32)` (item 20); `prv_incidents` gains `reported_by_note STR(200)?`, `systems_affected TEXT?`, `data_affected TEXT?`, `containment_actions TEXT?`, `lessons_learned TEXT?` (item 21); a new table `prv_dsar_attachments` (item 6).
@@ -90,7 +91,7 @@ Spec 12 asks for DSARs, retention and disposal, consents, the incident register 
     - Each category writes one `prv_disposal_log` row per run (run ULID, category, rule version, action, count, dry-run flag). No PI.
     - A failure raises an `alert`-level log record `RETENTION_FAILED` with the run ULID and category (ADR 022; Spec 13 turns it into SNS mail) and is shown on the Privacy Center.
     - `POST /privacy/retention/dry-run` runs the same counting code synchronously and returns the counts per category, and logs them with `dry_run = 1`.
-18. **The audit archive.** The `audit.logs` handler exports rows older than the rule to the backups bucket as gzip NDJSON with a manifest (first and last ID, last hash, row count, SHA-256 of the file), verifies the chain over the exported rows first, then deletes them through the `app_retention` connection. An `audit.archived` audit entry records the manifest. `audit:verify` starts from the first remaining row and checks its `prev_hash` against the last archived manifest. Locally the bucket is MinIO and `app_retention` is a separate Compose DB user from `infra/db/grants.sql`.
+18. **The audit archive.** The `audit.logs` handler exports rows older than the rule to the backups bucket as gzip NDJSON with a manifest (first and last ID, last hash, row count, SHA-256 of the file), verifies the chain over the exported rows first, then deletes them through the `app_retention` connection. An `audit.retention_archived` audit entry records the manifest. Archives go under `audit/retention/` in the backups bucket, beside Spec 13's daily LOG-02 exports (`audit/YYYY/MM/DD`), which the runtime role may only add to. `audit:verify` starts from the first remaining row and checks its `prev_hash` against the last archived manifest. Locally the bucket is MinIO and `app_retention` is a separate Compose DB user from `infra/db/grants.sql`.
 
 ### Consents and acknowledgments
 
@@ -115,7 +116,7 @@ Spec 12 asks for DSARs, retention and disposal, consents, the incident register 
     - Reporting: `rpt_payroll_entries` names and access review item names follow Payroll and Identity.
     - Audit: no change. The audit trail redacts PI at write time (LOG-01) and is append-only.
     Each anonymizer is idempotent and has a test.
-27. **Audit of privacy actions.** Privacy actions are audited with the DSAR, incident, hold or rule ULID as the subject, and `changes` holding only codes, statuses, counts and categories. A test runs every privacy action and asserts no requester name, contact, incident free text or employee name appears in `aud_logs.changes`. New actions: `privacy.dsar_*`, `privacy.retention_*`, `privacy.legal_hold_*`, `privacy.consent_*`, `privacy.incident_*`, `audit.archived`.
+27. **Audit of privacy actions.** Privacy actions are audited with the DSAR, incident, hold or rule ULID as the subject, and `changes` holding only codes, statuses, counts and categories. A test runs every privacy action and asserts no requester name, contact, incident free text or employee name appears in `aud_logs.changes`. New actions: `privacy.dsar_*`, `privacy.retention_*`, `privacy.legal_hold_*`, `privacy.consent_*`, `privacy.incident_*`, `audit.retention_archived`.
 
 ### Compliance pack
 

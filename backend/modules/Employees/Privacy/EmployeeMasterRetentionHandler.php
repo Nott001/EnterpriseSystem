@@ -15,7 +15,7 @@ use Modules\Shared\Application\Privacy\DisposalResult;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 use Modules\Shared\Application\TransactionManager;
 
-/** employees.master: anonymize separated employees ten years after separation (ADR 036 item 26). */
+/** employees.master: anonymize separated employees ten years after separation (ADR 037 item 26). */
 final class EmployeeMasterRetentionHandler extends BatchedRetentionHandler
 {
     public function __construct(TransactionManager $transactions, private readonly EmployeePhotoStorage $photos)

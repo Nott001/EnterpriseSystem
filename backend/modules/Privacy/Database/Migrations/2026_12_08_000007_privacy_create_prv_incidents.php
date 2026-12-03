@@ -7,7 +7,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Modules\Shared\Infrastructure\Database\SchemaMacros;
 
-// Privacy (spec 12). Incident and breach register. 01b §6.8 with the fields added by ADR 036 item 21.
+// Privacy (spec 12). Incident and breach register. 01b §6.8 with the fields added by ADR 037 item 21.
 return new class extends Migration
 {
     public function up(): void

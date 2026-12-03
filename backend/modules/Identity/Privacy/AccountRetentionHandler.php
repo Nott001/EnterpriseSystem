@@ -12,7 +12,7 @@ use Modules\Shared\Application\Privacy\BatchedRetentionHandler;
 use Modules\Shared\Application\Privacy\DisposalResult;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 
-/** identity.accounts: anonymize disabled accounts of separated employees after three years (ADR 036 item 26). */
+/** identity.accounts: anonymize disabled accounts of separated employees after three years (ADR 037 item 26). */
 final class AccountRetentionHandler extends BatchedRetentionHandler
 {
     public function category(): string

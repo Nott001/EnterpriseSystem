@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * `/privacy/dsars/:id` — one data subject request (spec 12 §2.1, ADR 036 items 5–12). The
+ * `/privacy/dsars/:id` — one data subject request (spec 12 §2.1, ADR 037 items 5–12). The
  * available actions follow the status machine; export, erasure and close ask for step-up
  * through the api-client when the server answers `REAUTH_REQUIRED`. The outcome letter prints
  * in the browser.

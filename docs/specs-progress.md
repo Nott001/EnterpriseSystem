@@ -15,7 +15,7 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 | 10 | Payroll | Merged into `main` (2026-12-03) | `spec/10-payroll` | [spec-10-payroll](reports/spec-10-payroll.md) |
 | 11 | Reports and dashboard | Merged into `main` (PR #14, 2026-12-03) | `spec/11-reports-dashboard` | [spec-11-reports-dashboard](reports/spec-11-reports-dashboard.md) |
 | 12 | Privacy and compliance operations | Not started | — | — |
-| 13 | AWS deployment | Not started | — | — |
+| 13 | AWS deployment | Built and validated offline, not applied; waiting for the owner | `spec/13-aws-deployment` | [spec-13-aws-deployment](reports/spec-13-aws-deployment.md) |
 | 14 | Performance, security testing and go-live | Not started | — | — |
 
 ## Spec 04 — Foundation and walking skeleton
@@ -82,3 +82,10 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
   - A screen-reader pass.
   - Retention for `rpt_payroll_entries` alongside the pay records (Spec 12).
   - See "Known limitations" and "What later specs need" in the report.
+
+## Spec 13 — AWS deployment
+
+- **Decisions:** ADR 032 (items 1–17 accepted, 18–24 for review) and ADR 033 in `docs/adr/`.
+- **Plan:** `docs/superpowers/plans/2026-12-01-spec-13-aws-deployment.md`.
+- **Acceptance criteria:** built and tested offline; every criterion that needs the live account is **not verified**. See the report.
+- **Open items:** the owner's first apply, the live checks, the restore drill, the first CI run of the new jobs.
