@@ -106,6 +106,17 @@ it('never stores or logs the passphrase, and records the export on the request',
     expect(DB::table('aud_logs')->where('action', 'privacy.dsar_exported')->exists())->toBeTrue();
 });
 
+it('lets only the requesting user download the bundle', function (): void {
+    $this->satisfyReauth();
+    $this->postJson("/api/v1/privacy/dsars/{$this->dsar}/verify-identity")->assertOk();
+    $exportId = $this->postJson("/api/v1/privacy/dsars/{$this->dsar}/export")->assertCreated()->json('data.export_id');
+
+    $this->flushSession();
+    $this->signInAs(['DPO']);
+    $this->satisfyReauth();
+    $this->get("/api/v1/reports/exports/{$exportId}/download")->assertNotFound();
+});
+
 it('guards CSV cells against formula injection', function (): void {
     DB::table('hr_employees')->where('ulid', $this->a->ulid)->update(['city' => '=HYPERLINK("x")']);
     $this->satisfyReauth();

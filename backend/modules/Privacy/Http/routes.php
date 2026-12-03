@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Privacy\Http\ConsentsController;
 use Modules\Privacy\Http\DsarsController;
 use Modules\Privacy\Http\LegalHoldsController;
 use Modules\Privacy\Http\PrivacyAcknowledgmentController;
@@ -27,6 +28,10 @@ Route::prefix('privacy')->middleware('permission:privacy.manage')->name('privacy
     Route::post('legal-holds/{hold}/release', [LegalHoldsController::class, 'release'])
         ->where('hold', $ulid)->middleware('reauth')->name('legal_holds.release');
 
+    // Consents and acknowledgments (ADR 037 items 19 and 20).
+    Route::get('consents', [ConsentsController::class, 'index'])->name('consents.index');
+    Route::get('acknowledgments', [ConsentsController::class, 'acknowledgments'])->name('acknowledgments.index');
+
     // DSAR register (ADR 037 items 5–12).
     Route::get('dsars', [DsarsController::class, 'index'])->name('dsars.index');
     Route::post('dsars', [DsarsController::class, 'store'])->name('dsars.store');
@@ -41,3 +46,8 @@ Route::prefix('privacy')->middleware('permission:privacy.manage')->name('privacy
         Route::get('attachments/{attachment}', [DsarsController::class, 'attachment'])->where('attachment', $ulid)->name('attachments.show');
     });
 });
+
+// Withdrawing a consent sits on the employee (spec 12 §4); HR records it, Privacy owns the record.
+Route::post('employees/{employee}/consents/{purpose}/withdraw', [ConsentsController::class, 'withdraw'])
+    ->where(['employee' => $ulid, 'purpose' => 'photo'])
+    ->middleware('permission:employees.manage')->name('privacy.consents.withdraw');

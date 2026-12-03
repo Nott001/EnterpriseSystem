@@ -100,6 +100,7 @@ it('creates hr_employees as in 01b §6.3', function (): void {
         'date_separated' => 'date|YES|',
         'separation_reason' => 'varchar(255)|YES|utf8mb4_0900_ai_ci',
         'status' => 'varchar(32)|NO|ascii_bin',
+        'blocked_at' => 'datetime(6)|YES|', // Spec 12, ADR 037 item 11
         'basic_rate_centavos' => 'bigint|NO|',
         'honorarium_rate_centavos' => 'bigint|NO|',
         'other_rate_centavos' => 'bigint|NO|',

@@ -10,6 +10,7 @@ use Modules\Privacy\Application\Bundle\DsarBundleSource;
 use Modules\Privacy\Application\Registry\PrivacyParticipants;
 use Modules\Privacy\Contracts\NoticeAcknowledgments;
 use Modules\Privacy\Infrastructure\Console\RetentionCommand;
+use Modules\Privacy\Infrastructure\DatabaseConsentRegistry;
 use Modules\Privacy\Infrastructure\DatabaseNoticeAcknowledgments;
 use Modules\Privacy\Infrastructure\DatabaseRetentionRules;
 use Modules\Privacy\Infrastructure\Retention\DsarRetentionHandler;
@@ -19,6 +20,7 @@ use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
 use Modules\Settings\Contracts\SettingType;
 use Modules\Shared\Application\Privacy\Anonymizer;
+use Modules\Shared\Application\Privacy\ConsentRegistry;
 use Modules\Shared\Application\Privacy\PersonalDataProvider;
 use Modules\Shared\Application\Privacy\RetentionHandler;
 use Modules\Shared\Application\Privacy\RetentionRules;
@@ -30,6 +32,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public array $singletons = [
         NoticeAcknowledgments::class => DatabaseNoticeAcknowledgments::class,
         RetentionRules::class => DatabaseRetentionRules::class,
+        ConsentRegistry::class => DatabaseConsentRegistry::class,
     ];
 
     public function register(): void

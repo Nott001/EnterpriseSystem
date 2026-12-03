@@ -9,10 +9,13 @@ use Modules\Audit\Contracts\AuditSubject;
 use Modules\Employees\Application\EmployeeFields;
 use Modules\Employees\Infrastructure\Persistence\EmployeeRecord;
 use Modules\Employees\Infrastructure\Persistence\EmployeeRepository;
+use Modules\Settings\Contracts\PrivacyNotices;
+use Modules\Shared\Application\ActorResolver;
 use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\Exceptions\PreconditionFailed;
 use Modules\Shared\Application\Images\ImageReencoder;
 use Modules\Shared\Application\Images\InvalidImage;
+use Modules\Shared\Application\Privacy\ConsentRegistry;
 use Modules\Shared\Application\TransactionManager;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
@@ -37,6 +40,9 @@ final readonly class EmployeePhotos
         private TransactionManager $transactions,
         private AuditLogger $audit,
         private Clock $clock,
+        private ConsentRegistry $consents,
+        private ActorResolver $actor,
+        private PrivacyNotices $notices,
     ) {}
 
     public function upload(EmployeeRecord $target, string $bytes, bool $consent): void
@@ -63,6 +69,12 @@ final readonly class EmployeePhotos
                 $employee->photo_key = $key;
                 $employee->photo_consent_at = $this->clock->now()->format('Y-m-d H:i:s.u');
                 $this->save($employee);
+                // DATA-02: the photo is the one consent-based field (ADR 037 item 19).
+                $this->consents->give($employee->ulid, 'photo', [
+                    'method' => 'recorded_by_hr',
+                    'recorded_by' => $this->actor->currentUserUlid(),
+                    'notice_version' => $this->notices->current()?->version,
+                ]);
                 $this->audit->record('employee.photo_updated', new AuditSubject(EmployeeFields::SUBJECT, $employee->ulid), ['has_photo' => $previous !== null], ['has_photo' => true]);
                 if ($previous !== null) {
                     $this->transactions->afterCommit(fn () => $this->storage->delete($previous));
@@ -77,19 +89,30 @@ final readonly class EmployeePhotos
     public function remove(EmployeeRecord $target): void
     {
         $this->transactions->run(function () use ($target): void {
-            $employee = $this->lock($target);
-            $previous = $employee->photo_key;
-            if ($previous === null && $employee->photo_consent_at === null) {
-                return;
-            }
-            $employee->photo_key = null;
-            $employee->photo_consent_at = null;
-            $this->save($employee);
-            $this->audit->record('employee.photo_removed', new AuditSubject(EmployeeFields::SUBJECT, $employee->ulid), ['has_photo' => $previous !== null], ['has_photo' => false]);
-            if ($previous !== null) {
-                $this->transactions->afterCommit(fn () => $this->storage->delete($previous));
-            }
+            $this->removeLocked($this->lock($target));
         });
+    }
+
+    /** ADR 037 item 19: withdrawing the photo consent deletes the photo. Runs in the caller's transaction. */
+    public function removeForWithdrawnConsent(string $employeeUlid): void
+    {
+        $employee = $this->employees->findByUlid($employeeUlid) ?? throw new NotFound;
+        $this->removeLocked($this->lock($employee));
+    }
+
+    private function removeLocked(EmployeeRecord $employee): void
+    {
+        $previous = $employee->photo_key;
+        if ($previous === null && $employee->photo_consent_at === null) {
+            return;
+        }
+        $employee->photo_key = null;
+        $employee->photo_consent_at = null;
+        $this->save($employee);
+        $this->audit->record('employee.photo_removed', new AuditSubject(EmployeeFields::SUBJECT, $employee->ulid), ['has_photo' => $previous !== null], ['has_photo' => false]);
+        if ($previous !== null) {
+            $this->transactions->afterCommit(fn () => $this->storage->delete($previous));
+        }
     }
 
     /** The JPEG bytes, or null when the employee has no photo. */
