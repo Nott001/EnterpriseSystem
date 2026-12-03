@@ -6,6 +6,10 @@
 - **Published contracts:** `PayrollReader` (runs, entries, lines, payslips, YTD, remittance aggregates); events `PayRunSubmitted`, `PayRunApproved`, `PayRunReleased` (after commit)
 - **Permissions:** `payroll.prepare`, `payroll.approve`, `payroll.rules.manage`; an employee reads their own payslips through the account's employee link
 - **Decisions:** ADR 034. Report: `docs/reports/spec-10-payroll.md`
+- **Privacy (Spec 12):** `Privacy/` holds the `PersonalDataProvider` (the subject's entries, lines and payslips
+  only) and the `Anonymizer`, which replaces name snapshots with `ANONYMIZED-{hash8}` after retention while keeping
+  amounts. Retention handler `payroll.records` runs 3650 days after 31 December of the pay year. Payroll remains a
+  consumer of Employees' snapshot data; it never joins across modules.
 
 ## Layout
 

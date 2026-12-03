@@ -4,6 +4,10 @@
 - **Tables:** `pos_`
 - **Built in spec:** 09
 - **Published contracts:** SalesReader
+- **Privacy (Spec 12):** `Privacy/` holds the `PersonalDataProvider` (the subject's cashier/supervisor activity and
+  role in each sale; customer discount references are never linked to a person and are excluded) and the
+  `Anonymizer`, which nulls discount references after retention. Retention handlers: `sales.discount_references`
+  (3650 days) and `sales.authorizations` (1 day).
 
 Other modules may use only this module's `Contracts\` namespace (01 §2). Domain, Application and Infrastructure are private.
 
