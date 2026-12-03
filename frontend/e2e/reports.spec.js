@@ -20,6 +20,7 @@ import {
   ROOT_STATE,
   acknowledgePrivacyNotice,
   changeForcedPassword,
+  createEmployee,
   enrollMfa,
   expectNoHorizontalOverflow,
   expectPageBaseline,
@@ -120,6 +121,8 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
   /** @param {string} prefix @param {string[]} roles @returns {Promise<ReportUser>} */
   const user = async (prefix, roles) => {
     const username = `e2e.${prefix}.${tag.toLowerCase()}`.slice(0, 32);
+    // POS operators must be linked to an employee (ADR 040 item 3).
+    const employeeId = roles.includes('SUPERVISOR') ? await createEmployee(root, `${tag}${prefix}`) : null;
     const created = await call(root, 'post', '/users', {
       data: {
         username,
@@ -127,6 +130,7 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
         roles,
         initial_password: 'generated',
         reason: 'Spec 11 end-to-end test account (synthetic).',
+        ...(employeeId ? { employee_id: employeeId } : {}),
       },
       status: 201,
       password: rootPassword,

@@ -10,12 +10,14 @@ use Modules\Catalog\Database\Seeders\CatalogDemoMoreSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDemoSeeder;
 use Modules\Employees\Database\Seeders\EmployeesDemoSeeder;
 use Modules\Identity\Contracts\DemoActor;
+use Modules\Identity\Database\Seeders\IdentityDemoLinksSeeder;
 use Modules\Identity\Database\Seeders\IdentityDemoSeeder;
 use Modules\Payroll\Database\Seeders\PayrollDemoSeeder;
 use Modules\Privacy\Database\Seeders\PrivacyDemoSeeder;
 use Modules\Reporting\Database\Seeders\ReportingDemoSeeder;
 use Modules\Sales\Database\Seeders\SalesDemoSeeder;
 use Modules\Settings\Contracts\SettingsReader;
+use Modules\Settings\Database\Seeders\PrivacyNoticeSeeder;
 use Modules\Settings\Database\Seeders\SettingsDemoSeeder;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\FrozenClock;
@@ -26,12 +28,14 @@ function seedDemo(): void
 {
     app(SettingsDemoSeeder::class)->run();
     app(IdentityDemoSeeder::class)->run();
+    app(PrivacyNoticeSeeder::class)->run();
+    $employees = app(EmployeesDemoSeeder::class);
+    $employees->count = 8;
+    $employees->run();
+    app(IdentityDemoLinksSeeder::class)->run();
     app(CatalogDemoSeeder::class)->run();
     app(CatalogDemoMoreSeeder::class)->run();
     app(CatalogDemoExtrasSeeder::class)->run();
-    $employees = app(EmployeesDemoSeeder::class);
-    $employees->count = 6;
-    $employees->run();
     $sales = app(SalesDemoSeeder::class);
     $sales->days = 2;
     $sales->minSales = 2;
@@ -59,7 +63,9 @@ it('loads the demo dataset through the services, once', function (): void {
         ->and(DB::table('cat_terminals')->count())->toBe(4)
         ->and(DB::table('cat_products')->whereNull('image_key')->count())->toBe(0)
         ->and(DB::table('cat_terminal_users')->count())->toBe(9)
-        ->and(DB::table('hr_employees')->count())->toBe(6)
+        ->and(DB::table('hr_employees')->count())->toBe(8)
+        // Every POS account is linked to an employee (ADR 040 item 3).
+        ->and(DB::table('iam_users')->whereIn('username', IdentityDemoLinksSeeder::POS_ACCOUNTS)->whereNull('employee_ulid')->count())->toBe(0)
         ->and(DB::table('hr_employees')->whereNull('photo_key')->count())->toBe(0)
         ->and(app(SettingsReader::class)->get('company', 'trade_name'))->toBe('OmniMart Food Hall (demo)')
         ->and(app(SettingsReader::class)->get('company', 'logo_key'))->not->toBe('');
@@ -85,7 +91,9 @@ it('loads the demo dataset through the services, once', function (): void {
     expect(DB::table('prv_dsars')->pluck('status')->unique()->sort()->values()->all())->toBe(['completed', 'denied', 'in_progress', 'received', 'verified'])
         ->and(DB::table('prv_incidents')->count())->toBe(3)
         ->and(DB::table('prv_consents')->count())->toBeGreaterThan(0)
-        ->and(DB::table('rpt_access_reviews')->count())->toBe(1);
+        ->and(DB::table('rpt_access_reviews')->count())->toBe(1)
+        // No Super Admin among the demo accounts, so the standard notice waits for a real one (ADR 040 item 7).
+        ->and(DB::table('sys_privacy_notices')->count())->toBe(0);
 
     // The seeding leaves no one signed in and the real clock in place.
     expect(Auth::guard('web')->user())->toBeNull()
@@ -101,7 +109,7 @@ it('refuses to load demo data or act as a demo account in production', function 
         app()->instance('env', 'testing');
     }
 })->with([SettingsDemoSeeder::class, IdentityDemoSeeder::class, CatalogDemoMoreSeeder::class, CatalogDemoExtrasSeeder::class, EmployeesDemoSeeder::class,
-    SalesDemoSeeder::class, PayrollDemoSeeder::class, PrivacyDemoSeeder::class, ReportingDemoSeeder::class]);
+    SalesDemoSeeder::class, PayrollDemoSeeder::class, PrivacyDemoSeeder::class, ReportingDemoSeeder::class, IdentityDemoLinksSeeder::class]);
 
 it('draws pictures that are valid images and the same for the same name', function (): void {
     foreach ([DemoPictures::avatar('Maria Dela Cruz'), DemoPictures::product('PZ-MARG', 'Margherita pizza'), DemoPictures::product('DRK-COLA', 'Cola'), DemoPictures::product('BK-F001', 'The Lantern Keeper')] as $png) {

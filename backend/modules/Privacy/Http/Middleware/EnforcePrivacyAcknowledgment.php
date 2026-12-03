@@ -49,7 +49,8 @@ final readonly class EnforcePrivacyAcknowledgment
 
     private function mustAcknowledge(Request $request): bool
     {
-        if (! $request->hasSession() || ! $this->current->isFullySignedIn()) {
+        // Viewing as someone (ADR 040 item 6) never acknowledges on their behalf, and never blocks the admin.
+        if (! $request->hasSession() || ! $this->current->isFullySignedIn() || $this->current->isViewingAs()) {
             return false;
         }
 

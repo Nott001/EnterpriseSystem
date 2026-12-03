@@ -26,6 +26,7 @@ import { getAppContext } from '../auth/context.js';
  * @property {PeopleSession} session
  * @property {RawRequest} raw
  * @property {(path: string) => unknown} [navigate]
+ * @property {(path: string) => void} [reloadTo] Full reload to a path ("view as"); tests stub it.
  */
 
 /** @typedef {() => PeopleDeps} GetPeopleDeps */

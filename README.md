@@ -1,4 +1,4 @@
-# ERP-lite (POS, HR, Payroll)
+# OmniProduct (POS, HR, Payroll)
 
 Single-tenant web app: point of sale, HR and Philippine payroll. Laravel 13 API + vanilla-JS SPA, MySQL 8.4, deployed to AWS.
 

@@ -16,6 +16,7 @@ use Modules\Reporting\Application\InMemoryDashboardWidgetRegistry;
 use Modules\Reporting\Application\Widgets\HeadcountWidget;
 use Modules\Reporting\Application\Widgets\PayrollStatusWidget;
 use Modules\Reporting\Application\Widgets\PendingActionsWidget;
+use Modules\Reporting\Application\Widgets\SalesMonthWidget;
 use Modules\Reporting\Application\Widgets\SecurityWidget;
 use Modules\Reporting\Application\Widgets\SystemWidget;
 use Modules\Reporting\Application\Widgets\TodaySalesWidget;
@@ -68,7 +69,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
             $registry = new InMemoryDashboardWidgetRegistry;
             $registry->register($app->make(SecurityWidget::class));
             $registry->register($app->make(SystemWidget::class));
-            foreach ([TodaySalesWidget::class, TopProductsWidget::class, PayrollStatusWidget::class, HeadcountWidget::class, PendingActionsWidget::class] as $widget) {
+            foreach ([TodaySalesWidget::class, SalesMonthWidget::class, TopProductsWidget::class, PayrollStatusWidget::class, HeadcountWidget::class, PendingActionsWidget::class] as $widget) {
                 $registry->register($app->make($widget));
             }
 

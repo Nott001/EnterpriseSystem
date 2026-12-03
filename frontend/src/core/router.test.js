@@ -72,7 +72,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/employees/01H%20X');
@@ -89,7 +89,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     expect(home.render).toHaveBeenCalled();
@@ -97,11 +97,11 @@ describe('createRouter', () => {
 
   it('shows the 404 page for an unknown path', async () => {
     const p = pages();
-    const router = track({ routes: [], outlet, session: makeSession(), pages: p, appName: 'ERP-lite' });
+    const router = track({ routes: [], outlet, session: makeSession(), pages: p, appName: 'OmniProduct' });
     await router.start();
     await router.navigate('/nope');
     expect(p.notFound.render).toHaveBeenCalled();
-    expect(document.title).toBe('Page not found · ERP-lite');
+    expect(document.title).toBe('Page not found · OmniProduct');
   });
 
   it('shows the 403 page when the permission is missing', async () => {
@@ -114,7 +114,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession({ permissions: ['employees.read'] }),
       pages: p,
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/payroll');
@@ -129,7 +129,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession({ authenticated: false }),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/about');
@@ -145,7 +145,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession({ permissions: ['payroll.read'] }),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/payroll');
@@ -159,7 +159,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession({ authenticated: false }),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/secret');
@@ -177,13 +177,13 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     expect(a.destroy).not.toHaveBeenCalled();
     await router.navigate('/b');
     expect(a.destroy).toHaveBeenCalledTimes(1);
-    expect(document.title).toBe('Second page · ERP-lite');
+    expect(document.title).toBe('Second page · OmniProduct');
     const h1 = outlet.querySelector('h1');
     expect(h1?.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(h1);
@@ -199,7 +199,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     const length = history.length;
@@ -220,7 +220,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
 
@@ -268,7 +268,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/b');
@@ -288,7 +288,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     const off = on(window, BEFORE_NAVIGATE, (event) => event.preventDefault());
@@ -320,7 +320,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     const first = router.navigate('/slow');
@@ -329,7 +329,7 @@ describe('createRouter', () => {
     await first;
     expect(slow.render).not.toHaveBeenCalled();
     expect(fast.render).toHaveBeenCalled();
-    expect(document.title).toBe('Fast · ERP-lite');
+    expect(document.title).toBe('Fast · OmniProduct');
   });
 
   it('matches with a trailing slash and ignores the query string', async () => {
@@ -339,7 +339,7 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     await router.navigate('/employees/?page=2');
@@ -363,12 +363,12 @@ describe('createRouter', () => {
       outlet,
       session: makeSession(),
       pages: { ...pages(), error },
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     expect(error.render).toHaveBeenCalled();
     expect(logged).toHaveBeenCalled();
-    expect(document.title).toBe('Something went wrong · ERP-lite');
+    expect(document.title).toBe('Something went wrong · OmniProduct');
   });
 });
 
@@ -440,7 +440,7 @@ describe('router auth guard', () => {
   /** @param {ReturnType<typeof makeSession>} session */
   const start = async (session, path = '/') => {
     history.replaceState(null, '', path);
-    const router = track({ routes: authRoutes(), outlet, session, pages: pages(), appName: 'ERP-lite' });
+    const router = track({ routes: authRoutes(), outlet, session, pages: pages(), appName: 'OmniProduct' });
     await router.start();
     return router;
   };
@@ -465,7 +465,7 @@ describe('router auth guard', () => {
       outlet,
       session: makeSession({ authenticated: false }),
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     expect(lazy).not.toHaveBeenCalled();
@@ -513,7 +513,7 @@ describe('router auth guard', () => {
       outlet,
       session: { isAuthenticated: () => true, mfaPending: () => true, hasPermission: () => true },
       pages: pages(),
-      appName: 'ERP-lite',
+      appName: 'OmniProduct',
     });
     await router.start();
     expect(location.pathname).toBe('/login/mfa');
@@ -537,7 +537,7 @@ describe('router auth guard', () => {
   it('shows 403 for a signed-in user without the permission', async () => {
     const p = pages();
     history.replaceState(null, '', '/admin/users');
-    const router = track({ routes: authRoutes(), outlet, session: makeSession(), pages: p, appName: 'ERP-lite' });
+    const router = track({ routes: authRoutes(), outlet, session: makeSession(), pages: p, appName: 'OmniProduct' });
     await router.start();
     expect(p.forbidden.render).toHaveBeenCalled();
   });
@@ -558,7 +558,7 @@ describe('router auth guard', () => {
     const go = async (session) => {
       history.replaceState(null, '', '/dash');
       const p = pages();
-      const router = track({ routes: dashRoutes(), outlet, session, pages: p, appName: 'ERP-lite' });
+      const router = track({ routes: dashRoutes(), outlet, session, pages: p, appName: 'OmniProduct' });
       await router.start();
       return { router, p };
     };

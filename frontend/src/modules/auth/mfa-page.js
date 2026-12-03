@@ -47,6 +47,15 @@ export function createMfaPage(overrides) {
           />
           <span class="field__hint" id="mfa-code-hint">Enter the 6-digit code from your authenticator app.</span>
         </div>
+        <div class="field">
+          <label class="check"
+            ><input type="checkbox" name="remember_device" aria-describedby="mfa-remember-hint" /> Remember this device
+            for 30 days</label
+          >
+          <span class="field__hint" id="mfa-remember-hint"
+            >You'll still enter your password. Don't tick this on a shared computer.</span
+          >
+        </div>
         <button type="submit" class="btn btn--primary btn--lg btn--block">Verify</button>
         <button type="button" class="btn btn--ghost btn--block" data-mfa-toggle>Use a recovery code</button>
         <a class="btn btn--ghost btn--block" href="/login">Back to sign in</a>
@@ -54,6 +63,7 @@ export function createMfaPage(overrides) {
       const form = /** @type {HTMLFormElement} */ (fragment.firstElementChild);
       form.prepend(error.element);
       const input = /** @type {HTMLInputElement} */ (form.querySelector('[name="code"]'));
+      const remember = /** @type {HTMLInputElement} */ (form.querySelector('[name="remember_device"]'));
       const label = /** @type {HTMLElement} */ (form.querySelector('label'));
       const hint = /** @type {HTMLElement} */ (form.querySelector('.field__hint'));
       const toggle = /** @type {HTMLButtonElement} */ (form.querySelector('[data-mfa-toggle]'));
@@ -101,7 +111,11 @@ export function createMfaPage(overrides) {
         busy = true;
         form.setAttribute('aria-busy', 'true');
         try {
-          const result = await deps.api.post('/auth/mfa/verify', { code }, { skipAuthHandler: true });
+          const result = await deps.api.post(
+            '/auth/mfa/verify',
+            { code, remember_device: remember.checked },
+            { skipAuthHandler: true },
+          );
           input.value = '';
           await continueAfterStatus(deps, String(result.data?.status ?? 'ok'), next);
         } catch (err) {

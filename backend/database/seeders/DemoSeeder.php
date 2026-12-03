@@ -9,11 +9,13 @@ use Modules\Catalog\Database\Seeders\CatalogDemoExtrasSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDemoMoreSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDemoSeeder;
 use Modules\Employees\Database\Seeders\EmployeesDemoSeeder;
+use Modules\Identity\Database\Seeders\IdentityDemoLinksSeeder;
 use Modules\Identity\Database\Seeders\IdentityDemoSeeder;
 use Modules\Payroll\Database\Seeders\PayrollDemoSeeder;
 use Modules\Privacy\Database\Seeders\PrivacyDemoSeeder;
 use Modules\Reporting\Database\Seeders\ReportingDemoSeeder;
 use Modules\Sales\Database\Seeders\SalesDemoSeeder;
+use Modules\Settings\Database\Seeders\PrivacyNoticeSeeder;
 use Modules\Settings\Database\Seeders\SettingsDemoSeeder;
 
 /**
@@ -31,10 +33,13 @@ final class DemoSeeder extends Seeder
         $this->call([
             SettingsDemoSeeder::class,
             IdentityDemoSeeder::class,
+            PrivacyNoticeSeeder::class,
+            // Employees before the terminals: POS accounts must be linked to an employee (ADR 040 item 3).
+            EmployeesDemoSeeder::class,
+            IdentityDemoLinksSeeder::class,
             CatalogDemoSeeder::class,
             CatalogDemoMoreSeeder::class,
             CatalogDemoExtrasSeeder::class,
-            EmployeesDemoSeeder::class,
             SalesDemoSeeder::class,
             PayrollDemoSeeder::class,
             PrivacyDemoSeeder::class,

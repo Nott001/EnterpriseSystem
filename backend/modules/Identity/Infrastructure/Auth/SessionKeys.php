@@ -21,4 +21,7 @@ final class SessionKeys
 
     /** POS terminal bound by Sales after an assignment check (spec 09 §2, ADR 030 item 5). */
     public const TERMINAL_ULID = 'auth.terminal_ulid';
+
+    /** "View as" (ADR 040 item 6): array{target_id: int, until: int} while an admin views the app as another user. */
+    public const VIEW_AS = 'auth.view_as';
 }

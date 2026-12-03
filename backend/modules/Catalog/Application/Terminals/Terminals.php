@@ -119,11 +119,11 @@ final readonly class Terminals
     {
         return $this->transactions->run(function () use ($terminal, $userUlids): TerminalRecord {
             $userUlids = array_values(array_unique($userUlids));
-            $eligible = $this->users->withAnyPermission(self::OPERATOR_PERMISSIONS);
+            $eligible = $this->users->withAnyPermission(self::OPERATOR_PERMISSIONS, linkedToEmployee: true);
             $errors = [];
             foreach ($userUlids as $i => $ulid) {
                 if (! isset($eligible[$ulid])) {
-                    $errors["user_ids.{$i}"] = ['Choose an active user who can sell or authorize on a POS.'];
+                    $errors["user_ids.{$i}"] = ['Choose an active user who is linked to an employee and can sell or authorize on a POS.'];
                 }
             }
             if ($errors !== []) {

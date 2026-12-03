@@ -30,7 +30,8 @@ import './app-pagination.js';
  * @property {boolean} [sortable]
  * @property {'start' | 'end'} [align]
  * @property {(value: any, row: Record<string, any>) => string | Node} [format]
- * @property {'title' | 'tag' | 'meta' | 'hidden'} [card]
+ * @property {'title' | 'tag' | 'meta' | 'hidden' | 'action'} [card] `action`: a control shown beside the card's
+ *   link, never inside it (a button inside a link is invalid HTML).
  */
 
 const WIDE = '(min-width: 720px)';
@@ -315,6 +316,7 @@ export class AppDataTable extends HTMLElement {
     const title = this.#titleColumn();
     const tags = this.#columns.filter((c) => c.card === 'tag');
     const meta = this.#columns.filter((c) => c !== title && (c.card ?? 'meta') === 'meta');
+    const actions = this.#columns.filter((c) => c.card === 'action');
     const items = this.#loading
       ? Array.from(
           { length: 3 },
@@ -343,9 +345,16 @@ export class AppDataTable extends HTMLElement {
                 : null
             }`;
           const href = this.#href(row);
+          const extra =
+            actions.length > 0
+              ? html`<div class="record-card__actions">${actions.map((c) => this.#cell(c, row))}</div>`
+              : null;
           return href
-            ? html`<li><a class="record-card" href="${href}">${body}</a></li>`
-            : html`<li><div class="record-card">${body}</div></li>`;
+            ? html`<li><a class="record-card" href="${href}">${body}</a>${extra}</li>`
+            : html`<li>
+                <div class="record-card">${body}</div>
+                ${extra}
+              </li>`;
         });
     return html`<ul class="record-list hide-from-md" aria-label="${caption}">
       ${items}

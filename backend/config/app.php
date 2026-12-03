@@ -15,7 +15,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'ERP-lite'),
+    'name' => env('APP_NAME', 'OmniProduct'),
 
     /*
     | Placeholders from the specs (ADR 016) and the release version reported by /api/v1/health.

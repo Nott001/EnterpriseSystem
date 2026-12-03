@@ -14,8 +14,24 @@ pest()->group('control:AC-03');
 
 beforeEach(function (): void {
     $this->admin = $this->signInAs(['ADMIN']);
-    $this->cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
-    $this->other = $this->makeUser(['CASHIER'], ['display_name' => 'Cash Two']);
+    $this->cashier = $this->linkToEmployee($this->makeUser(['CASHIER'], ['display_name' => 'Cash One']));
+    $this->other = $this->linkToEmployee($this->makeUser(['CASHIER'], ['display_name' => 'Cash Two']));
+});
+
+it('refuses terminal access to an account that is not linked to an employee (ADR 040 item 3)', function (): void {
+    $terminal = $this->terminal();
+    $unlinked = $this->makeUser(['CASHIER'], ['display_name' => 'No Employee']);
+
+    $this->putJson("/api/v1/catalog/terminals/{$terminal['id']}/users", ['user_ids' => [$unlinked->ulid]])->assertStatus(422);
+    expect($this->getJson('/api/v1/catalog/terminals/eligible-users')->json('data.*.display_name'))->not->toContain('No Employee');
+
+    // An assignment made before the account lost its link stops working.
+    $this->putJson("/api/v1/catalog/terminals/{$terminal['id']}/users", ['user_ids' => [$this->cashier->ulid]])->assertOk();
+    $this->cashier->employee_ulid = null;
+    $this->cashier->save();
+    $reader = app(CatalogReader::class);
+    expect($reader->isAssigned($terminal['id'], $this->cashier->ulid))->toBeFalse()
+        ->and($reader->terminalsForUser($this->cashier->ulid))->toBe([]);
 });
 
 it('creates terminals with unique codes and audits them', function (): void {

@@ -71,6 +71,13 @@ function icon(id) {
   return html`<svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#${id}"></use></svg>`;
 }
 
+/** The OmniProduct star, shown on its own where the wordmark does not fit (icon rail, narrow phones). */
+function brandStar() {
+  return html`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M12 2.5Q13.4 10.6 21.5 12Q13.4 13.4 12 21.5Q10.6 13.4 2.5 12Q10.6 10.6 12 2.5Z" fill="currentColor" />
+  </svg>`;
+}
+
 /** @param {string} name */
 export function initials(name) {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -136,12 +143,18 @@ export class AppShell extends HTMLElement {
   #onSchemeChange = () => {
     if (savedTheme() === 'system') applyTheme('system');
   };
+  /** Deepens the header's shadow once the page has scrolled (header separation). */
+  #onScroll = () => {
+    document.documentElement.toggleAttribute('data-scrolled', window.scrollY > 4);
+  };
 
   connectedCallback() {
     this.#build();
     this.#darkQuery = window.matchMedia(DARK_QUERY);
     this.#darkQuery.addEventListener?.('change', this.#onSchemeChange);
     document.addEventListener('visibilitychange', this.#onVisibility);
+    window.addEventListener('scroll', this.#onScroll, { passive: true });
+    this.#onScroll();
     this.#syncTimer();
   }
 
@@ -149,6 +162,8 @@ export class AppShell extends HTMLElement {
     this.#darkQuery?.removeEventListener?.('change', this.#onSchemeChange);
     this.#darkQuery = null;
     document.removeEventListener('visibilitychange', this.#onVisibility);
+    window.removeEventListener('scroll', this.#onScroll);
+    document.documentElement.removeAttribute('data-scrolled');
     document.removeEventListener('pointerdown', this.#onOutside, true);
     this.#stopTick();
   }
@@ -218,10 +233,13 @@ export class AppShell extends HTMLElement {
     const drawerId = `app-drawer-${n}`;
     const menuId = `app-user-menu-${n}`;
     this.#id = n;
-    const appName = import.meta.env.VITE_APP_NAME || 'ERP-lite';
+    const appName = import.meta.env.VITE_APP_NAME || 'OmniProduct';
     const brand = (/** @type {string} */ extra) =>
       html`<a class="${`app__brand ${extra}`.trim()}" href="/">
-        <span class="app__brand-mark">${icon('i-grid')}</span><span class="app__brand-text">${appName}</span>
+        <span class="app__brand-mark">${brandStar()}</span
+        ><span class="app__brand-text"
+          ><span class="brand-logo" aria-hidden="true"></span><span class="visually-hidden">${appName}</span></span
+        >
       </a>`;
 
     const fragment = html`<a class="skip-link" href="#main">Skip to main content</a>

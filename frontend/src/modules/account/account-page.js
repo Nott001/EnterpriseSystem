@@ -61,6 +61,8 @@ export function createAccountPage(getDeps = identityDeps) {
     async render(container) {
       const deps = getDeps();
       const user = deps.session.user() ?? {};
+      // "View as" (ADR 040 item 6): the viewed user's password, MFA, sessions and activity stay private.
+      const viewingAs = Boolean(/** @type {any} */ (deps.session).me?.()?.viewing_as);
       const fragment = html`<div class="page-head"><h1 class="page-head__title">My account</h1></div>
         <div class="stack">
           <div class="card">
@@ -74,18 +76,29 @@ export function createAccountPage(getDeps = identityDeps) {
           </div>
           <div class="card">
             <div class="card__body">
-              <app-tabs label="Account sections">
-                <section data-tab="Profile"></section>
-                <section data-tab="Security"></section>
-                <section data-tab="Sessions"></section>
-                <section data-tab="Activity"></section>
-              </app-tabs>
+              ${
+                viewingAs
+                  ? html`<section data-tab="Profile"></section>
+                      <p class="text-muted">
+                        Security, sessions and activity are hidden while you view as another user.
+                      </p>`
+                  : html`<app-tabs label="Account sections">
+                      <section data-tab="Profile"></section>
+                      <section data-tab="Security"></section>
+                      <section data-tab="Sessions"></section>
+                      <section data-tab="Activity"></section>
+                    </app-tabs>`
+              }
             </div>
           </div>
         </div>`;
       /** @param {string} label */
       const panel = (label) => /** @type {HTMLElement} */ (fragment.querySelector(`[data-tab="${label}"]`));
       renderProfile(panel('Profile'), user);
+      if (viewingAs) {
+        container.replaceChildren(fragment);
+        return;
+      }
       cleanups.push(renderSecurity(panel('Security'), deps));
       const sessions = panel('Sessions');
       const activity = panel('Activity');

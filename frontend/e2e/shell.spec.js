@@ -15,7 +15,7 @@ test.describe('app shell', () => {
   test('home is the dashboard and meets the baseline (axe, 44px targets, no horizontal overflow)', async ({ page }) => {
     await open(page, '/');
     await expect(page.locator('main#main h1')).toHaveText('Dashboard');
-    await expect(page).toHaveTitle('Dashboard · ERP-lite');
+    await expect(page).toHaveTitle('Dashboard · OmniProduct');
     await expectPageBaseline(page);
   });
 

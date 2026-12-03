@@ -15,6 +15,7 @@ final readonly class SecurityActivity
     /** The spec 05 plan's audit action list. */
     public const ACTIONS = [
         'auth.login', 'auth.mfa_verified', 'auth.locked', 'auth.logout', 'auth.reauth',
+        'auth.device_trusted', 'auth.mfa_trusted_device',
         'password.changed', 'password.reset_requested', 'password.reset',
         'mfa.enrolled', 'mfa.disabled', 'mfa.recovery_codes_regenerated',
         'user.created', 'user.updated', 'user.roles_changed', 'user.disabled', 'user.enabled', 'user.unlocked',

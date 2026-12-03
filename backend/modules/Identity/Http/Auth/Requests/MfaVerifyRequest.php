@@ -13,6 +13,7 @@ final class MfaVerifyRequest extends StrictFormRequest
     {
         return [
             'code' => ['required', 'string', 'max:32'],
+            'remember_device' => ['sometimes', 'boolean'],
         ];
     }
 }

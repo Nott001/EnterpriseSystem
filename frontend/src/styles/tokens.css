@@ -1,7 +1,7 @@
 /*
  * Design tokens: copied verbatim from design-system/pos-design-system.html (block #1),
  * except the sizing changes from ADR 008 (44px controls, the 32px small size is gone).
- * ERP-lite additions follow in clearly marked blocks. Components read role tokens only.
+ * OmniProduct additions follow in clearly marked blocks. Components read role tokens only.
  *
  * Breakpoints (ADR 009, mobile-first min-width queries): 720 / 1100 / 1280 / 1600
  *   base      320-719   phones: 56px top bar, nav drawer, one-column forms, cards for record tables
@@ -236,7 +236,7 @@
   --shadow-4: 0 24px 48px -12px rgba(0, 0, 0, 0.7);
 }
 
-/* ---------- ERP-lite additions (role tokens the design system left as raw values) ---------- */
+/* ---------- OmniProduct additions (role tokens the design system left as raw values) ---------- */
 :root {
   --primary-text: var(--primary); /* primary-coloured text and icons; lighter in dark mode for AA */
   /* Avatar initials on --primary-soft-2: blue-500 gives 4.04:1, below AA; blue-600 gives 5.36:1. */
@@ -250,6 +250,11 @@
   --shadow-pin: -6px 0 8px -6px rgba(31, 40, 51, 0.15);
   --brand-gradient: linear-gradient(135deg, var(--blue-400), var(--blue-500));
   --skeleton: var(--gray-100);
+
+  /* Header separation: a visible edge in both themes, deeper once the page has scrolled. */
+  --header-border: var(--border-strong);
+  --header-shadow: 0 1px 3px rgba(31, 40, 51, 0.08);
+  --header-shadow-scrolled: 0 4px 12px -2px rgba(31, 40, 51, 0.16);
 
   /* Receipt paper stays white with dark ink in both themes. */
   --receipt-paper: #ffffff;
@@ -276,6 +281,8 @@
   --control-off: var(--text-muted);
   --track: var(--border);
   --skeleton: var(--surface-hover);
+  --header-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --header-shadow-scrolled: 0 4px 14px -2px rgba(0, 0, 0, 0.7);
 }
 
 /* No data-theme (theme-boot.js blocked or failed): follow the OS preference. */
@@ -322,5 +329,7 @@
     --control-off: var(--text-muted);
     --track: var(--border);
     --skeleton: var(--surface-hover);
+    --header-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --header-shadow-scrolled: 0 4px 14px -2px rgba(0, 0, 0, 0.7);
   }
 }

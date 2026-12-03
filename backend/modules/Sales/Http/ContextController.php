@@ -25,6 +25,7 @@ final class ContextController
             'terminal' => $c['terminal'] === null ? null : $this->presenter->terminal($c['terminal']),
             'shift' => $c['shift'] === null ? null : $this->presenter->shift($c['shift'], true),
             'own_shift' => $c['own_shift'] === null ? null : ['id' => $c['own_shift']->ulid, 'terminal_code' => $c['own_shift']->terminal_code],
+            'employee_linked' => $c['employee_linked'],
         ]);
     }
 

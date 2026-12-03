@@ -12,6 +12,7 @@ use Modules\Audit\Contracts\AuditSubject;
 use Modules\Identity\Contracts\Events\LoginFailed;
 use Modules\Identity\Infrastructure\Persistence\LoginAttemptRepository;
 use Modules\Identity\Infrastructure\Persistence\MfaRepository;
+use Modules\Identity\Infrastructure\Persistence\TrustedDeviceRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Identity\ModuleServiceProvider;
@@ -48,6 +49,7 @@ final readonly class LoginService
         private FailedAttempts $failures,
         private SignInCompleter $completer,
         private AuthSession $authSession,
+        private TrustedDeviceRepository $trustedDevices,
     ) {}
 
     public static function invalidCredentials(): Unauthenticated
@@ -55,7 +57,8 @@ final readonly class LoginService
         return new Unauthenticated('AUTH_INVALID_CREDENTIALS', self::INVALID_MESSAGE, self::INVALID_TITLE);
     }
 
-    public function attempt(Session $session, string $username, #[\SensitiveParameter] string $password, ?string $ip): LoginStatus
+    /** @param  string|null  $deviceToken  the trusted-device cookie, if any (ADR 040 item 2) */
+    public function attempt(Session $session, string $username, #[\SensitiveParameter] string $password, ?string $ip, #[\SensitiveParameter] ?string $deviceToken = null): LoginStatus
     {
         $usernameHash = LoginAttemptRepository::usernameHash($username);
         $found = $this->users->findByUsername($username);
@@ -122,6 +125,18 @@ final readonly class LoginService
 
         $user = $result['user'];
         if ($this->mfa->isConfirmed($user->id)) {
+            // A browser the user trusted at the MFA step skips the code; the password was still checked above.
+            $trusted = $this->tx->run(function () use ($user, $deviceToken): bool {
+                $ok = $this->trustedDevices->consume($user->id, $deviceToken);
+                if ($ok) {
+                    $this->audit->record('auth.mfa_trusted_device', new AuditSubject(ModuleServiceProvider::SUBJECT_USER, $user->ulid));
+                }
+
+                return $ok;
+            });
+            if ($trusted) {
+                return LoginStatus::forStage($this->completer->complete($session, $user));
+            }
             $this->authSession->beginPendingMfa($session, $user);
 
             return LoginStatus::MfaRequired;

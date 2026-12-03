@@ -17,11 +17,12 @@ interface UserDirectory
 
     /**
      * Active users holding at least one of the permissions through their roles (ADR 029 item 4), sorted by name.
+     * With $linkedToEmployee, only accounts linked to an employee (ADR 040 item 3: POS terminal operators).
      *
      * @param  list<string>  $permissions
      * @return array<string, array{username: string, display_name: string}> ulid => names
      */
-    public function withAnyPermission(array $permissions): array;
+    public function withAnyPermission(array $permissions, bool $linkedToEmployee = false): array;
 
     /** The employee linked to this user account (any status), or null (spec 12, DSAR subject resolution). */
     public function employeeUlidFor(string $userUlid): ?string;

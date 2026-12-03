@@ -24,7 +24,7 @@ it('an Auditor gets security, system and the Spec 11 widgets', function (): void
 
     $response = $this->getJson('/api/v1/dashboard')->assertOk();
 
-    expect(array_column($response->json('data'), 'key'))->toBe(['security', 'system', 'today_sales', 'top_products', 'payroll_status', 'headcount', 'pending_actions'])
+    expect(array_column($response->json('data'), 'key'))->toBe(['security', 'system', 'today_sales', 'sales_month', 'top_products', 'payroll_status', 'headcount', 'pending_actions'])
         ->and($response->json('data.0.data'))->toBe([
             'mfa_enrolled' => false,
             'mfa_required' => true,

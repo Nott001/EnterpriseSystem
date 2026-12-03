@@ -23,7 +23,7 @@ function fakeApi() {
           status: 200,
           data: {
             secret: 'JBSWY3DPEHPK3PXPJBSW',
-            otpauth_uri: 'otpauth://totp/ERP-lite:ana.cruz?secret=JBSWY3DPEHPK3PXPJBSW',
+            otpauth_uri: 'otpauth://totp/OmniProduct:ana.cruz?secret=JBSWY3DPEHPK3PXPJBSW',
           },
         };
       }

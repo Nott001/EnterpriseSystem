@@ -71,11 +71,11 @@ final class TerminalsController
         return self::one($this->presenter->terminal($this->terminals->assignUsers($this->terminals->find($terminal), $users)));
     }
 
-    /** Users who may be assigned: active, with pos.sell or pos.authorize (ADR 029 item 4). */
+    /** Users who may be assigned: active, linked to an employee, with pos.sell or pos.authorize (ADR 029 item 4, ADR 040 item 3). */
     public function eligibleUsers(UserDirectory $users): JsonResponse
     {
         $list = [];
-        foreach ($users->withAnyPermission(Terminals::OPERATOR_PERMISSIONS) as $ulid => $names) {
+        foreach ($users->withAnyPermission(Terminals::OPERATOR_PERMISSIONS, linkedToEmployee: true) as $ulid => $names) {
             $list[] = ['id' => $ulid] + $names;
         }
 

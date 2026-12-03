@@ -25,9 +25,9 @@ function rolesGranted(string $permission): array
         ->all();
 }
 
-it('seeds the eleven roles and the twenty-eight permissions', function (): void {
+it('seeds the eleven roles and the twenty-nine permissions', function (): void {
     expect(DB::table('iam_roles')->orderBy('code')->pluck('code')->all())->toBe(ROLE_CODES)
-        ->and(DB::table('iam_permissions')->count())->toBe(28);
+        ->and(DB::table('iam_permissions')->count())->toBe(29);
 });
 
 it('grants permissions exactly as the matrix says', function (): void {
@@ -35,6 +35,7 @@ it('grants permissions exactly as the matrix says', function (): void {
         ->and(rolesGranted('pos.authorize'))->toBe(['SUPERVISOR'])
         ->and(rolesGranted('pos.sell'))->toBe(['CASHIER', 'SUPERVISOR'])
         ->and(rolesGranted('users.manage'))->toBe(['IT_ADMIN', 'SUPER_ADMIN'])
+        ->and(rolesGranted('users.view_as'))->toBe(['ADMIN', 'SUPER_ADMIN'])
         ->and(rolesGranted('audit.read'))->toBe(['AUDITOR', 'SUPER_ADMIN'])
         ->and(rolesGranted('employees.read_directory'))->toBe(['ADMIN', 'AUDITOR', 'HR', 'IT_ADMIN', 'PAYROLL_APPROVER', 'PAYROLL_OFFICER', 'SUPER_ADMIN'])
         ->and(rolesGranted('employees.read'))->toBe(['ADMIN', 'AUDITOR', 'HR', 'PAYROLL_APPROVER', 'PAYROLL_OFFICER', 'SUPER_ADMIN'])

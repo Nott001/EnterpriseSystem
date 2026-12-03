@@ -92,7 +92,7 @@ function cards(items, widgets) {
     if (!renderer) continue;
     const titleId = `dash-widget-${key.replace(/[^a-z0-9_-]/gi, '')}`;
     rendered.push(
-      html`<section class="card dash-card" data-widget="${key}">
+      html`<section class="${renderer.wide ? 'card dash-card dash-wide' : 'card dash-card'}" data-widget="${key}">
         <div class="card__head"><h2 class="card__title" id="${titleId}">${renderer.title}</h2></div>
         <div class="card__body">${renderer.render(item.data ?? {})}</div>
       </section>`,

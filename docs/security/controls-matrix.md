@@ -46,6 +46,7 @@ Throttling: 5 failures in 15 min → lock 15 min; repeat → doubling up to 24 h
 
 - Test: `backend/modules/Identity/Tests/Feature/Account/MfaEnrollmentTest.php` (13 tests)
 - Test: `backend/modules/Identity/Tests/Feature/Auth/MfaVerifyTest.php` (10 tests)
+- Test: `backend/modules/Identity/Tests/Feature/Auth/TrustedDeviceTest.php` (6 tests)
 - Test: `backend/modules/Identity/Tests/Unit/RecoveryCodesTest.php` (2 tests)
 - Test: `backend/modules/Identity/Tests/Unit/TotpTest.php` (7 tests)
 
@@ -127,7 +128,7 @@ OWASP: ASVS V8 (authorization); Top10 A01; API1, API3, API5 · ISO 27001: A.5.15
 
 **Object-level authorization** (BOLA): policies check ownership/scope (e.g. a cashier sees only their own terminal's open shift; an employee sees only their own payslips)
 
-- Test: `backend/modules/Catalog/Tests/Feature/Terminals/TerminalsAndLayoutTest.php` (7 tests)
+- Test: `backend/modules/Catalog/Tests/Feature/Terminals/TerminalsAndLayoutTest.php` (8 tests)
 - Test: `backend/modules/Payroll/Tests/Feature/Payslips/PayslipsApiTest.php` (5 tests)
 - Test: `backend/modules/Reporting/Tests/Feature/Exports/ExportPipelineTest.php` (11 tests)
 

@@ -89,3 +89,13 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
 - **Plan:** `docs/superpowers/plans/2026-12-01-spec-13-aws-deployment.md`.
 - **Acceptance criteria:** built and tested offline; every criterion that needs the live account is **not verified**. See the report.
 - **Open items:** the owner's first apply, the live checks, the restore drill, the first CI run of the new jobs.
+
+## OmniProduct polish (not a spec; owner request, 2026-12-04)
+
+- **Decisions:** ADR 040.
+- **Branch:** `feat/omniproduct-polish`.
+- **Scope:** rename to OmniProduct with the logo; "remember this device" for MFA; POS terminals limited to accounts
+  linked to an employee; dashboard sales charts; a clearer header; admin "view as"; the standard privacy notice;
+  an image upload at product creation.
+- **Open items:** confirm the DPO email in the notice; link real POS accounts on the preview to employees; a
+  screen-reader pass of the new banner and charts.

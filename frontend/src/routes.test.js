@@ -32,7 +32,7 @@ async function open(s, path) {
     outlet,
     session: s,
     pages: { notFound: page('Not found'), forbidden: page('Forbidden'), error: page('Error') },
-    appName: 'ERP-lite',
+    appName: 'OmniProduct',
   });
   await router.start();
   return outlet;

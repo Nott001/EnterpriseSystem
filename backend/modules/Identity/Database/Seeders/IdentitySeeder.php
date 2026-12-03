@@ -41,6 +41,7 @@ final class IdentitySeeder extends Seeder
         'users.read' => ['identity', 'View user accounts', ['SUPER_ADMIN', 'ADMIN', 'IT_ADMIN', 'AUDITOR']],
         'users.manage' => ['identity', 'Create, edit and disable user accounts; reset MFA and passwords; assign non-privileged roles', ['SUPER_ADMIN', 'IT_ADMIN']],
         'users.grant_privileged' => ['identity', 'Grant privileged roles', ['SUPER_ADMIN']],
+        'users.view_as' => ['identity', 'View the app as a non-privileged user, read-only, with personal data masked (ADR 040)', ['SUPER_ADMIN', 'ADMIN']],
         'settings.read' => ['settings', 'View system settings', ['SUPER_ADMIN', 'ADMIN', 'AUDITOR']],
         'settings.manage' => ['settings', 'Change system settings', ['SUPER_ADMIN', 'ADMIN']],
         'audit.read' => ['audit', 'View the audit trail', ['SUPER_ADMIN', 'AUDITOR']],

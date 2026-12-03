@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Identity\Http\Users\RolesController;
 use Modules\Identity\Http\Users\UsersController;
+use Modules\Identity\Http\Users\ViewAsController;
 
 // User administration (spec 05 §5). Privileged grants are checked again in the domain (RoleGrantRules).
 Route::name('identity.')->group(function (): void {
@@ -24,6 +25,7 @@ Route::name('identity.')->group(function (): void {
             Route::post('reset-mfa', [UsersController::class, 'resetMfa'])->middleware(['permission:users.manage', 'reauth'])->name('reset_mfa');
             Route::post('force-password-reset', [UsersController::class, 'forcePasswordReset'])->middleware('permission:users.manage')->name('force_password_reset');
             Route::post('revoke-sessions', [UsersController::class, 'revokeSessions'])->middleware('permission:users.manage')->name('revoke_sessions');
+            Route::post('view-as', [ViewAsController::class, 'start'])->middleware(['permission:users.view_as', 'throttle:mfa'])->name('view_as');
         });
     });
 });

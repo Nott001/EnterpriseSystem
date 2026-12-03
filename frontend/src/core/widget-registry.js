@@ -8,6 +8,7 @@
 /**
  * @typedef {object} WidgetRenderer
  * @property {string} title Card heading.
+ * @property {boolean} [wide] Spans the whole dashboard row (charts).
  * @property {(data: any) => DocumentFragment} render Builds the card body from the widget's data.
  */
 

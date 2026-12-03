@@ -42,7 +42,24 @@ it('shows sales widgets within the supervisor\'s terminals, and none to roles wi
 
     $this->flushSession();
     $this->signInAs(['HR']);
-    expect(widgets($this))->not->toHaveKeys(['today_sales', 'top_products', 'payroll_status']);
+    expect(widgets($this))->not->toHaveKeys(['today_sales', 'sales_month', 'top_products', 'payroll_status']);
+});
+
+it('charts this month: net per day, product share and payment methods (ADR 040 item 4)', function (): void {
+    $this->startScenario('2026-11-02T16:30:00Z');
+    $this->scriptedSales(); // the clock ends on Thursday 5 Nov
+
+    $this->flushSession();
+    $this->signInAs(['ADMIN']);
+    $month = widgets($this)['sales_month'];
+
+    expect($month)->toMatchArray(['from' => '2026-11-01', 'to' => '2026-11-05', 'previous_net_centavos' => 0])
+        ->and(array_column($month['days'], 'date'))->toBe(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'])
+        ->and(array_sum(array_column($month['days'], 'net_centavos')))->toBe($month['net_centavos'])
+        ->and(array_sum(array_column($month['products'], 'net_centavos')))->toBe($month['net_centavos'])
+        ->and(count($month['products']))->toBeLessThanOrEqual(6)
+        ->and($month['payment_methods'])->not->toBeEmpty()
+        ->and($month['payment_methods'][0])->toHaveKeys(['method', 'count', 'amount_centavos']);
 });
 
 it('lists pending actions by permission: runs to approve, a due access review, long open shifts', function (): void {

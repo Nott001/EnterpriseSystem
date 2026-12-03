@@ -14,6 +14,7 @@ import '../../components/app-form-field.js';
 import '../../styles/people.css';
 import { peopleDeps } from './deps.js';
 import { openExportDialog } from './export-dialog.js';
+import { startViewAs } from '../view-as/view-as.js';
 import { accountIcon, EMPLOYMENT_STATUS, employeeStatusTag, errorText, showAlert } from './shared.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
@@ -75,6 +76,25 @@ const FULL_COLUMNS = [
   { key: 'date_hired', label: 'Date hired', sortable: true },
   { key: 'has_account', label: 'Account', format: (a) => accountIcon(Boolean(a)) },
 ];
+
+/** "View as" (ADR 040 item 6): one button per employee with an active account; the server refuses admins. */
+const VIEW_AS_COLUMN = /** @type {Column} */ ({
+  key: 'account_user_id',
+  label: 'View as',
+  card: 'action',
+  format: (id, row) =>
+    typeof id === 'string' && id
+      ? html`<button
+          type="button"
+          class="btn btn--ghost btn--sm"
+          data-view-as="${id}"
+          aria-label="${`View as ${String(row.display_name ?? '')}`}"
+        >
+          <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-eye"></use></svg>
+          <span>View as</span>
+        </button>`
+      : '',
+});
 
 /** @type {Column[]} */
 const DIRECTORY_COLUMNS = [
@@ -216,7 +236,22 @@ export function createEmployeeListPage(getDeps = peopleDeps) {
       if (full) table.setAttribute('row-href', '/people/employees/{id}');
       const alert = /** @type {HTMLElement} */ (fragment.querySelector('[data-form-alert]'));
       const search = /** @type {HTMLFormElement} */ (fragment.querySelector('[data-search]'));
-      table.columns = full ? FULL_COLUMNS : DIRECTORY_COLUMNS;
+      const canViewAs = full && deps.session.can('users.view_as');
+      table.columns = full ? (canViewAs ? [...FULL_COLUMNS, VIEW_AS_COLUMN] : FULL_COLUMNS) : DIRECTORY_COLUMNS;
+      if (canViewAs) {
+        table.addEventListener('click', async (event) => {
+          const button = /** @type {HTMLElement} */ (event.target)?.closest?.('[data-view-as]');
+          if (!(button instanceof HTMLButtonElement)) return;
+          event.preventDefault();
+          button.disabled = true;
+          try {
+            await startViewAs(deps.api, String(button.dataset.viewAs), deps.reloadTo);
+          } catch (error) {
+            button.disabled = false;
+            showAlert(alert, errorText(error));
+          }
+        });
+      }
       table.sort = state.sort;
       table.loading = true;
       container.replaceChildren(fragment);

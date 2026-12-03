@@ -19,6 +19,7 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Modules\Identity\Http\Middleware\Authenticated;
 use Modules\Identity\Http\Middleware\EnforceAuthStage;
 use Modules\Identity\Http\Middleware\EnforceSessionTimeouts;
+use Modules\Identity\Http\Middleware\EnforceViewAs;
 use Modules\Identity\Http\Middleware\PendingLogin;
 use Modules\Identity\Http\Middleware\RequireRecentReauth;
 use Modules\Privacy\Http\Middleware\EnforcePrivacyAcknowledgment;
@@ -48,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
             // Identity (spec 05): idle and absolute timeouts, then the ADR 018 restricted-stage allow-list.
             EnforceSessionTimeouts::class,
             EnforceAuthStage::class,
+            // ADR 040 item 6: "view as" is read-only and masks personal data.
+            EnforceViewAs::class,
             EnforcePrivacyAcknowledgment::class,
             EnsureJsonApi::class,
             'throttle:api',
