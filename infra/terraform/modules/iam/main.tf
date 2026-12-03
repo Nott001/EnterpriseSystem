@@ -39,7 +39,8 @@ variable "bucket_arns" {
 }
 
 variable "distribution_arn" {
-  type = string
+  description = "Null without CloudFront (ADR 035)."
+  type        = string
 }
 
 variable "instance_arn" {
@@ -69,18 +70,19 @@ locals {
     condition = { test = "StringEquals", variable = "ses:FromAddress", values = [var.mail_from] } },
   ]
 
-  deploy_statements = [
+  deploy_statements = concat([
     { sid = "WebList", actions = ["s3:ListBucket"], resources = [var.bucket_arns["web"]], condition = null },
     { sid = "WebSync", actions = ["s3:PutObject"], resources = ["${var.bucket_arns["web"]}/*"], condition = null },
     { sid = "Artifacts", actions = ["s3:PutObject"], resources = ["${var.bucket_arns["artifacts"]}/releases/*"], condition = null },
     # A rollback puts back the page of the earlier release.
     { sid = "ReadPages", actions = ["s3:GetObject"], resources = ["${var.bucket_arns["artifacts"]}/releases/*.index.html"], condition = null },
-    { sid = "Invalidate", actions = ["cloudfront:CreateInvalidation"], resources = [var.distribution_arn], condition = null },
     { sid = "RunRelease", actions = ["ssm:SendCommand"],
     resources = [var.instance_arn, "arn:aws:ssm:${var.region}:${var.account_id}:document/${var.document_name}"], condition = null },
     # GetCommandInvocation has no resource-level permission.
     { sid = "ReadCommandResult", actions = ["ssm:GetCommandInvocation"], resources = ["*"], condition = null },
-  ]
+    ], var.distribution_arn == null ? [] : [
+    { sid = "Invalidate", actions = ["cloudfront:CreateInvalidation"], resources = [var.distribution_arn], condition = null },
+  ])
 }
 
 # --- host (root) ---

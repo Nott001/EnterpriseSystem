@@ -33,13 +33,24 @@ while IFS=$'\t' read -r k v; do host[$k]="$v"; done < <(/usr/local/sbin/erp-para
 while IFS=$'\t' read -r k v; do app[$k]="$v"; done < <(/usr/local/sbin/erp-params app)
 [[ "${host[ORIGIN_VERIFY_SECRET]}" =~ ^[A-Za-z0-9]{32,}$ && "${app[APP_DOMAIN]}" =~ ^[a-z0-9.-]+$ ]]
 [[ "${host[ORIGIN_DOMAIN]}" =~ ^[a-z0-9.-]+$ && "${host[ENV_NAME]}" =~ ^[a-z]+$ ]]
+# ADR 035: CloudFront or Cloudflare in front. With Cloudflare, nginx reads the SPA and product images from S3 itself.
+EDGE="${host[EDGE]:-cloudfront}"
+[[ "$EDGE" =~ ^(cloudfront|cloudflare)$ ]]
+WEB_ORIGIN="" MEDIA_ORIGIN="" RESOLVER=""
+if [ "$EDGE" = cloudflare ]; then
+  WEB_ORIGIN="${host[WEB_ORIGIN]}" MEDIA_ORIGIN="${host[MEDIA_ORIGIN]}"
+  RESOLVER="$(awk '$1 == "nameserver" {print $2; exit}' /etc/resolv.conf)"
+  [[ "$WEB_ORIGIN" =~ ^https?://[a-z0-9.:-]+(/[a-z0-9-]+)?$ && "$MEDIA_ORIGIN" =~ ^https?://[a-z0-9.:-]+(/[a-z0-9-]+)?$ ]]
+  [[ "$RESOLVER" =~ ^[0-9.]+$ ]]
+fi
 printf '%s\n' "${host[RUNTIME_ROLE_ARN]}" >/etc/erp/runtime-role
 
 render() { # template target mode
   local tmp; tmp="$(mktemp)"
   # shellcheck disable=SC2016 # PHP, not shell
   ORIGIN_VERIFY="${host[ORIGIN_VERIFY_SECRET]}" APP_DOMAIN="${app[APP_DOMAIN]}" ORIGIN_DOMAIN="${host[ORIGIN_DOMAIN]}" ENV="${host[ENV_NAME]}" \
-    php -r '$s = file_get_contents($argv[1]); foreach (["ORIGIN_VERIFY", "APP_DOMAIN", "ORIGIN_DOMAIN", "ENV"] as $k) { $s = str_replace("@$k@", getenv($k), $s); } echo $s;' "$1" >"$tmp"
+    WEB_ORIGIN="$WEB_ORIGIN" MEDIA_ORIGIN="$MEDIA_ORIGIN" RESOLVER="$RESOLVER" \
+    php -r '$s = file_get_contents($argv[1]); foreach (["ORIGIN_VERIFY", "APP_DOMAIN", "ORIGIN_DOMAIN", "ENV", "WEB_ORIGIN", "MEDIA_ORIGIN", "RESOLVER"] as $k) { $s = str_replace("@$k@", getenv($k), $s); } echo $s;' "$1" >"$tmp"
   install -m "$3" "$tmp" "$2"; rm -f "$tmp"
 }
 
@@ -74,14 +85,25 @@ install -m 644 "$SRC/php/erp-pool.conf" /etc/php-fpm.d/erp.conf
 install -m 644 "$SRC/nginx/nginx.conf" /etc/nginx/nginx.conf
 install -m 644 "$SRC/nginx/erp-fastcgi.inc" /etc/nginx/erp-fastcgi.inc
 render "$SRC/nginx/erp-headers.inc.tmpl" /etc/nginx/erp-headers.inc 644
+install -m 644 "$SRC/nginx/edge-$EDGE.inc" /etc/nginx/erp-edge.inc
+install -m 644 "$SRC/nginx/erp-s3.inc" /etc/nginx/erp-s3.inc
+if [ "$EDGE" = cloudflare ]; then
+  render "$SRC/nginx/web-cloudflare.inc.tmpl" /etc/nginx/erp-web.inc 644
+else
+  install -m 644 "$SRC/nginx/web-cloudfront.inc" /etc/nginx/erp-web.inc
+fi
 render "$SRC/nginx/erp.conf.tmpl" /etc/nginx/conf.d/erp.conf 600
 install -m 644 "$SRC/logrotate.conf" /etc/logrotate.d/erp
 render "$SRC/cloudwatch-agent.json.tmpl" /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json 644
 
-if [ ! -f "/etc/letsencrypt/live/${host[ORIGIN_DOMAIN]}/fullchain.pem" ]; then
+# Cloudflare connects with the application's host name, so its "Full (strict)" mode needs that name too (ADR 035).
+CERT="/etc/letsencrypt/live/${host[ORIGIN_DOMAIN]}/fullchain.pem"
+names=(--domain "${host[ORIGIN_DOMAIN]}")
+[ "$EDGE" = cloudfront ] || names+=(--domain "${app[APP_DOMAIN]}")
+if [ ! -f "$CERT" ] || { [ "$EDGE" = cloudflare ] && ! openssl x509 -noout -in "$CERT" -checkhost "${app[APP_DOMAIN]}" | grep -q 'does match'; }; then
   certbot certonly --non-interactive --agree-tos --email "${host[ACME_EMAIL]}" --manual --preferred-challenges dns \
     --manual-auth-hook '/usr/local/sbin/erp-dns-hook auth' --manual-cleanup-hook '/usr/local/sbin/erp-dns-hook cleanup' \
-    --domain "${host[ORIGIN_DOMAIN]}"
+    --cert-name "${host[ORIGIN_DOMAIN]}" --expand "${names[@]}"
 fi
 
 install -m 644 "$SRC"/systemd/* /etc/systemd/system/

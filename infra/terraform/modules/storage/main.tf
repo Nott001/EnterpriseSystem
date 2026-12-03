@@ -14,7 +14,17 @@ variable "dump_retention_days" {
   type = number
 }
 
+variable "edge" {
+  description = "cloudfront or cloudflare (ADR 035)."
+  type        = string
+}
+
 variable "distribution_arn" {
+  description = "Null without CloudFront."
+  type        = string
+}
+
+variable "s3_endpoint_id" {
   type = string
 }
 
@@ -23,8 +33,9 @@ variable "trail_arn" {
 }
 
 locals {
-  buckets         = toset(["web", "media", "exports", "backups", "artifacts"])
-  cloudfront_read = { web = "*", media = "media/products/*" }
+  buckets = toset(["web", "media", "exports", "backups", "artifacts"])
+  # What the edge may read: the SPA, and only product images from media. Employee photos and logos stay private.
+  edge_read = { web = "*", media = "media/products/*" }
   # Days after which current objects expire, by bucket and prefix.
   expiry = {
     exports   = { "" = 1 }
@@ -154,9 +165,8 @@ data "aws_iam_policy_document" "bucket" {
     }
   }
 
-  # CloudFront reads the SPA, and only product images from media. Employee photos and logos stay private.
   dynamic "statement" {
-    for_each = [for p in [lookup(local.cloudfront_read, each.key, null)] : p if p != null]
+    for_each = [for p in [lookup(local.edge_read, each.key, null)] : p if p != null && var.edge == "cloudfront"]
     content {
       sid       = "CloudFrontRead"
       actions   = ["s3:GetObject"]
@@ -169,6 +179,26 @@ data "aws_iam_policy_document" "bucket" {
         test     = "StringEquals"
         variable = "aws:SourceArn"
         values   = [var.distribution_arn]
+      }
+    }
+  }
+
+  # ADR 035: nginx on the host reads the same objects, anonymously, and only through the VPC's S3 gateway endpoint.
+  # A policy limited to aws:SourceVpce is not public, so Block Public Access stays on.
+  dynamic "statement" {
+    for_each = [for p in [lookup(local.edge_read, each.key, null)] : p if p != null && var.edge == "cloudflare"]
+    content {
+      sid       = "EdgeRead"
+      actions   = ["s3:GetObject"]
+      resources = ["${aws_s3_bucket.this[each.key].arn}/${statement.value}"]
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceVpce"
+        values   = [var.s3_endpoint_id]
       }
     }
   }
@@ -245,6 +275,16 @@ output "tls_only" {
 
 output "ownership" {
   value = { for k, o in aws_s3_bucket_ownership_controls.this : k => o.rule[0].object_ownership }
+}
+
+output "edge_read" {
+  description = "The statement that lets the edge read each bucket."
+  value = { for k, p in data.aws_iam_policy_document.bucket : k => one([for st in p.statement : {
+    sid       = st.sid
+    resources = tolist(st.resources)
+    principal = one(flatten([for pr in st.principals : tolist(pr.identifiers)]))
+    vpce      = one(flatten([for c in st.condition : tolist(c.values) if c.variable == "aws:SourceVpce"]))
+  } if contains(["CloudFrontRead", "EdgeRead"], st.sid)]) if anytrue([for st in p.statement : contains(["CloudFrontRead", "EdgeRead"], st.sid)]) }
 }
 
 output "policy_id" {

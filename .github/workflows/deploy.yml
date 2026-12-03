@@ -174,7 +174,10 @@ jobs:
           fi
           echo "VERSION=$version" >>"$GITHUB_ENV"
           aws s3 cp --only-show-errors --cache-control no-cache --content-type text/html web/index.html "s3://$WEB_BUCKET/index.html"
-          aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_ID" --paths /index.html --query Invalidation.Id --output text
+          # With Cloudflare in front (ADR 035) there is no distribution; the page is served with no-cache.
+          if [ -n "$CLOUDFRONT_ID" ]; then
+            aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_ID" --paths /index.html --query Invalidation.Id --output text
+          fi
       - name: Smoke test
         run: |
           for _ in 1 2 3 4 5 6; do infra/deploy/smoke.sh "https://$APP_DOMAIN" "$VERSION" >smoke.log && break; sleep 10; done

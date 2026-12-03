@@ -18,6 +18,7 @@ mock_provider "aws" {
   mock_resource "aws_ssm_document" { defaults = { arn = "arn:aws:ssm:ap-southeast-1:111122223333:document/mock" } }
   mock_resource "aws_ce_anomaly_monitor" { defaults = { arn = "arn:aws:ce::111122223333:anomalymonitor/mock" } }
   mock_resource "aws_cloudwatch_log_group" { defaults = { arn = "arn:aws:logs:ap-southeast-1:111122223333:log-group:mock" } }
+  mock_resource "aws_vpc_endpoint" { defaults = { id = "vpce-0123456789abcdef0" } }
 }
 mock_provider "aws" {
   alias = "us_east_1"
@@ -31,12 +32,13 @@ variables {
   mail_domain = "example.com"
   alert_email = "alerts@example.com"
   github_repo = "example-org/example-repo"
+  edge        = "cloudfront"
 }
 
 run "network" {
   command = apply
   assert {
-    condition     = jsonencode(module.network.app_ingress) == jsonencode({ cidr = null, from_port = 443, prefix_list_id = "pl-31a34658", protocol = "tcp", to_port = 443 })
+    condition     = jsonencode(module.network.app_ingress) == jsonencode([{ cidr = null, from_port = 443, prefix_list_id = "pl-31a34658", protocol = "tcp", to_port = 443 }])
     error_message = "INF-03: the only ingress is 443 from the CloudFront prefix list."
   }
   assert {
@@ -174,10 +176,74 @@ run "monitoring" {
   }
 }
 
+run "cloudfront_edge" {
+  command = apply
+  assert {
+    condition     = toset(keys(module.storage.edge_read)) == toset(["web", "media"]) && alltrue([for k, s in module.storage.edge_read : s.sid == "CloudFrontRead" && s.principal == "cloudfront.amazonaws.com"])
+    error_message = "CloudFront reads only the web bucket and product images."
+  }
+  assert {
+    condition     = jsonencode(module.storage.edge_read["media"].resources) == jsonencode(["arn:aws:s3:::mock/media/products/*"]) && jsonencode(module.storage.edge_read["web"].resources) == jsonencode(["arn:aws:s3:::mock/*"])
+    error_message = "Employee photos and logos stay private."
+  }
+  assert {
+    condition     = length([for s in module.iam.deploy_statements : s if s.sid == "Invalidate"]) == 1
+    error_message = "The deploy role clears the CloudFront page cache."
+  }
+  assert {
+    condition     = aws_ssm_parameter.config["host/EDGE"].value == "cloudfront"
+    error_message = "The host renders nginx for the edge in use."
+  }
+}
+
+# ADR 035: Cloudflare in front while AWS has not verified the account for CloudFront.
+run "cloudflare_edge" {
+  command = apply
+  variables {
+    edge = "cloudflare"
+  }
+  assert {
+    condition     = module.cdn.distribution == null
+    error_message = "No CloudFront distribution."
+  }
+  assert {
+    condition = alltrue([for r in module.network.app_ingress : r.prefix_list_id == null && r.from_port == 443 && r.to_port == 443 && r.protocol == "tcp"]) && toset([for r in module.network.app_ingress : r.cidr]) == toset([
+      "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+      "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    ])
+    error_message = "INF-03 (ADR 035): 443 only from Cloudflare's published IPv4 ranges."
+  }
+  assert {
+    condition     = toset(keys(module.storage.edge_read)) == toset(["web", "media"]) && alltrue([for k, s in module.storage.edge_read : s.sid == "EdgeRead" && s.vpce == "vpce-0123456789abcdef0"])
+    error_message = "The host reads the SPA and product images only through the S3 gateway endpoint."
+  }
+  assert {
+    condition     = jsonencode(module.storage.edge_read["media"].resources) == jsonencode(["arn:aws:s3:::mock/media/products/*"]) && jsonencode(module.storage.edge_read["web"].resources) == jsonencode(["arn:aws:s3:::mock/*"])
+    error_message = "Employee photos and logos stay private."
+  }
+  assert {
+    condition     = length([for s in module.iam.deploy_statements : s if s.sid == "Invalidate"]) == 0
+    error_message = "No distribution to invalidate."
+  }
+  assert {
+    condition     = output.github_variables.CLOUDFRONT_ID == ""
+    error_message = "The deploy skips the invalidation."
+  }
+  assert {
+    condition     = aws_ssm_parameter.config["host/EDGE"].value == "cloudflare" && aws_ssm_parameter.config["host/WEB_ORIGIN"].value == "https://erp-preview-web-111122223333.s3.ap-southeast-1.amazonaws.com" && aws_ssm_parameter.config["host/MEDIA_ORIGIN"].value == "https://erp-preview-media-111122223333.s3.ap-southeast-1.amazonaws.com"
+    error_message = "The host knows the edge and where to read the SPA and product images."
+  }
+  assert {
+    condition     = one([for r in output.cloudflare_records : r if r.name == "erp.example.com"]).type == "A (proxied)"
+    error_message = "The app record is proxied by Cloudflare."
+  }
+}
+
 run "prod_refuses_disposable_settings" {
   command = plan
   variables {
-    env = "prod"
+    env  = "prod"
+    edge = "cloudflare"
   }
-  expect_failures = [var.disposable, var.backup_retention_days]
+  expect_failures = [var.disposable, var.backup_retention_days, var.edge]
 }

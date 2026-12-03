@@ -178,4 +178,49 @@ check "restore drill: audit chain of a chosen database" runuser -u erp -- bash -
 refute "restore drill: the chosen database is the one that is read" runuser -u erp -- bash -c "$drill" sh nowhere.internal
 refute "no secret in any log" grep -rqF -e rootpw-for-test -e "$(cat /stub/params/app/DB_PASSWORD)" -e "$VERIFY" /var/log /tmp/d.out
 
+section "edge: cloudflare (ADR 035)"
+# The SPA and two media objects in the S3 stand-in; anonymous reads stand in for the gateway endpoint condition.
+# shellcheck disable=SC2016 # PHP, not shell
+AWS_ACCESS_KEY_ID=testuser AWS_SECRET_ACCESS_KEY=testpassword php -r '
+require "/src/vendor/autoload.php"; $c=new Aws\S3\S3Client(["region"=>"ap-southeast-1","version"=>"latest","endpoint"=>"http://s3.internal:9000","use_path_style_endpoint"=>true]);
+$c->createBucket(["Bucket"=>"web"]);
+$c->putObject(["Bucket"=>"web","Key"=>"index.html","Body"=>"<!doctype html><div id=\"app\"></div><script src=\"/assets/app-1.js\"></script>","ContentType"=>"text/html","CacheControl"=>"no-cache"]);
+$c->putObject(["Bucket"=>"web","Key"=>"assets/app-1.js","Body"=>"console.log(1)","ContentType"=>"text/javascript"]);
+$c->putObject(["Bucket"=>"media","Key"=>"media/products/p.png","Body"=>"png","ContentType"=>"image/png"]);
+$c->putObject(["Bucket"=>"media","Key"=>"media/employees/e.png","Body"=>"secret-face","ContentType"=>"image/png"]);
+$read=fn($b,$prefix)=>json_encode(["Version"=>"2012-10-17","Statement"=>[["Effect"=>"Allow","Principal"=>["AWS"=>["*"]],"Action"=>["s3:GetObject"],"Resource"=>["arn:aws:s3:::$b/$prefix"]]]]);
+$c->putBucketPolicy(["Bucket"=>"web","Policy"=>$read("web","*")]);
+$c->putBucketPolicy(["Bucket"=>"media","Policy"=>$read("media","media/products/*")]);' || bad "web and media objects"
+p host/EDGE cloudflare; p host/WEB_ORIGIN http://s3.internal:9000/web; p host/MEDIA_ORIGIN http://s3.internal:9000/media
+check "provisions for Cloudflare" /src/infra/provision/provision.sh
+check "nginx config (Cloudflare)" nginx -t
+check "the certificate also names the application" bash -c 'openssl x509 -noout -in /etc/letsencrypt/live/origin.erp.example.com/fullchain.pem -checkhost erp.example.com | grep -q "does match"'
+CF=(-H "X-Origin-Verify: $VERIFY" -H 'CF-Connecting-IP: 203.0.113.9')
+is "API through Cloudflare" "$(code "${CF[@]}" https://erp.example.com/api/v1/health)" 200
+is "rejects Cloudflare without the origin secret" "$(code -H 'CF-Connecting-IP: 203.0.113.9' https://erp.example.com/api/v1/health)" 403
+is "rejects a missing client address" "$(code -H "X-Origin-Verify: $VERIFY" https://erp.example.com/api/v1/health)" 403
+is "ignores CloudFront's header behind Cloudflare" "$(code -H "X-Origin-Verify: $VERIFY" -H 'CloudFront-Viewer-Address: 203.0.113.9:1' https://erp.example.com/api/v1/health)" 403
+is "IPv6 client address" "$(code -H "X-Origin-Verify: $VERIFY" -H 'CF-Connecting-IP: 2001:db8::1' https://erp.example.com/api/v1/health)" 200
+is "rejects the SPA without the origin secret" "$(code -H 'CF-Connecting-IP: 203.0.113.9' https://erp.example.com/)" 403
+is "SPA shell" "$(code "${CF[@]}" https://erp.example.com/)" 200
+check "is the application page" grep -q 'id="app"' /tmp/body
+for h in content-security-policy strict-transport-security x-content-type-options referrer-policy permissions-policy cross-origin-opener-policy x-robots-tag; do
+  is "SPA: one $h header" "$(grep -ci "^$h:" /tmp/head)" 1
+done
+refute "no S3 headers" grep -qi '^x-amz-' /tmp/head
+is "client route loads the shell" "$(code "${CF[@]}" https://erp.example.com/employees/new)" 200
+check "with the application page" grep -q 'id="app"' /tmp/body
+is "asset" "$(code "${CF[@]}" https://erp.example.com/assets/app-1.js)" 200
+check "as JavaScript" grep -qi '^content-type: text/javascript' /tmp/head
+is "missing asset is a 404, not the page" "$(code "${CF[@]}" https://erp.example.com/assets/nope.js)" 404
+is "product image" "$(code "${CF[@]}" https://erp.example.com/media/products/p.png)" 200
+is "employee photos stay private" "$(code "${CF[@]}" https://erp.example.com/media/employees/e.png)" 404
+refute "and are not leaked" grep -q secret-face /tmp/body
+is "no writes to the buckets" "$(code "${CF[@]}" -X PUT --data x https://erp.example.com/assets/x.js)" 404
+is "unknown API route stays a JSON 404 (Cloudflare)" "$(code "${CF[@]}" https://erp.example.com/api/v1/nope)" 404
+check "as problem+json (Cloudflare)" grep -qi 'application/problem+json' /tmp/head
+many=0; for _ in $(seq 60); do [ "$(code "${CF[@]}" -X POST -H 'Content-Type: application/json' -d '{}' https://erp.example.com/api/v1/auth/login)" = 429 ] && many=1; done
+is "login is rate limited by client address (Cloudflare)" "$many" 1
+refute "no origin secret in any log (Cloudflare)" grep -rqF -e "$VERIFY" /var/log
+
 echo; if [ "$fails" = 0 ]; then echo "host test: all passed"; else echo "host test: $fails failed"; exit 1; fi

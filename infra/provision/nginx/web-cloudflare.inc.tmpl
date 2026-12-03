@@ -1,0 +1,32 @@
+# ADR 035: with Cloudflare in front, this host serves the SPA and product images from the private buckets, through the
+# VPC's S3 gateway endpoint. Rendered by provision.sh: @RESOLVER@, @WEB_ORIGIN@, @MEDIA_ORIGIN@.
+resolver @RESOLVER@ valid=60s ipv6=off;
+
+# Only product images; employee photos and logos are not readable through the endpoint either.
+location /media/products/ {
+    limit_except GET { deny all; }
+    set $s3 "@MEDIA_ORIGIN@";
+    proxy_pass $s3$uri;
+    include /etc/nginx/erp-s3.inc;
+}
+
+location = /index.html {
+    limit_except GET { deny all; }
+    set $s3 "@WEB_ORIGIN@";
+    proxy_pass $s3/index.html;
+    include /etc/nginx/erp-s3.inc;
+}
+
+location / {
+    limit_except GET { deny all; }
+    # Client routes (no dot in the last segment) load the SPA shell, as the CloudFront Function does (ADR 032 item 13).
+    rewrite "^(?:.*/)?[^/.]*$" /index.html last;
+    set $s3 "@WEB_ORIGIN@";
+    proxy_pass $s3$uri;
+    include /etc/nginx/erp-s3.inc;
+}
+
+location @s3_missing {
+    default_type text/plain;
+    return 404 "Not found\n";
+}

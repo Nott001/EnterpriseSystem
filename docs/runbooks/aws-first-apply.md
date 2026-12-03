@@ -1,12 +1,21 @@
 # First apply on AWS (owner)
 
-Builds the disposable preview (ADR 032). Synthetic data only. Commands run on the owner's machine with Terraform 1.11 or later and the AWS CLI v2. Read [ADR 033](../adr/033-aws-free-tier.md) again on the day: the Free plan terms change.
+Builds the disposable preview (ADR 032). Synthetic data only. Commands run on the owner's machine with Terraform 1.11 or later and the AWS CLI v2. Read [ADR 033](../adr/033-aws-free-tier.md) again on the day: the Free plan terms change. [ADR 035](../adr/035-cloudflare-edge-and-account-setup.md) records what the first apply found.
 
 ## 1. Account (INF-04)
 
 1. Create the account on the Free plan. Give the root user MFA and no access keys. Use root only for account tasks.
 2. Turn on IAM access to billing. Create an IAM admin user with MFA. Do not join AWS Organizations and do not turn on an organization instance of IAM Identity Center: both upgrade the account to the Paid plan.
 3. Use short-lived credentials on your machine: `aws configure` is for long-lived keys, so prefer `aws login` or CloudShell, and end the session when done.
+
+### If the account belongs to an organization
+
+An account that signs in through AWS Builder ID can be a member ("project") of an organization that the owner's management account runs. That organization's service control policies can deny services and regions. A deny names the policy: `explicit deny in a service control policy: …/p-…`.
+
+1. In the management account, open **AWS Organizations → Policies → Service control policies** and read the named policy.
+2. `AdvancedModeRegionRestrictionSecurityControlPolicy` denies every region outside its `RegionFloor` list. Add `ap-southeast-1` to the list; leave the other statements alone. us-east-1 already allows the global services (IAM, ACM, CloudFront, Budgets).
+3. To edit the policies, the account needs the Paid plan with "advanced features" on. Turning them on **deletes spend limits**, so from then on only the budgets warn about spending.
+4. `Your account must be verified before you can add new CloudFront resources` is not a policy. Only AWS Support can lift it. Until then, use the Cloudflare edge (section 5a).
 
 ## 2. GitHub
 
@@ -64,6 +73,26 @@ terraform -chdir=infra/terraform/envs/preview apply
 If it stops midway, run it again with `secrets_version` raised by one. Passwords are never stored in state, so after a partial apply the database and Parameter Store could otherwise hold different ones. If the Free plan refuses a service, stop and record it in ADR 033. A refused anomaly monitor can be turned off with `anomaly_monitor = false`.
 
 Add the rest of the `cloudflare_records` output in Cloudflare as **DNS only**. If the zone already has a CAA record for the root name, add Amazon and Let's Encrypt to it.
+
+## 5a. Cloudflare in front (`edge = "cloudflare"`, ADR 035)
+
+The default while CloudFront is unavailable. Terraform then makes no distribution; the host serves the SPA and product images itself.
+
+1. **DNS.** Add the `A (proxied)` record from `cloudflare_records`: name = the app domain, value = the Elastic IP, proxy status **Proxied** (orange cloud). Add every other record as **DNS only**. With this edge, there is no `origin.` A record.
+2. **SSL/TLS → Overview:** encryption mode **Full (strict)**.
+3. **SSL/TLS → Edge Certificates:** **Always Use HTTPS** on; **Minimum TLS Version** 1.2.
+4. **Rules → Transform Rules → Modify Request Header → Create rule:**
+   - Name: `origin-verify`. If incoming requests match: **All incoming requests**.
+   - Then: **Set static**, header name `X-Origin-Verify`, value = the secret. Show it, without leaving it in the shell history, with `aws ssm get-parameter --region ap-southeast-1 --with-decryption --name /app/preview/host/ORIGIN_VERIFY_SECRET --query Parameter.Value --output text`.
+   - Deploy. Without this header the host answers every request with 403.
+5. **Turn off what rewrites pages**, because the CSP blocks injected scripts: **Scrape Shield → Email Address Obfuscation** off. Under **Speed → Optimization**, Rocket Loader off. Under **Analytics → Web Analytics**, automatic setup off.
+6. Leave caching at the defaults. Cloudflare does not cache HTML, the page is sent with `no-cache`, and the assets are immutable.
+
+To return to CloudFront once AWS verifies the account:
+1. Set `edge = "cloudfront"` and apply.
+2. Replace the proxied A record with the `CNAME` to CloudFront and the `origin.` A record, all **DNS only**.
+3. Delete the transform rule.
+4. Set `CLOUDFRONT_ID` in GitHub.
 
 ## 6. Values Terraform does not know
 

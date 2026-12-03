@@ -42,6 +42,7 @@ data "aws_caller_identity" "me" {}
 module "network" {
   source = "../../modules/network"
   name   = local.name
+  edge   = var.edge
 }
 
 module "storage" {
@@ -50,7 +51,9 @@ module "storage" {
   account_id          = local.account_id
   disposable          = var.disposable
   dump_retention_days = 7
-  distribution_arn    = module.cdn.distribution.arn
+  edge                = var.edge
+  distribution_arn    = try(module.cdn.distribution.arn, null)
+  s3_endpoint_id      = module.network.s3_endpoint_id
   trail_arn           = local.trail_arn
 }
 
@@ -77,6 +80,7 @@ module "cdn" {
   web_bucket    = module.storage.buckets["web"]
   media_bucket  = module.storage.buckets["media"]
   param_prefix  = local.param_prefix
+  enabled       = var.edge == "cloudfront"
 }
 
 module "iam" {
@@ -92,7 +96,7 @@ module "iam" {
   ses_identity_arn = "arn:aws:ses:${local.region}:${local.account_id}:identity/*"
   state_bucket_arn = "arn:aws:s3:::erp-lite-tfstate-${local.account_id}"
   bucket_arns      = local.bucket_arns
-  distribution_arn = module.cdn.distribution.arn
+  distribution_arn = try(module.cdn.distribution.arn, null)
   instance_arn     = module.compute.instance.arn
   document_name    = "${local.name}-release"
 }
@@ -157,6 +161,10 @@ resource "aws_ssm_parameter" "config" {
     "host/RUNTIME_ROLE_ARN"  = module.iam.role_arns.runtime
     "host/ACME_EMAIL"        = var.alert_email
     "host/ENV_NAME"          = var.env
+    # ADR 035: which edge nginx trusts, and where it reads the SPA and product images when Cloudflare is in front.
+    "host/EDGE"         = var.edge
+    "host/WEB_ORIGIN"   = "https://${module.storage.buckets["web"].name}.s3.${local.region}.amazonaws.com"
+    "host/MEDIA_ORIGIN" = "https://${module.storage.buckets["media"].name}.s3.${local.region}.amazonaws.com"
   }
   name  = "${local.param_prefix}/${each.key}"
   type  = "String"

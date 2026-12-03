@@ -1,10 +1,15 @@
 output "cloudflare_records" {
-  description = "Add these in Cloudflare as DNS only."
+  description = "Add these in Cloudflare as DNS only, except a record typed \"(proxied)\"."
   value = concat(
     [for r in module.cdn.certificate_records : { type = r.resource_record_type, name = r.resource_record_name, value = r.resource_record_value }],
-    [
+    # ADR 035: with Cloudflare in front, the app record points at the host and is proxied (orange cloud).
+    var.edge == "cloudfront" ? [
       { type = "CNAME", name = var.app_domain, value = module.cdn.distribution.domain },
       { type = "A", name = local.origin_domain, value = module.compute.public_ip },
+      ] : [
+      { type = "A (proxied)", name = var.app_domain, value = module.compute.public_ip },
+    ],
+    [
       { type = "MX 10", name = "mail.${var.mail_domain}", value = "feedback-smtp.${local.region}.amazonses.com" },
       { type = "TXT", name = "mail.${var.mail_domain}", value = "v=spf1 include:amazonses.com -all" },
       { type = "TXT", name = "_dmarc.${var.mail_domain}", value = "v=DMARC1; p=quarantine; adkim=s; aspf=r" },
@@ -21,7 +26,7 @@ output "github_variables" {
     AWS_PLAN_ROLE    = module.iam.role_arns.plan
     WEB_BUCKET       = module.storage.buckets["web"].name
     ARTIFACTS_BUCKET = module.storage.buckets["artifacts"].name
-    CLOUDFRONT_ID    = module.cdn.distribution.id
+    CLOUDFRONT_ID    = try(module.cdn.distribution.id, "")
     INSTANCE_ID      = module.compute.instance.id
     RELEASE_DOCUMENT = module.compute.document
     APP_DOMAIN       = var.app_domain

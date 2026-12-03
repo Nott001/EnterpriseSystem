@@ -1,11 +1,12 @@
 # Production web server (spec 13). Rendered by provision.sh: @APP_DOMAIN@, @ORIGIN_DOMAIN@, @ORIGIN_VERIFY@.
-# The SPA is served by CloudFront from S3; this host only answers the API.
+# The edge (CloudFront, or Cloudflare under ADR 035) adds the origin secret; erp-edge.inc and erp-web.inc hold what
+# differs between the two.
 server_tokens off;
 
-map $http_x_origin_verify $from_cloudfront { default 0; "@ORIGIN_VERIFY@" 1; }
+map $http_x_origin_verify $from_edge { default 0; "@ORIGIN_VERIFY@" 1; }
 
-# CloudFront sets this header itself ("address:port"), so a viewer cannot spoof it. X-Forwarded-For is ignored.
-map $http_cloudfront_viewer_address $viewer_ip { default ""; "~^(?<addr>[0-9a-fA-F:.]+):[0-9]+$" $addr; }
+# $viewer_ip: the client address as the edge reports it.
+include /etc/nginx/erp-edge.inc;
 
 # Only POSTs count: the SPA reads /auth/me on every load.
 map $request_method $auth_limit_key { default ""; POST $viewer_ip; }
@@ -53,7 +54,7 @@ server {
     set $client_ip $viewer_ip;
     set $erp_root /srv/app/current/backend/public;
 
-    if ($from_cloudfront = 0) { return 403; }
+    if ($from_edge = 0) { return 403; }
     if ($viewer_ip = "") { return 403; }
 
     # Upload routes: the same paths as infra/nginx/templates/default.conf.template (checked by the host test).
@@ -78,7 +79,8 @@ server {
         include /etc/nginx/erp-fastcgi.inc;
     }
 
-    location / { return 404; }
+    # The SPA and product images: CloudFront serves them itself, or this host reads them from S3 (ADR 035).
+    include /etc/nginx/erp-web.inc;
 
     location @problem413 {
         default_type application/problem+json;

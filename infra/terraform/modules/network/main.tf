@@ -2,6 +2,19 @@ variable "name" {
   type = string
 }
 
+variable "edge" {
+  description = "cloudfront or cloudflare (ADR 035)."
+  type        = string
+}
+
+locals {
+  # https://www.cloudflare.com/ips-v4, read 2026-12-03. Check again when Cloudflare announces a change (ADR 035).
+  cloudflare_ipv4 = [
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+  ]
+}
+
 data "aws_availability_zones" "this" {
   state = "available"
   filter {
@@ -60,6 +73,16 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
+# S3 traffic from the host stays inside AWS. With Cloudflare in front, nginx reads the SPA and product images through
+# this endpoint, and the bucket policies admit those reads only from it (ADR 035). Gateway endpoints are free.
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.this.id
+  service_name      = "com.amazonaws.ap-southeast-1.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = [aws_route_table.public.id]
+  tags              = { Name = "${var.name}-s3" }
+}
+
 # Private subnets have no internet route and there is no NAT gateway.
 resource "aws_route_table" "private" {
   vpc_id = aws_vpc.this.id
@@ -78,14 +101,30 @@ resource "aws_security_group" "app" {
   vpc_id      = aws_vpc.this.id
 }
 
-# INF-03: the only way in. No port 22; administration goes through Session Manager.
+# INF-03: the only way in is from the edge. No port 22; administration goes through Session Manager.
 resource "aws_vpc_security_group_ingress_rule" "app" {
+  count             = var.edge == "cloudfront" ? 1 : 0
   security_group_id = aws_security_group.app.id
   description       = "HTTPS from CloudFront"
   from_port         = 443
   to_port           = 443
   ip_protocol       = "tcp"
   prefix_list_id    = data.aws_ec2_managed_prefix_list.cloudfront.id
+}
+
+moved {
+  from = aws_vpc_security_group_ingress_rule.app
+  to   = aws_vpc_security_group_ingress_rule.app[0]
+}
+
+resource "aws_vpc_security_group_ingress_rule" "cloudflare" {
+  for_each          = toset(var.edge == "cloudflare" ? local.cloudflare_ipv4 : [])
+  security_group_id = aws_security_group.app.id
+  description       = "HTTPS from Cloudflare"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  cidr_ipv4         = each.value
 }
 
 resource "aws_vpc_security_group_egress_rule" "https" {
@@ -139,13 +178,17 @@ output "db_security_group_id" {
 }
 
 output "app_ingress" {
-  value = {
-    from_port      = aws_vpc_security_group_ingress_rule.app.from_port
-    to_port        = aws_vpc_security_group_ingress_rule.app.to_port
-    protocol       = aws_vpc_security_group_ingress_rule.app.ip_protocol
-    prefix_list_id = aws_vpc_security_group_ingress_rule.app.prefix_list_id
-    cidr           = aws_vpc_security_group_ingress_rule.app.cidr_ipv4
-  }
+  value = [for r in concat(aws_vpc_security_group_ingress_rule.app, values(aws_vpc_security_group_ingress_rule.cloudflare)) : {
+    from_port      = r.from_port
+    to_port        = r.to_port
+    protocol       = r.ip_protocol
+    prefix_list_id = r.prefix_list_id
+    cidr           = r.cidr_ipv4
+  }]
+}
+
+output "s3_endpoint_id" {
+  value = aws_vpc_endpoint.s3.id
 }
 
 output "db_ingress_source" {
@@ -153,12 +196,15 @@ output "db_ingress_source" {
 }
 
 output "rule_descriptions" {
-  value = [
-    aws_security_group.app.description,
-    aws_security_group.db.description,
-    aws_vpc_security_group_ingress_rule.app.description,
-    aws_vpc_security_group_egress_rule.https.description,
-    aws_vpc_security_group_egress_rule.mysql.description,
-    aws_vpc_security_group_ingress_rule.db.description,
-  ]
+  value = concat(
+    [
+      aws_security_group.app.description,
+      aws_security_group.db.description,
+      aws_vpc_security_group_egress_rule.https.description,
+      aws_vpc_security_group_egress_rule.mysql.description,
+      aws_vpc_security_group_ingress_rule.db.description,
+    ],
+    aws_vpc_security_group_ingress_rule.app[*].description,
+    [for r in aws_vpc_security_group_ingress_rule.cloudflare : r.description],
+  )
 }

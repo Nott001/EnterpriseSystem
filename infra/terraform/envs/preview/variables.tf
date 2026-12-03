@@ -54,3 +54,13 @@ variable "anomaly_monitor" {
   type    = bool
   default = true
 }
+
+variable "edge" {
+  description = "What sits in front of the host: cloudfront (Spec 13) or cloudflare (ADR 035, while AWS has not verified the account)."
+  type        = string
+  default     = "cloudflare"
+  validation {
+    condition     = contains(["cloudfront", "cloudflare"], var.edge) && (var.env != "prod" || var.edge == "cloudfront")
+    error_message = "Use cloudfront or cloudflare; production uses cloudfront (ADR 035)."
+  }
+}

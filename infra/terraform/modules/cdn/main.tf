@@ -22,6 +22,12 @@ variable "param_prefix" {
   type = string
 }
 
+variable "enabled" {
+  description = "Create the distribution. Off while Cloudflare is the edge (ADR 035); the certificate and the origin secret stay."
+  type        = bool
+  default     = true
+}
+
 locals {
   caching_disabled  = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # AWS managed CachingDisabled
   caching_optimized = "658327ea-f89d-4fab-a63d-7e88639e58f6" # AWS managed CachingOptimized
@@ -59,6 +65,7 @@ resource "aws_acm_certificate_validation" "app" {
 }
 
 resource "aws_cloudfront_origin_access_control" "s3" {
+  count                             = var.enabled ? 1 : 0
   name                              = "${var.name}-s3"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -66,6 +73,7 @@ resource "aws_cloudfront_origin_access_control" "s3" {
 }
 
 resource "aws_cloudfront_function" "spa" {
+  count   = var.enabled ? 1 : 0
   name    = "${var.name}-spa"
   runtime = "cloudfront-js-2.0"
   publish = true
@@ -73,6 +81,7 @@ resource "aws_cloudfront_function" "spa" {
 }
 
 resource "aws_cloudfront_response_headers_policy" "this" {
+  count = var.enabled ? 1 : 0
   #checkov:skip=CKV_AWS_259:HSTS is set to VAL-04 exactly; preload is not asked for and is hard to undo
   name = "${var.name}-security"
 
@@ -116,6 +125,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
 }
 
 resource "aws_cloudfront_distribution" "this" {
+  count = var.enabled ? 1 : 0
   #checkov:skip=CKV_AWS_68:WAF costs money and is the first documented upgrade
   #checkov:skip=CKV2_AWS_47:WAF is off by default
   #checkov:skip=CKV_AWS_86:access logs cost money; nginx logs cover the API
@@ -131,13 +141,13 @@ resource "aws_cloudfront_distribution" "this" {
   origin {
     origin_id                = "web"
     domain_name              = var.web_bucket.domain
-    origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.s3[0].id
   }
 
   origin {
     origin_id                = "media"
     domain_name              = var.media_bucket.domain
-    origin_access_control_id = aws_cloudfront_origin_access_control.s3.id
+    origin_access_control_id = aws_cloudfront_origin_access_control.s3[0].id
   }
 
   origin {
@@ -163,10 +173,10 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = local.caching_optimized
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.this[0].id
     function_association {
       event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.spa.arn
+      function_arn = aws_cloudfront_function.spa[0].arn
     }
   }
 
@@ -178,7 +188,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = local.caching_optimized
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.this[0].id
   }
 
   ordered_cache_behavior {
@@ -190,7 +200,7 @@ resource "aws_cloudfront_distribution" "this" {
     compress                   = true
     cache_policy_id            = local.caching_disabled
     origin_request_policy_id   = local.all_viewer_cf
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.this[0].id
   }
 
   viewer_certificate {
@@ -207,11 +217,11 @@ resource "aws_cloudfront_distribution" "this" {
 }
 
 output "distribution" {
-  value = {
-    id     = aws_cloudfront_distribution.this.id
-    arn    = aws_cloudfront_distribution.this.arn
-    domain = aws_cloudfront_distribution.this.domain_name
-  }
+  value = var.enabled ? {
+    id     = aws_cloudfront_distribution.this[0].id
+    arn    = aws_cloudfront_distribution.this[0].arn
+    domain = aws_cloudfront_distribution.this[0].domain_name
+  } : null
 }
 
 output "certificate_records" {
@@ -219,28 +229,28 @@ output "certificate_records" {
 }
 
 output "behaviors" {
-  value = concat(
-    [for b in aws_cloudfront_distribution.this.default_cache_behavior : { path_pattern = "*", viewer_protocol_policy = b.viewer_protocol_policy, cache_policy_id = b.cache_policy_id }],
-    [for b in aws_cloudfront_distribution.this.ordered_cache_behavior : { path_pattern = b.path_pattern, viewer_protocol_policy = b.viewer_protocol_policy, cache_policy_id = b.cache_policy_id }],
-  )
+  value = flatten([for d in aws_cloudfront_distribution.this : concat(
+    [for b in d.default_cache_behavior : { path_pattern = "*", viewer_protocol_policy = b.viewer_protocol_policy, cache_policy_id = b.cache_policy_id }],
+    [for b in d.ordered_cache_behavior : { path_pattern = b.path_pattern, viewer_protocol_policy = b.viewer_protocol_policy, cache_policy_id = b.cache_policy_id }],
+  )])
 }
 
 output "api_behavior" {
-  value = one([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : b if b.path_pattern == "/api/*"])
+  value = one(flatten([for d in aws_cloudfront_distribution.this : [for b in d.ordered_cache_behavior : b if b.path_pattern == "/api/*"]]))
 }
 
 output "custom_error_responses" {
-  value = aws_cloudfront_distribution.this.custom_error_response
+  value = flatten(aws_cloudfront_distribution.this[*].custom_error_response)
 }
 
 output "csp" {
-  value = aws_cloudfront_response_headers_policy.this.security_headers_config[0].content_security_policy[0].content_security_policy
+  value = local.csp
 }
 
 output "origin_protocol" {
-  value = one([for o in aws_cloudfront_distribution.this.origin : o.custom_origin_config[0].origin_protocol_policy if o.origin_id == "api"])
+  value = one(flatten([for d in aws_cloudfront_distribution.this : [for o in d.origin : o.custom_origin_config[0].origin_protocol_policy if o.origin_id == "api"]]))
 }
 
 output "minimum_tls" {
-  value = aws_cloudfront_distribution.this.viewer_certificate[0].minimum_protocol_version
+  value = one(flatten([for d in aws_cloudfront_distribution.this : d.viewer_certificate[0].minimum_protocol_version]))
 }
