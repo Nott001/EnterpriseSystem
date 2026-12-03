@@ -46,8 +46,9 @@ test('a Super Admin creates an HR user who completes first sign-in and sees only
   await page.getByLabel('Username').fill(hrUsername);
   await page.getByLabel('Display name').fill('E2E HR Officer');
   await page.getByRole('checkbox', { name: /HR Officer/ }).check();
-  // HR is not privileged: no reason is asked for.
-  await expect(page.getByLabel('Reason')).toBeHidden();
+  // HR is not privileged: no reason is asked for. (The employee link's own reason field is hidden too, until an
+  // employee is chosen; this checks the role-change reason.)
+  await expect(page.locator('textarea[name="reason"]')).toBeHidden();
   await page.getByLabel('Show a one-time password').check();
   await page.getByRole('button', { name: 'Create user' }).click();
 

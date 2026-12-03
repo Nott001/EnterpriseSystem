@@ -75,3 +75,40 @@ module's `user` classification). `DataInventoryTest` fails when they drift.
 | `password_hash` | Confidential | Authentication (Argon2id hash, never readable) | Contract | See below | None (not exposed) |
 | `mfa_secret` | Confidential | Two-factor authentication (encrypted) | Contract | See below | None (not exposed) |
 | `employee_ulid` | Internal | Links the account to an employee record | Contract | See below | users.read |
+
+## Payroll (`pay_`, Spec 10)
+
+Pay records are tied to an employee by `employee_ulid` and are personal information about that employee. They are
+stored as plain columns, as 01b §6.6 defines them. Access needs a payroll permission. An employee sees only their own
+released payslips, through their account's employee link (AC-03). Amounts never reach application logs (LOG-04). The
+audit log records an entry's inputs when it is edited, a loan's balance when it changes, and run totals on state
+changes. Retention follows the statutory period for payroll
+and tax records (Spec 12). Released runs, payslips and the loan ledger are never changed or deleted.
+
+| Table | Personal data | Class | Purpose | Lawful basis | Access |
+|---|---|---|---|---|---|
+| `pay_entries` | Snapshot of employee no., name, department and position; rates, hours, gross, contributions, tax, deductions, net | Confidential | Computing and recording pay | Contract; legal obligation (BIR, SSS, PhilHealth, Pag-IBIG) | payroll.prepare, payroll.approve |
+| `pay_entry_lines` | Itemized earnings, contributions, tax, loan, savings, other deductions and adjustments, with notes | Confidential | Payslip breakdown | Contract; legal obligation | payroll.prepare, payroll.approve, reports.payroll (through payslips); the employee for their released payslips |
+| `pay_payslips` | Payslip number and the employee it belongs to | Confidential | Publishing pay to the employee | Contract; legal obligation | payroll.prepare, payroll.approve, reports.payroll; the employee for their own (self.payslips) |
+| `pay_loans`, `pay_loan_ledger` | Loan and savings principal, amortization, balance and postings | Confidential | Deducting loans and growing savings | Contract | payroll.prepare |
+
+## Reporting (`rpt_`, Spec 11)
+
+Projections are copies of facts that Sales, Payroll and Employees own (ADR 035). They are rebuilt from those modules
+with `reporting:rebuild` and checked against them nightly with `reporting:reconcile`. Government IDs, discount
+references and bank details are never copied into a projection: an export reads them from their owner, masked unless
+the requester holds the reveal permission and ticks the column. Report queries and exports are never logged with
+their rows; the audit log records who exported which report, with which filters and columns, how many rows and why.
+Export files live on the private `exports` disk under the requester's ID, only the requester can download them, and
+they are deleted 24 hours after they are ready (`reporting:purge-exports`, hourly).
+
+| Table / store | Personal data | Class | Purpose | Lawful basis | Retention | Access |
+|---|---|---|---|---|---|---|
+| `rpt_sales_daily` | Cashier ID and name per day, terminal and profile; sale counts and amounts | Internal | Sales reports and the dashboard | Legitimate interest (store management) | As the sales it summarises (Spec 12) | reports.sales, within the user's terminals unless reports.sales_all |
+| `rpt_sales_product_daily`, `rpt_sales_discount_daily`, `rpt_sales_payment_daily` | None (products, discount codes and payment methods per day and terminal) | Internal | Sales reports | Legitimate interest | As above | reports.sales, as above |
+| `rpt_payroll_entries` | Snapshot of employee no., name, department and position; hours, gross, contributions, tax, deductions and net per released entry | Confidential | Payroll reports (register, history, remittances, year to date) | Contract; legal obligation | As the pay records (Spec 12) | reports.payroll |
+| `rpt_headcount_daily` | None (counts per department and status per day) | Internal | Headcount reports | Legitimate interest | Kept while useful; rebuildable | reports.employees |
+| `rpt_processed_events` | None (event and listener IDs) | Internal | Making projections idempotent | Legitimate interest | Kept with the projections | None (internal) |
+| `rpt_exports` | Requester's ID, the report, its filters (may name an employee or terminal), the reason and the row count | Internal | Running exports and showing My exports | Legitimate interest; accountability | Row kept as a record; the file goes after 24 h | The requester only |
+| `exports` disk (`{user}/{ulid}.csv`) | Whatever the exported report contains, including plain government IDs or discount references when ticked by an authorised user | Up to SPI | Giving authorised users the data offline | As the source data | 24 hours after it is ready | The requester only, while they still hold the report's permissions |
+| `rpt_access_reviews`, `rpt_access_review_items` | Each account's username, display name, roles, MFA state, last sign-in and employee link at review time; the reviewer's decision and comment | Confidential | Periodic access review evidence (AC-07, Spec 12 compliance pack) | Legal obligation (security of processing); legitimate interest | Kept as evidence; never changed after sign-off | audit.read |

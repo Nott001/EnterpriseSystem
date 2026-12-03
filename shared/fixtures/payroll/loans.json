@@ -1,0 +1,12 @@
+[
+  {
+    "name": "PAY-LOAN two releases pay off the loan and close it",
+    "input": { "balance_centavos": 150000, "amortization_centavos": 100000, "releases": 2 },
+    "expected": { "deductions_centavos": [100000, 50000], "balance_centavos": 0, "status": "closed" }
+  },
+  {
+    "name": "a savings deposit grows and stays active",
+    "input": { "type": "savings_deposit", "balance_centavos": 0, "amortization_centavos": 50000, "releases": 3 },
+    "expected": { "deductions_centavos": [50000, 50000, 50000], "balance_centavos": 150000, "status": "active" }
+  }
+]

@@ -39,7 +39,7 @@ variable "bucket_arns" {
 }
 
 variable "distribution_arn" {
-  description = "Null without CloudFront (ADR 035)."
+  description = "Null without CloudFront (ADR 036)."
   type        = string
 }
 

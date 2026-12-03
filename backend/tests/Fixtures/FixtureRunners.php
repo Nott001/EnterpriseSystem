@@ -38,7 +38,21 @@ final class FixtureRunners
             'pos/refund' => static fn (array $i): mixed => self::ruleOrResult(fn () => SaleCalculator::refundAmount(
                 $i['line_net_centavos'], $i['qty'], $i['refunded_qty'], $i['refunded_amount_centavos'], $i['refund_qty'],
             )),
+            // Payroll is server-only (01 §7): the JS suite skips these files.
+            'payroll/legacy-2019' => self::pay('LEGACY_2019'),
+            'payroll/legacy-2019-table' => self::pay('LEGACY_2019_TABLE'),
+            'payroll/tax' => self::pay('LEGACY_2019'),
+            'payroll/semi-monthly-split' => self::pay('PH_2025'),
+            'payroll/monthly' => self::pay('PH_2025_MONTHLY'),
+            'payroll/net-negative' => self::pay('LEGACY_2019'),
+            'payroll/loans' => static fn (array $i): array => PayrollFixtureRunner::loan($i),
         ];
+    }
+
+    /** @return \Closure(array<string, mixed>): mixed */
+    private static function pay(string $ruleSet): \Closure
+    {
+        return static fn (array $i): array => PayrollFixtureRunner::pay($i, $ruleSet);
     }
 
     /** A broken business rule becomes `{"error": CODE}`, as the fixtures write it. */

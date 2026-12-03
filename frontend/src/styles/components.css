@@ -2368,6 +2368,32 @@ body:has(dialog.modal[open]) {
 .dash-actions {
   margin-top: var(--space-4);
 }
+/* Spec 11 widgets: short ranked or action lists. */
+.dash-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dash-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+ol.dash-list {
+  list-style: decimal inside;
+}
+ol.dash-list li {
+  display: list-item;
+}
+ol.dash-list li span + span {
+  display: block;
+}
 .dash-link {
   display: inline-flex;
   align-items: center;
@@ -2434,4 +2460,75 @@ body:has(dialog.modal[open]) {
 .privacy-ack__status {
   font-weight: 500;
   color: var(--warning-text);
+}
+
+/* ---------- <app-drawer>: a side sheet on <dialog class="drawer"> ----------
+   Phones: full screen. From 720px: a panel on the inline end, up to 560px wide. */
+.drawer {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-4);
+  overflow: hidden;
+}
+.drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.drawer::backdrop {
+  background: var(--scrim);
+}
+.drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.drawer__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  line-height: var(--lh-md);
+  font-weight: 600;
+}
+.drawer__title:focus {
+  outline: none;
+}
+.drawer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--space-5) max(var(--space-5), env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+body:has(dialog.drawer[open]) {
+  overflow: hidden;
+}
+@media (min-width: 720px) {
+  .drawer {
+    width: min(560px, 90vw);
+    margin: 0 0 0 auto;
+    border-left: 1px solid var(--border);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
+  .drawer[open] {
+    animation: drawer-in var(--dur) var(--ease);
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(24px);
+      opacity: 0;
+    }
+  }
 }

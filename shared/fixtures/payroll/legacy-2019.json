@@ -1,0 +1,40 @@
+[
+  {
+    "name": "PAY-P1 legacy app day with two loans",
+    "rule_set": "LEGACY_2019",
+    "input": {
+      "basic_rate_centavos": 50000, "basic_hours_x100": 8000,
+      "honorarium_rate_centavos": 30000, "honorarium_hours_x100": 1000,
+      "other_rate_centavos": 20000, "other_hours_x100": 500,
+      "loans": [{ "code": "SSS_LOAN", "amount_centavos": 100000 }, { "code": "SALARY_LOAN", "amount_centavos": 50000 }]
+    },
+    "expected": {
+      "gross_centavos": 4400000, "sss_centavos": 58130, "philhealth_centavos": 55000, "pagibig_centavos": 10000,
+      "taxable_centavos": 4400000, "tax_centavos": 861667, "contributions_total_centavos": 984797,
+      "loans_centavos": 150000, "savings_centavos": 0, "other_deductions_centavos": 0,
+      "total_deductions_centavos": 1134797, "net_centavos": 3265203, "error": null
+    }
+  },
+  {
+    "name": "PAY-P2 PhilHealth floor and no tax",
+    "rule_set": "LEGACY_2019",
+    "input": { "basic_rate_centavos": 10000, "basic_hours_x100": 8000 },
+    "expected": {
+      "gross_centavos": 800000, "sss_centavos": 29040, "philhealth_centavos": 13750, "pagibig_centavos": 10000,
+      "taxable_centavos": 800000, "tax_centavos": 0, "contributions_total_centavos": 52790,
+      "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+      "total_deductions_centavos": 52790, "net_centavos": 747210, "error": null
+    }
+  },
+  {
+    "name": "PAY-P3 the restored 32% bracket",
+    "rule_set": "LEGACY_2019",
+    "input": { "basic_rate_centavos": 125000, "basic_hours_x100": 8000 },
+    "expected": {
+      "gross_centavos": 10000000, "sss_centavos": 58130, "philhealth_centavos": 55000, "pagibig_centavos": 10000,
+      "taxable_centavos": 10000000, "tax_centavos": 2575000, "contributions_total_centavos": 2698130,
+      "loans_centavos": 0, "savings_centavos": 0, "other_deductions_centavos": 0,
+      "total_deductions_centavos": 2698130, "net_centavos": 7301870, "error": null
+    }
+  }
+]

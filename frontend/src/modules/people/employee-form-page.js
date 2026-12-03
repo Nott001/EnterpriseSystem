@@ -192,6 +192,7 @@ export function createEmployeeFormPage(getDeps = peopleDeps) {
           position_id: e.position?.id ?? '',
           bank_name: e.pay?.bank_name ?? '',
           default_basic_hours: hoursText(e.pay?.default_basic_hours_x100),
+          payroll_group: e.pay?.payroll_group ?? 'SEMI_MONTHLY',
         };
         // Keep the current department and position selectable even when inactive.
         if (e.department && !departments.some((d) => d.id === e.department.id))
@@ -219,6 +220,7 @@ export function createEmployeeFormPage(getDeps = peopleDeps) {
         }
       } else {
         el('default_basic_hours').value = '';
+        el('payroll_group').value = 'SEMI_MONTHLY';
       }
 
       /** @type {Set<string>} */
@@ -319,7 +321,6 @@ export function createEmployeeFormPage(getDeps = peopleDeps) {
             body[key] = value;
           }
         }
-        if (!editing) body.payroll_group = 'SEMI_MONTHLY';
         return { body, problems };
       };
 

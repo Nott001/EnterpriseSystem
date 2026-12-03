@@ -11,7 +11,6 @@ use Modules\Audit\Contracts\SubjectHistoryEntry;
 use Modules\Employees\Application\EmployeeFields;
 use Modules\Employees\Application\Employees\EmployeeList;
 use Modules\Employees\Application\Employees\EmployeeRegistry;
-use Modules\Employees\Application\Export\ExportEmployees;
 use Modules\Employees\Infrastructure\Persistence\EmployeeRecord;
 use Modules\Employees\Infrastructure\Persistence\EmployeeRepository;
 use Modules\Identity\Contracts\CurrentUser;
@@ -19,7 +18,6 @@ use Modules\Shared\Application\Exceptions\NotFound;
 use Modules\Shared\Application\Exceptions\Unauthenticated;
 use Modules\Shared\Application\ListQuery;
 use Modules\Shared\Http\Concerns\HandlesETags;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Employee records (spec 07 §5). ETag is derived from ulid and version (02 §5). */
 final class EmployeesController
@@ -56,29 +54,6 @@ final class EmployeesController
                 'prev' => $page->number > 1 ? $link(min($page->number - 1, max(1, $page->totalPages()))) : null,
             ],
         ], 200, ['Cache-Control' => 'no-store, private'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    }
-
-    public function export(ExportEmployeesRequest $request, ExportEmployees $export): StreamedResponse
-    {
-        /** @var array<string, string> $filters */
-        $filters = $request->validated('filter', []);
-        /** @var list<string> $columns */
-        $columns = $request->validated('columns', []);
-        $file = $export($filters, $columns, trim((string) $request->validated('reason')), $this->presenter->revealable());
-        $write = $file['write'];
-
-        return new StreamedResponse(function () use ($write): void {
-            $out = fopen('php://output', 'wb');
-            if ($out === false) {
-                throw new \RuntimeException('Cannot open the output stream.');
-            }
-            $write($out);
-            fclose($out);
-        }, 200, [
-            'Content-Type' => 'text/csv; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="'.$file['filename'].'"',
-            'Cache-Control' => 'no-store, private',
-        ]);
     }
 
     /** The employee's audit history, newest first (spec 07 §4), with SPI already redacted by the Audit module. */

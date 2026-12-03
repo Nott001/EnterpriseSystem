@@ -80,6 +80,9 @@ final readonly class UserAdministration
         }
         $newRoles = $this->roles->infoByCodes($input['roles']);
         $employee = $this->employeeFor($input['employee_id'] ?? null);
+        if ($employee !== null && $reason === null) {
+            throw self::linkReasonMissing();
+        }
 
         $password = $initial === self::INITIAL_GENERATED
             ? $this->passwords->generate(new PasswordContext($username, $email, $displayName))
@@ -125,12 +128,13 @@ final readonly class UserAdministration
         return [$user, $password];
     }
 
-    /** @param array{display_name?: string, email?: string|null, employee_id?: string|null} $input */
+    /** @param array{display_name?: string, email?: string|null, employee_id?: string|null, reason?: string|null} $input */
     public function update(UserRecord $target, int $expectedVersion, array $input, UserIdentity $actor): UserRecord
     {
         $previousAddress = null;
         $employee = array_key_exists('employee_id', $input) ? $this->employeeFor($input['employee_id']) : null;
-        $updated = $this->transactions->run(function () use ($target, $expectedVersion, $input, $actor, $employee, &$previousAddress): UserRecord {
+        $reason = self::reason($input['reason'] ?? null);
+        $updated = $this->transactions->run(function () use ($target, $expectedVersion, $input, $actor, $employee, $reason, &$previousAddress): UserRecord {
             $user = $this->lockTarget($target);
             if ($user->version !== $expectedVersion) {
                 throw new PreconditionFailed;
@@ -155,7 +159,14 @@ final readonly class UserAdministration
                     $previousAddress = $oldAddress;
                 }
             }
-            if (array_key_exists('employee_id', $input) && $employee !== $user->employee_ulid) {
+            $relinked = array_key_exists('employee_id', $input) && $employee !== $user->employee_ulid;
+            if ($relinked) {
+                // ADR 034 item 2 (Spec 07 security finding 1): My Payslips trusts this link, so nobody may point
+                // their own account at an employee, and every change carries a reason into the audit trail.
+                $this->assertNotSelf($user, $actor, "You can't change the employee link on your own account.");
+                if ($reason === null) {
+                    throw self::linkReasonMissing();
+                }
                 $this->assertEmployeeFree($employee, $user->id);
                 $user->employee_ulid = $employee;
             }
@@ -169,7 +180,7 @@ final readonly class UserAdministration
 
                 throw self::emailTaken();
             }
-            $this->recorder->audit('user.updated', $user, $before, UserChangeRecorder::snapshot($user, $roles));
+            $this->recorder->audit('user.updated', $user, $before, UserChangeRecorder::snapshot($user, $roles), $relinked ? $reason : null);
 
             return $user;
         });
@@ -408,6 +419,11 @@ final readonly class UserAdministration
         $normal = $email === null ? '' : EmailAddress::normalise($email);
 
         return $normal === '' ? null : $normal;
+    }
+
+    private static function linkReasonMissing(): DomainRuleViolation
+    {
+        return self::validation('reason', 'Give a reason for linking this account to an employee.');
     }
 
     private static function reason(?string $reason): ?string

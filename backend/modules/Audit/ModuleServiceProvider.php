@@ -12,9 +12,11 @@ use Modules\Audit\Application\AuditLogStore;
 use Modules\Audit\Application\HashChainAuditLogger;
 use Modules\Audit\Application\InMemoryClassificationRegistry;
 use Modules\Audit\Contracts\AuditLogger;
+use Modules\Audit\Contracts\AuditTrailExport;
 use Modules\Audit\Contracts\AuditTrailQuery;
 use Modules\Audit\Contracts\ChainStatus;
 use Modules\Audit\Contracts\ClassificationRegistry;
+use Modules\Audit\Infrastructure\AuditTrailExportAdapter;
 use Modules\Audit\Infrastructure\Console\ArchiveAuditDayCommand;
 use Modules\Audit\Infrastructure\Console\AuditTestBurstCommand;
 use Modules\Audit\Infrastructure\Console\VerifyAuditChainCommand;
@@ -36,6 +38,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         AuditLogReader::class => DatabaseAuditLogReader::class,
         AuditArchiveStore::class => S3AuditArchiveStore::class,
         ChainStatus::class => DatabaseChainStatus::class,
+        AuditTrailExport::class => AuditTrailExportAdapter::class,
     ];
 
     public function register(): void

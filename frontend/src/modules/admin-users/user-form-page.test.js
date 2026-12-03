@@ -280,10 +280,25 @@ describe('employee picker on the create user form', () => {
       'EMP-2026-0001 · Dela Cruz, Maria S.',
     ]);
     typeInto(select, EMP);
+    const reasonBox = /** @type {HTMLElement} */ (picker.querySelector('[data-link-reason]'));
+    expect(reasonBox.hidden).toBe(false);
     fillBasics(container);
     submit(form(container));
     await flush();
-    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ employee_id: EMP });
+    expect(calls.find((c) => c.method === 'POST')).toBeUndefined();
+    expect(picker.querySelector('input[name="link_reason"]')?.getAttribute('aria-invalid')).toBe('true');
+
+    typeInto(/** @type {HTMLInputElement} */ (picker.querySelector('input[name="link_reason"]')), 'New cashier');
+    submit(form(container));
+    await flush();
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ employee_id: EMP, reason: 'New cashier' });
+  });
+
+  it('hides the link reason until an employee is chosen', async () => {
+    const { container } = await renderForm({
+      permissions: ['users.read', 'users.manage', 'employees.read_directory'],
+    });
+    expect(/** @type {HTMLElement} */ (container.querySelector('[data-link-reason]')).hidden).toBe(true);
   });
 
   it('leaves employee_id out when no employee is chosen', async () => {
@@ -309,6 +324,7 @@ describe('employee picker on the create user form', () => {
     const select = /** @type {HTMLSelectElement} */ (container.querySelector('select[name="employee_id"]'));
     expect(select.value).toBe(EMP);
     expect(select.selectedOptions[0].textContent).toContain('EMP-2026-0001');
+    expect(/** @type {HTMLElement} */ (container.querySelector('[data-link-reason]')).hidden).toBe(false);
   });
 
   it('shows EMPLOYEE_ALREADY_LINKED next to the picker', async () => {

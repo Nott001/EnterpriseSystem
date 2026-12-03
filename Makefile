@@ -48,6 +48,8 @@ install: ## Install PHP and JS dependencies (in the containers, from the lock fi
 up: ## Start the stack (https://localhost)
 	@[[ -f frontend/dist/index.html ]] || { mkdir -p frontend/dist && cp frontend/dist-placeholder/index.html frontend/dist/; }
 	$(DC) up -d --build --wait nginx php mysql mailpit minio
+	@# Spec 11 (ADR 035 item 12): the queue worker builds projections and exports; the scheduler runs the nightly jobs.
+	$(DC) up -d --build queue scheduler
 
 down: ## Stop the stack
 	$(DC) down
@@ -88,6 +90,8 @@ build: ## Production build of the SPA
 e2e: ## Reset erp_dev, create e2e.root, build the SPA with the gallery, run the Playwright matrix against https://nginx
 	@# ADR: e2e resets erp_dev (synthetic data only) so the scenario can create its Super Admin every run.
 	$(MAKE) fresh
+	@# The worker may have started before composer install or the fresh database; start it clean.
+	$(DC) restart queue scheduler
 	@mkdir -p frontend/e2e/.auth && rm -f frontend/e2e/.auth/*.json
 	@$(ARTISAN) iam:create-super-admin --username=e2e.root --email=root@example.test --display-name='E2E Root' \
 	  | sed -n 's/^One-time password: //p' | tr -d '\r' \

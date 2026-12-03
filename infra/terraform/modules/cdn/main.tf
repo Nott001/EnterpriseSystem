@@ -23,7 +23,7 @@ variable "param_prefix" {
 }
 
 variable "enabled" {
-  description = "Create the distribution. Off while Cloudflare is the edge (ADR 035); the certificate and the origin secret stay."
+  description = "Create the distribution. Off while Cloudflare is the edge (ADR 036); the certificate and the origin secret stay."
   type        = bool
   default     = true
 }

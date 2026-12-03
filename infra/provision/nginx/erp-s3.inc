@@ -1,4 +1,4 @@
-# Reads from S3 for the Cloudflare edge (ADR 035). Nothing from the viewer goes to S3 except what caching needs: no
+# Reads from S3 for the Cloudflare edge (ADR 036). Nothing from the viewer goes to S3 except what caching needs: no
 # cookies, no origin secret, no body. S3's own headers stay out of the answer, and its 403 for a missing object is a 404.
 proxy_pass_request_headers off;
 proxy_pass_request_body off;

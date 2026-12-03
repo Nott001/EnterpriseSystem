@@ -2,7 +2,7 @@ output "cloudflare_records" {
   description = "Add these in Cloudflare as DNS only, except a record typed \"(proxied)\"."
   value = concat(
     [for r in module.cdn.certificate_records : { type = r.resource_record_type, name = r.resource_record_name, value = r.resource_record_value }],
-    # ADR 035: with Cloudflare in front, the app record points at the host and is proxied (orange cloud).
+    # ADR 036: with Cloudflare in front, the app record points at the host and is proxied (orange cloud).
     var.edge == "cloudfront" ? [
       { type = "CNAME", name = var.app_domain, value = module.cdn.distribution.domain },
       { type = "A", name = local.origin_domain, value = module.compute.public_ip },

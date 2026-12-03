@@ -7,6 +7,37 @@
     margin: 12mm;
   }
 
+  /* Spec 11 report print views: A4 landscape, the watermark repeated at the foot of the page. */
+  @page report {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  .print-report {
+    page: report;
+  }
+  .print-report__table {
+    font-size: 8pt;
+    width: 100%;
+  }
+  .print-report__table th,
+  .print-report__table td {
+    white-space: normal !important;
+    padding: 2pt 4pt !important;
+  }
+  .print-report__table thead {
+    display: table-header-group;
+  }
+  .print-report__table tr {
+    break-inside: avoid;
+  }
+  .print-report .table-wrap {
+    overflow: visible !important;
+  }
+  .print-report__mark,
+  .print-report__footer {
+    font-size: 8pt;
+  }
+
   *,
   *::before,
   *::after {

@@ -3,12 +3,12 @@ variable "name" {
 }
 
 variable "edge" {
-  description = "cloudfront or cloudflare (ADR 035)."
+  description = "cloudfront or cloudflare (ADR 036)."
   type        = string
 }
 
 locals {
-  # https://www.cloudflare.com/ips-v4, read 2026-12-03. Check again when Cloudflare announces a change (ADR 035).
+  # https://www.cloudflare.com/ips-v4, read 2026-12-03. Check again when Cloudflare announces a change (ADR 036).
   cloudflare_ipv4 = [
     "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
     "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
@@ -74,7 +74,7 @@ resource "aws_route_table_association" "public" {
 }
 
 # S3 traffic from the host stays inside AWS. With Cloudflare in front, nginx reads the SPA and product images through
-# this endpoint, and the bucket policies admit those reads only from it (ADR 035). Gateway endpoints are free.
+# this endpoint, and the bucket policies admit those reads only from it (ADR 036). Gateway endpoints are free.
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.ap-southeast-1.s3"

@@ -33,7 +33,7 @@ while IFS=$'\t' read -r k v; do host[$k]="$v"; done < <(/usr/local/sbin/erp-para
 while IFS=$'\t' read -r k v; do app[$k]="$v"; done < <(/usr/local/sbin/erp-params app)
 [[ "${host[ORIGIN_VERIFY_SECRET]}" =~ ^[A-Za-z0-9]{32,}$ && "${app[APP_DOMAIN]}" =~ ^[a-z0-9.-]+$ ]]
 [[ "${host[ORIGIN_DOMAIN]}" =~ ^[a-z0-9.-]+$ && "${host[ENV_NAME]}" =~ ^[a-z]+$ ]]
-# ADR 035: CloudFront or Cloudflare in front. With Cloudflare, nginx reads the SPA and product images from S3 itself.
+# ADR 036: CloudFront or Cloudflare in front. With Cloudflare, nginx reads the SPA and product images from S3 itself.
 EDGE="${host[EDGE]:-cloudfront}"
 [[ "$EDGE" =~ ^(cloudfront|cloudflare)$ ]]
 WEB_ORIGIN="" MEDIA_ORIGIN="" RESOLVER=""
@@ -96,7 +96,7 @@ render "$SRC/nginx/erp.conf.tmpl" /etc/nginx/conf.d/erp.conf 600
 install -m 644 "$SRC/logrotate.conf" /etc/logrotate.d/erp
 render "$SRC/cloudwatch-agent.json.tmpl" /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json 644
 
-# Cloudflare connects with the application's host name, so its "Full (strict)" mode needs that name too (ADR 035).
+# Cloudflare connects with the application's host name, so its "Full (strict)" mode needs that name too (ADR 036).
 CERT="/etc/letsencrypt/live/${host[ORIGIN_DOMAIN]}/fullchain.pem"
 names=(--domain "${host[ORIGIN_DOMAIN]}")
 [ "$EDGE" = cloudfront ] || names+=(--domain "${app[APP_DOMAIN]}")

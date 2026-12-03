@@ -45,18 +45,20 @@ final class SchemaLinter
 
     /** Business records that are disabled, never deleted (01b rule 3): app_rw may UPDATE but not DELETE. */
     public const NO_DELETE_TABLES = ['iam_users', 'hr_departments', 'hr_positions', 'hr_employee_sequences', 'hr_employees',
-        'cat_products', 'cat_discount_types', 'cat_profiles', 'cat_terminals'];
+        'cat_products', 'cat_discount_types', 'cat_profiles', 'cat_terminals', 'rpt_access_reviews', 'rpt_access_review_items'];
 
     /** Rows are inserted and later purged, never edited (iam_login_attempts: 90-day retention). */
     public const PURGE_ONLY_TABLES = ['iam_login_attempts'];
 
     /**
      * Rows written once and never changed or deleted by app_rw: published notices and acknowledgments (spec 06, ADR 026);
-     * the POS cash ledger, counts, readings, payments, refunds and line modifiers (spec 09, ADR 030 build decisions).
+     * the POS cash ledger, counts, readings, payments, refunds and line modifiers (spec 09, ADR 030 build decisions);
+     * published payslips (spec 10, ADR 034).
      */
     public const WRITE_ONCE_TABLES = [
         'sys_privacy_notices', 'prv_acknowledgments',
         'pos_cash_movements', 'pos_cash_counts', 'pos_readings', 'pos_sale_line_modifiers', 'pos_payments', 'pos_refunds', 'pos_refund_lines',
+        'pay_payslips',
     ];
 
     public const APPEND_ONLY_TABLES = [

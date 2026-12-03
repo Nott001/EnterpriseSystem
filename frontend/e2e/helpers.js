@@ -38,6 +38,16 @@ export async function open(page, path) {
  * @param {import('@playwright/test').Page} page
  */
 export async function expectNoA11yViolations(page) {
+  // Check the settled page: axe samples colours, so a dialog or drawer still fading in reads as low contrast.
+  // Endless animations (spinners) are left alone.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const violations = results.violations.map((v) => ({
     id: v.id,
@@ -337,4 +347,48 @@ export async function firstSignIn(page, username, oneTime, password) {
   await changeForcedPassword(page, oneTime, password);
   await enrollMfa(page);
   await acknowledgePrivacyNotice(page);
+}
+
+/**
+ * Confirms the step-up dialog if it appears, until `dialog` (the dialog that asked for the action) has closed.
+ * @param {import('@playwright/test').Page} page
+ * @param {string} password
+ * @param {import('@playwright/test').Locator} dialog
+ */
+export async function reauthUntilClosed(page, password, dialog) {
+  const stepUp = page.getByRole('dialog', { name: "Confirm it's you" });
+  await expect
+    .poll(async () => ((await stepUp.isVisible()) ? 'step-up' : (await dialog.count()) === 0 ? 'closed' : 'waiting'), {
+      timeout: 15_000,
+    })
+    .not.toBe('waiting');
+  if (await stepUp.isVisible()) {
+    await stepUp.getByLabel('Password').fill(password);
+    await stepUp.getByRole('button', { name: 'Confirm' }).click();
+  }
+  await expect(dialog).toHaveCount(0, { timeout: 15_000 });
+}
+
+/**
+ * Spec 11: waits on My exports until the newest export is ready, downloads it and checks the file name.
+ * @param {import('@playwright/test').Page} page
+ * @param {RegExp} name
+ */
+export async function downloadLatestExport(page, name) {
+  const main = page.locator('main#main');
+  await expect
+    .poll(
+      async () => {
+        await open(page, '/reports/exports');
+        await expect(main.locator('app-data-table[aria-busy="true"], app-data-table [aria-busy="true"]')).toHaveCount(
+          0,
+        );
+        return main.getByRole('button', { name: 'Download' }).count();
+      },
+      { timeout: 60_000, intervals: [1_000, 2_000, 5_000] },
+    )
+    .toBeGreaterThan(0);
+  const download = page.waitForEvent('download', { timeout: 30_000 });
+  await main.getByRole('button', { name: 'Download' }).first().click();
+  expect((await download).suggestedFilename()).toMatch(name);
 }

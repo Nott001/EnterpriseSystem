@@ -88,7 +88,7 @@ final class UsersController
     {
         $record = $this->find($id);
         $this->assertIfMatch($request, $this->userEtag($record));
-        /** @var array{display_name?: string, email?: string|null} $input */
+        /** @var array{display_name?: string, email?: string|null, employee_id?: string|null, reason?: string|null} $input */
         $input = $request->validated();
 
         return $this->userResponse($admin->update($record, $record->version, $input, $this->actor()));

@@ -161,7 +161,7 @@ resource "aws_ssm_parameter" "config" {
     "host/RUNTIME_ROLE_ARN"  = module.iam.role_arns.runtime
     "host/ACME_EMAIL"        = var.alert_email
     "host/ENV_NAME"          = var.env
-    # ADR 035: which edge nginx trusts, and where it reads the SPA and product images when Cloudflare is in front.
+    # ADR 036: which edge nginx trusts, and where it reads the SPA and product images when Cloudflare is in front.
     "host/EDGE"         = var.edge
     "host/WEB_ORIGIN"   = "https://${module.storage.buckets["web"].name}.s3.${local.region}.amazonaws.com"
     "host/MEDIA_ORIGIN" = "https://${module.storage.buckets["media"].name}.s3.${local.region}.amazonaws.com"

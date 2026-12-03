@@ -178,7 +178,7 @@ check "restore drill: audit chain of a chosen database" runuser -u erp -- bash -
 refute "restore drill: the chosen database is the one that is read" runuser -u erp -- bash -c "$drill" sh nowhere.internal
 refute "no secret in any log" grep -rqF -e rootpw-for-test -e "$(cat /stub/params/app/DB_PASSWORD)" -e "$VERIFY" /var/log /tmp/d.out
 
-section "edge: cloudflare (ADR 035)"
+section "edge: cloudflare (ADR 036)"
 # The SPA and two media objects in the S3 stand-in; anonymous reads stand in for the gateway endpoint condition.
 # shellcheck disable=SC2016 # PHP, not shell
 AWS_ACCESS_KEY_ID=testuser AWS_SECRET_ACCESS_KEY=testpassword php -r '

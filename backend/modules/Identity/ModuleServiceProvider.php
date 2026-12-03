@@ -13,6 +13,7 @@ use Modules\Identity\Application\Auth\PasswordResetService;
 use Modules\Identity\Application\Auth\SupervisorCheck;
 use Modules\Identity\Application\Users\EmployeeAccountDisabler;
 use Modules\Identity\Application\Users\SendsPasswordResetLink;
+use Modules\Identity\Contracts\AccessReviewSource;
 use Modules\Identity\Contracts\AccountSecurity;
 use Modules\Identity\Contracts\Authorizer;
 use Modules\Identity\Contracts\CurrentUser;
@@ -30,6 +31,7 @@ use Modules\Identity\Infrastructure\Console\CreateSuperAdminCommand;
 use Modules\Identity\Infrastructure\Console\PurgeIdentityDataCommand;
 use Modules\Identity\Infrastructure\Console\TestLoginCommand;
 use Modules\Identity\Infrastructure\Console\TestMfaCommand;
+use Modules\Identity\Infrastructure\DatabaseAccessReviewSource;
 use Modules\Identity\Infrastructure\DatabaseAccountSecurity;
 use Modules\Identity\Infrastructure\DatabaseUserDirectory;
 use Modules\Identity\Infrastructure\InMemoryUserAccountExtensionSlot;
@@ -63,6 +65,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         UserDirectory::class => DatabaseUserDirectory::class,
         SupervisorCredentials::class => SupervisorCheck::class,
         AccountSecurity::class => DatabaseAccountSecurity::class,
+        AccessReviewSource::class => DatabaseAccessReviewSource::class,
     ];
 
     public function register(): void

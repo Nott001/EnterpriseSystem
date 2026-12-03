@@ -1,6 +1,6 @@
 # First apply on AWS (owner)
 
-Builds the disposable preview (ADR 032). Synthetic data only. Commands run on the owner's machine with Terraform 1.11 or later and the AWS CLI v2. Read [ADR 033](../adr/033-aws-free-tier.md) again on the day: the Free plan terms change. [ADR 035](../adr/035-cloudflare-edge-and-account-setup.md) records what the first apply found.
+Builds the disposable preview (ADR 032). Synthetic data only. Commands run on the owner's machine with Terraform 1.11 or later and the AWS CLI v2. Read [ADR 033](../adr/033-aws-free-tier.md) again on the day: the Free plan terms change. [ADR 036](../adr/036-cloudflare-edge-and-account-setup.md) records what the first apply found.
 
 ## 1. Account (INF-04)
 
@@ -74,7 +74,7 @@ If it stops midway, run it again with `secrets_version` raised by one. Passwords
 
 Add the rest of the `cloudflare_records` output in Cloudflare as **DNS only**. If the zone already has a CAA record for the root name, add Amazon and Let's Encrypt to it.
 
-## 5a. Cloudflare in front (`edge = "cloudflare"`, ADR 035)
+## 5a. Cloudflare in front (`edge = "cloudflare"`, ADR 036)
 
 The default while CloudFront is unavailable. Terraform then makes no distribution; the host serves the SPA and product images itself.
 

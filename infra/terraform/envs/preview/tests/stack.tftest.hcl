@@ -196,7 +196,7 @@ run "cloudfront_edge" {
   }
 }
 
-# ADR 035: Cloudflare in front while AWS has not verified the account for CloudFront.
+# ADR 036: Cloudflare in front while AWS has not verified the account for CloudFront.
 run "cloudflare_edge" {
   command = apply
   variables {
@@ -211,7 +211,7 @@ run "cloudflare_edge" {
       "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
       "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
     ])
-    error_message = "INF-03 (ADR 035): 443 only from Cloudflare's published IPv4 ranges."
+    error_message = "INF-03 (ADR 036): 443 only from Cloudflare's published IPv4 ranges."
   }
   assert {
     condition     = toset(keys(module.storage.edge_read)) == toset(["web", "media"]) && alltrue([for k, s in module.storage.edge_read : s.sid == "EdgeRead" && s.vpce == "vpce-0123456789abcdef0"])

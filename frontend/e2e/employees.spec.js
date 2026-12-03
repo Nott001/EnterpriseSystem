@@ -16,6 +16,8 @@ import {
   firstSignIn,
   open,
   reauthIfAsked,
+  reauthUntilClosed,
+  downloadLatestExport,
   runUsername,
 } from './helpers.js';
 
@@ -135,21 +137,16 @@ test('HR registers, reveals, edits, exports and archives an employee', async ({
   await expect(otherMain.getByRole('button', { name: 'Reload' })).toBeVisible();
   await other.close();
 
-  // 6. Export with a reason.
+  // 6. Export with a reason, through the spec 11 export pipeline: queued, then downloaded from My exports.
   await open(page, '/people/employees');
   await expect(main.locator('h1')).toHaveText('Employees');
   await expectPageBaseline(page);
   await main.getByRole('button', { name: 'Export CSV' }).click();
-  dialog = page.getByRole('dialog', { name: 'Export employees' });
+  dialog = page.getByRole('dialog', { name: 'Export CSV: Employees' });
   await dialog.getByRole('textbox', { name: /^Reason/ }).fill('Quarterly headcount check (synthetic).');
-  const download = page.waitForEvent('download', { timeout: 30_000 });
-  await dialog.getByRole('button', { name: 'Download' }).click();
-  const stepUp = page.getByRole('dialog', { name: "Confirm it's you" });
-  if ((await Promise.race([download.then(() => 'done'), stepUp.waitFor().then(() => 'step-up')])) === 'step-up') {
-    await stepUp.getByLabel('Password').fill(HR_PASSWORD);
-    await stepUp.getByRole('button', { name: 'Confirm' }).click();
-  }
-  expect((await download).suggestedFilename()).toMatch(/^employees-.*\.csv$/);
+  await dialog.getByRole('button', { name: 'Start export' }).click();
+  await reauthUntilClosed(page, HR_PASSWORD, dialog);
+  await downloadLatestExport(page, /^employees-directory-.*\.csv$/);
 
   // 7. Archive.
   await page.goto(profileUrl);

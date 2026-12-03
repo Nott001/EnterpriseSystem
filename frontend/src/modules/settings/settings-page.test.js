@@ -53,10 +53,10 @@ describe('settings page', () => {
     document.body.replaceChildren();
   });
 
-  it('opens the tab named in the URL and offers the five groups', async () => {
+  it('opens the tab named in the URL and offers every group', async () => {
     const { container } = await renderSettings({ group: 'security' });
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
-    expect(tabs).toEqual(['Company', 'Regional', 'Security', 'Privacy', 'POS']);
+    expect(tabs).toEqual(['Company', 'Regional', 'Security', 'Privacy', 'POS', 'Payroll']);
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Security');
     expect(panel(container, 'security').closest('[role="tabpanel"]')?.hidden).toBe(false);
   });
@@ -416,5 +416,17 @@ describe('privacy notice editor', () => {
     const { container } = await renderSettings({ group: 'privacy', renderHtml });
     expect(renderHtml).toHaveBeenCalledWith('<h1>Notice</h1><p>We keep your data safe.</p>');
     expect(panel(container, 'privacy').querySelector('.rendered')).not.toBeNull();
+  });
+
+  it('shows the payroll tab with named other-deduction labels and the weekend rule', async () => {
+    const { container } = await renderSettings({ group: 'payroll' });
+    const label = field(panel(container, 'payroll'), 'other_deduction_label_1');
+    expect(label.value).toBe('Canteen');
+    expect(label.closest('app-form-field').getAttribute('label')).toBe('Other deduction 1 name');
+    const weekend = field(panel(container, 'payroll'), 'weekend_pay_date');
+    expect(Array.from(weekend.options).map((o) => o.textContent)).toEqual([
+      'Move to the Friday before',
+      'Keep the date',
+    ]);
   });
 });

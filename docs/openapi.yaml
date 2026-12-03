@@ -30,11 +30,11 @@ tags:
   - name: Identity
     description: My Account, user administration and roles (spec 05).
   - name: Audit
-    description: The read-only audit log viewer, chain verification and CSV export (spec 06).
+    description: The read-only audit log viewer and chain verification (spec 06). Its CSV export moved to the export pipeline (spec 11).
   - name: Privacy
     description: Privacy notice acknowledgment (spec 06).
   - name: Reporting
-    description: The dashboard (spec 06).
+    description: The dashboard (spec 06), reports, the export pipeline and access reviews (spec 11).
   - name: Settings
     description: System settings, the company logo and the privacy notice (spec 06).
   - name: Employees
@@ -43,6 +43,8 @@ tags:
     description: POS builder - products, profiles, pages, publishing, discount types and terminals (spec 08).
   - name: POS
     description: Endpoints cashiers call at a terminal (spec 08 onward).
+  - name: Payroll
+    description: Rule sets, pay periods, pay runs, loans and payslips (spec 10).
 security:
   - cookieAuth: []
 paths:
@@ -1401,77 +1403,6 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
-  /audit-logs/export:
-    post:
-      operationId: exportAuditLogs
-      tags:
-      - Audit
-      summary: Download the filtered audit rows as CSV.
-      description: |
-        Same filters as the list, as a JSON body. More than 10,000 matching rows is refused with 422
-        EXPORT_TOO_LARGE; the file is never cut short. Columns: occurred_at, id, actor_id, actor_name, actor_roles,
-        action, subject_type, subject_id, outcome, ip, trace_id, reason (no changes, no hashes). A cell that starts
-        with = + - @, a tab or a carriage return gets a leading apostrophe (VAL-06). Recorded as `audit.exported`.
-      x-permission: audit.read + reauth
-      x-rate-limit: exports
-      x-audited: true
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              properties:
-                from: {type: string, format: date-time}
-                to: {type: string, format: date-time}
-                actor: {type: string, maxLength: 64, description: 'Username.'}
-                module: {type: string, maxLength: 64}
-                action: {type: string, maxLength: 64}
-                subject_type: {type: string, maxLength: 64}
-                subject_id:
-                  $ref: '#/components/schemas/Ulid'
-                outcome: {type: string, enum: [success, denied, failed]}
-                ip: {type: string, maxLength: 45}
-            example: {from: '2026-11-01T00:00:00+08:00', to: '2026-12-01T00:00:00+08:00', module: auth}
-      responses:
-        '200':
-          description: 'The CSV file, sent as an attachment named audit-log-<yyyymmddThhmmssZ>.csv (UTC).'
-          headers:
-            Content-Disposition:
-              schema: {type: string}
-          content:
-            text/csv:
-              schema: {type: string}
-              example: "occurred_at,id,actor_id,actor_name,actor_roles,action,subject_type,subject_id,outcome,ip,trace_id,reason\r\n"
-        '401':
-          description: Not signed in, or step-up re-authentication is needed (REAUTH_REQUIRED).
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          description: Invalid filters, or EXPORT_TOO_LARGE.
-          content:
-            application/problem+json:
-              schema:
-                oneOf:
-                - $ref: '#/components/schemas/ValidationProblem'
-                - $ref: '#/components/schemas/Problem'
-              example:
-                type: https://erp.example.test/problems/export-too-large
-                title: This action breaks a business rule.
-                status: 422
-                detail: This export has 12,345 rows; the limit is 10,000. Narrow the date range.
-                instance: /api/v1/audit-logs/export
-                code: EXPORT_TOO_LARGE
-                trace_id: 01JD5Z8Q3N4M6P7R8S9T0V1W2X
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/InternalError'
   /me/privacy-acknowledgment:
     get:
       operationId: getMyPrivacyAcknowledgment
@@ -1570,7 +1501,9 @@ paths:
       - Reporting
       summary: The dashboard widgets I may see.
       description: |
-        Widgets in registry order, filtered by permission: `security` (self.profile) and `system` (settings.read).
+        Widgets in registry order, filtered by permission: `security` (self.profile), `system` (settings.read),
+        `today_sales` and `top_products` (reports.sales, within my terminals), `payroll_status` (reports.payroll),
+        `headcount` (reports.employees) and `pending_actions` (dashboard.view; items depend on my permissions).
         Each widget's data is cached for 60 seconds per user.
       x-permission: dashboard.view
       x-rate-limit: api
@@ -1592,7 +1525,7 @@ paths:
                       properties:
                         key: {type: string, example: security}
                         data:
-                          oneOf:
+                          anyOf:
                           - title: security
                             type: object
                             required: [mfa_enrolled, mfa_required, previous_login_at, previous_login_ip, active_sessions]
@@ -1615,6 +1548,9 @@ paths:
                                   valid: {type: boolean}
                                   checked: {type: integer, minimum: 0}
                               failed_jobs: {type: integer, minimum: 0}
+                          - title: other
+                            type: object
+                            description: today_sales, top_products, payroll_status, headcount or pending_actions (spec 11 §5).
               example:
                 data:
                 - key: security
@@ -1630,6 +1566,1661 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
   # --- end Spec 06 (Agent B) ---
+  # Reporting (spec 11): reports, exports and access reviews. Every report needs its reports.* permission;
+  # money is integer centavos, dates are Manila business days, and responses are `Cache-Control: no-store`.
+  /reports/sales/transactions:
+    get:
+      operationId: listSalesTransactions
+      tags: [Reporting]
+      summary: Sales and voided sales, one row per receipt.
+      description: |
+        Live from the Sales module (not a projection). Filter by receipt number, status, product or discount code. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[profile]
+          in: query
+          description: Profile ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[cashier]
+          in: query
+          description: Cashier user ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[product]
+          in: query
+          description: Product ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[discount]
+          in: query
+          description: Discount code.
+          schema: {type: string, maxLength: 100}
+        - name: filter[status]
+          in: query
+          description: Sale status.
+          schema: {type: string, enum: [completed, voided]}
+        - name: filter[receipt_no]
+          in: query
+          description: Receipt number.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/daily:
+    get:
+      operationId: reportSalesDaily
+      tags: [Reporting]
+      summary: Sales per business day.
+      description: |
+        From `rpt_sales_daily`. Business days are Asia/Manila. A void reverses its sale's own day; a refund counts on the refund's day. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[profile]
+          in: query
+          description: Profile ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[cashier]
+          in: query
+          description: Cashier user ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/by-product:
+    get:
+      operationId: reportSalesByProduct
+      tags: [Reporting]
+      summary: Sales per product.
+      description: |
+        From `rpt_sales_product_daily`, with refunds per product. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[profile]
+          in: query
+          description: Profile ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/by-page:
+    get:
+      operationId: reportSalesByPage
+      tags: [Reporting]
+      summary: Sales per POS page.
+      description: |
+        From `rpt_sales_product_daily`, grouped by the page the item was sold from. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[profile]
+          in: query
+          description: Profile ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/by-profile:
+    get:
+      operationId: reportSalesByProfile
+      tags: [Reporting]
+      summary: Sales per selling profile.
+      description: |
+        From `rpt_sales_daily`. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[cashier]
+          in: query
+          description: Cashier user ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/by-cashier:
+    get:
+      operationId: reportSalesByCashier
+      tags: [Reporting]
+      summary: Sales per cashier.
+      description: |
+        From `rpt_sales_daily`. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[profile]
+          in: query
+          description: Profile ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/by-terminal:
+    get:
+      operationId: reportSalesByTerminal
+      tags: [Reporting]
+      summary: Sales per terminal.
+      description: |
+        From `rpt_sales_daily`. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[profile]
+          in: query
+          description: Profile ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[cashier]
+          in: query
+          description: Cashier user ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/discounts:
+    get:
+      operationId: reportSalesDiscounts
+      tags: [Reporting]
+      summary: Discounts by type, or the discounted lines.
+      description: |
+        `filter[view]=types` (default) sums per discount type; `lines` lists each discounted line with its reference masked. Full references appear only in an export with `sales.read_discount_references`. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[discount]
+          in: query
+          description: Discount code.
+          schema: {type: string, maxLength: 100}
+        - name: filter[view]
+          in: query
+          description: Which view of the report.
+          schema: {type: string, enum: [types, lines]}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/payments:
+    get:
+      operationId: reportSalesPayments
+      tags: [Reporting]
+      summary: Payments by method, or the payment references.
+      description: |
+        `filter[view]=methods` (default) sums net of change per method; `references` lists each non-cash payment with its reference. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[method]
+          in: query
+          description: Payment method.
+          schema: {type: string, enum: [CASH, CARD_EXTERNAL, EWALLET_EXTERNAL]}
+        - name: filter[view]
+          in: query
+          description: Which view of the report.
+          schema: {type: string, enum: [methods, references]}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/voids-refunds:
+    get:
+      operationId: reportSalesVoidsRefunds
+      tags: [Reporting]
+      summary: Voids and refunds with who authorised them.
+      description: |
+        One row per void or refund in the range, with the authorising supervisor's name. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+        - name: filter[cashier]
+          in: query
+          description: Cashier user ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/readings:
+    get:
+      operationId: reportSalesReadings
+      tags: [Reporting]
+      summary: X and Z readings.
+      description: |
+        Readings printed in the range, from the Sales module. A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/sales/heatmap:
+    get:
+      operationId: reportSalesHeatmap
+      tags: [Reporting]
+      summary: Sale counts by weekday and hour.
+      description: |
+        One row per weekday with `h00`…`h23` sale counts (Asia/Manila hours). A Supervisor without `reports.sales_all` sees only their assigned terminals.
+        The range is `filter[preset]` (today, this_cutoff, this_month, last_month) or `filter[from]`/`filter[to]`
+        (at most 366 days; otherwise 422 INVALID_DATE_RANGE).
+      x-permission: reports.sales
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[terminal]
+          in: query
+          description: Terminal ULID. Outside my terminals → 403 TERMINAL_OUT_OF_SCOPE.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {date: '2026-11-03', sale_count: 2, qty: 3, gross_centavos: 26200, discount_centavos: 4700, net_centavos: 21500, vatable_centavos: 12054, vat_centavos: 1446, vat_exempt_centavos: 8000, void_count: 0, void_centavos: 0, refund_count: 0, refund_centavos: 0}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {sale_count: 2, net_centavos: 21500}
+                  range: {preset: custom, from: '2026-11-03', to: '2026-11-03'}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/employees/list:
+    get:
+      operationId: reportEmployeeList
+      tags: [Reporting]
+      summary: The employee list report.
+      description: Employees with their department, position, status and whether a user account is linked. No government IDs.
+      x-permission: reports.employees
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - name: filter[q]
+          in: query
+          description: Name or employee number.
+          schema: {type: string, maxLength: 100}
+        - name: filter[status]
+          in: query
+          description: Record status.
+          schema: {type: string, maxLength: 100}
+        - name: filter[employment_status]
+          in: query
+          description: Employment status.
+          schema: {type: string, maxLength: 100}
+        - name: filter[department]
+          in: query
+          description: Department ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[position]
+          in: query
+          description: Position ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[city]
+          in: query
+          description: City.
+          schema: {type: string, maxLength: 100}
+        - name: filter[province]
+          in: query
+          description: Province.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {id: 01KB0EMP000000000000000001, employee_no: E-0001, display_name: 'Cruz, Ana', department: Kitchen, position: Cook, status: active, employment_status: regular, date_hired: '2025-06-02', city: Quezon City, province: Metro Manila, account_linked: true}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/employees/headcount:
+    get:
+      operationId: reportHeadcount
+      tags: [Reporting]
+      summary: Headcount, hires and separations by department.
+      description: From the daily headcount snapshot. `meta.series` holds the daily total for the range.
+      x-permission: reports.employees
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/ReportPreset'
+        - $ref: '#/components/parameters/ReportFrom'
+        - $ref: '#/components/parameters/ReportTo'
+        - name: filter[department]
+          in: query
+          description: Department ULID.
+          schema: {type: string, maxLength: 100}
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {department_id: 01KB0DEP000000000000000001, department: Kitchen, headcount_start: 5, headcount_end: 4, hires: 0, separations: 1}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {headcount_start: 5, headcount_end: 4, hires: 0, separations: 1}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /reports/payroll/runs:
+    get:
+      operationId: reportPayrollRuns
+      tags: [Reporting]
+      summary: Released pay runs in a year.
+      description: One row per released run with a pay date in the year, newest first, with its totals. The register page chooses a run from it.
+      x-permission: reports.payroll
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Year; default this year.
+          schema: {type: string, pattern: '^(19|20)[0-9]{2}$'}
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of runs, with `meta.totals` over the year.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {run_id: 01KB0RNN000000000000000001, period_code: 2026-11-A, pay_date: '2026-11-15', entries: 30, gross_centavos: 45000000, total_deductions_centavos: 5400000, net_centavos: 39600000}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {entries: 30, gross_centavos: 45000000, total_deductions_centavos: 5400000, net_centavos: 39600000}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/payroll/register:
+    get:
+      operationId: reportPayrollRegister
+      tags: [Reporting]
+      summary: The register of a released pay run.
+      description: One row per entry. A run that is not released → 404 PAY_RUN_NOT_FOUND.
+      x-permission: reports.payroll
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: run_id
+          in: query
+          required: true
+          description: Pay run ULID.
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - name: filter[employee]
+          in: query
+          description: Employee ULID.
+          schema: {type: string, maxLength: 100}
+        - name: filter[department]
+          in: query
+          description: Department name.
+          schema: {type: string, maxLength: 100}
+        - name: filter[position]
+          in: query
+          description: Position title.
+          schema: {type: string, maxLength: 100}
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {entry_id: 01KB0ENT000000000000000001, employee_id: 01KB0EMP000000000000000001, employee_no: E-0001, employee_name: 'Cruz, Ana', department_name: Kitchen, position_title: Cook, gross_centavos: 1500000, net_centavos: 1320000}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {entries: 1, gross_centavos: 1500000, net_centavos: 1320000}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /reports/payroll/history:
+    get:
+      operationId: reportPayrollHistory
+      tags: [Reporting]
+      summary: An employee's released pay in a year.
+      description: Newest first; the totals are the year to date.
+      x-permission: reports.payroll
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: employee_id
+          in: query
+          required: true
+          description: Employee ULID.
+          schema: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+        - name: year
+          in: query
+          required: false
+          description: Year; default this year.
+          schema: {type: string, pattern: '^(19|20)[0-9]{2}$'}
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {entry_id: 01KB0ENT000000000000000001, run_id: 01KB0RNN000000000000000001, period_code: 2026-11-A, pay_date: '2026-11-15', employee_no: E-0001, employee_name: 'Cruz, Ana', gross_centavos: 1500000, net_centavos: 1320000}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {entries: 1, gross_centavos: 1500000, net_centavos: 1320000}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/payroll/remittances:
+    get:
+      operationId: reportPayrollRemittances
+      tags: [Reporting]
+      summary: Contributions and tax to remit for a month.
+      description: Per employee for the pay dates in the month. Government IDs are masked; full IDs appear only in an export with `employees.read_sensitive` or `employees.read_pay_ids`.
+      x-permission: reports.payroll
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: Month such as 2026-11.
+          schema: {type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$'}
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {employee_id: 01KB0EMP000000000000000001, employee_no: E-0001, employee_name: 'Cruz, Ana', entries: 2, gross_centavos: 3000000, sss_centavos: 75000, philhealth_centavos: 75000, pagibig_centavos: 20000, tax_centavos: 120000, net_centavos: 2640000, government_ids: {sss: '•••••••789-2', tin: '•••-•••-789', philhealth: '•••••••789-2', pagibig: '••••-••••-0001'}}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {entries: 2, gross_centavos: 3000000}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/payroll/ytd:
+    get:
+      operationId: reportPayrollYearToDate
+      tags: [Reporting]
+      summary: Year-to-date pay per employee (BIR 2316 preparation).
+      description: Gross, non-taxable contributions, taxable pay and tax withheld per employee for the year.
+      x-permission: reports.payroll
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: year
+          in: query
+          required: false
+          description: Year; default this year.
+          schema: {type: string, pattern: '^(19|20)[0-9]{2}$'}
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: One page of rows, with `meta.totals` over every matching row.
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'no-store, private'}
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportPage'
+              example:
+                data:
+                - {employee_id: 01KB0EMP000000000000000001, employee_no: E-0001, employee_name: 'Cruz, Ana', entries: 22, gross_centavos: 33000000, non_taxable_contributions_centavos: 1870000, taxable_centavos: 31130000, tax_centavos: 2640000}
+                meta:
+                  page: {number: 1, size: 25, total: 1, total_pages: 1}
+                  totals: {entries: 22, gross_centavos: 33000000}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/access-reviews:
+    get:
+      operationId: listAccessReviews
+      tags: [Reporting]
+      summary: Past and current access reviews.
+      description: Newest first. `meta.due` is true when no review was signed off in the review interval (90 days by default).
+      x-permission: audit.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The reviews.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AccessReviewSummary'
+                  meta:
+                    type: object
+                    required: [page, due]
+                    properties:
+                      page:
+                        $ref: '#/components/schemas/ReportPageInfo'
+                      due: {type: boolean}
+              example:
+                data: []
+                meta: {page: {number: 1, size: 25, total: 0, total_pages: 0}, due: true}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: startAccessReview
+      tags: [Reporting]
+      summary: Start an access review.
+      description: Snapshots every user account with its roles, last sign-in and linked employee, and flags active accounts of separated or missing employees. One review in progress at a time (409 ACCESS_REVIEW_IN_PROGRESS). Audited as `access_review.started`.
+      x-permission: audit.read
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '201':
+          description: The new review.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AccessReview'
+              example:
+                data:
+                  id: 01KB0ARV000000000000000001
+                  status: in_progress
+                  version: 1
+                  started_by: 01KB0SRR000000000000000001
+                  started_at: '2026-12-01T01:00:00.000Z'
+                  signed_off_by: null
+                  signed_off_at: null
+                  item_count: 1
+                  pending_count: 1
+                  flagged_count: 1
+                  items:
+                  - user_id: 01KB0SRR000000000000000002
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
+                    flags: [separated_employee]
+                    decision: pending
+                    comment: null
+                    decided_by: null
+                    decided_at: null
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/access-reviews/{review}:
+    get:
+      operationId: getAccessReview
+      tags: [Reporting]
+      summary: One access review with its items.
+      description: The ETag is required by the decision and sign-off calls.
+      x-permission: audit.read
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: review
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: The review.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AccessReview'
+              example:
+                data:
+                  id: 01KB0ARV000000000000000001
+                  status: in_progress
+                  version: 1
+                  started_by: 01KB0SRR000000000000000001
+                  started_at: '2026-12-01T01:00:00.000Z'
+                  signed_off_by: null
+                  signed_off_at: null
+                  item_count: 1
+                  pending_count: 1
+                  flagged_count: 1
+                  items:
+                  - user_id: 01KB0SRR000000000000000002
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
+                    flags: [separated_employee]
+                    decision: pending
+                    comment: null
+                    decided_by: null
+                    decided_at: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: decideAccessReviewItems
+      tags: [Reporting]
+      summary: Record keep, change or disable decisions.
+      description: |
+        Up to 200 decisions a call. A reviewer can't decide their own account (422 ACCESS_REVIEW_SELF_DECISION);
+        change and disable need a comment (422 ACCESS_REVIEW_COMMENT_REQUIRED). A decision here is recorded only; the
+        account is changed in user administration. Audited as `access_review.items_decided`.
+      x-permission: audit.read
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: review
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Ulid'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [user_id, decision]
+                    properties:
+                      user_id:
+                        $ref: '#/components/schemas/Ulid'
+                      decision: {type: string, enum: [keep, change, disable]}
+                      comment: {type: ['string', 'null'], maxLength: 500}
+            example:
+              items:
+              - {user_id: 01KB0SRR000000000000000002, decision: disable, comment: Separated on 2026-11-28.}
+      responses:
+        '200':
+          description: The review after the decisions.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AccessReview'
+              example:
+                data:
+                  id: 01KB0ARV000000000000000001
+                  status: in_progress
+                  version: 1
+                  started_by: 01KB0SRR000000000000000001
+                  started_at: '2026-12-01T01:00:00.000Z'
+                  signed_off_by: null
+                  signed_off_at: null
+                  item_count: 1
+                  pending_count: 1
+                  flagged_count: 1
+                  items:
+                  - user_id: 01KB0SRR000000000000000002
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
+                    flags: [separated_employee]
+                    decision: pending
+                    comment: null
+                    decided_by: null
+                    decided_at: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/access-reviews/{review}/sign-off:
+    post:
+      operationId: signOffAccessReview
+      tags: [Reporting]
+      summary: Sign off a completed access review.
+      description: Needs every item decided (422 ACCESS_REVIEW_INCOMPLETE) and a fresh step-up. A signed-off review can't change again (409 ACCESS_REVIEW_SIGNED_OFF). Audited as `access_review.signed_off`.
+      x-permission: audit.read + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: review
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Ulid'
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The signed-off review.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AccessReview'
+              example:
+                data:
+                  id: 01KB0ARV000000000000000001
+                  status: in_progress
+                  version: 1
+                  started_by: 01KB0SRR000000000000000001
+                  started_at: '2026-12-01T01:00:00.000Z'
+                  signed_off_by: null
+                  signed_off_at: null
+                  item_count: 1
+                  pending_count: 1
+                  flagged_count: 1
+                  items:
+                  - user_id: 01KB0SRR000000000000000002
+                    snapshot: {user_ulid: 01KB0SRR000000000000000002, username: cash.one, display_name: Cash One, status: active, roles: [CASHIER], permission_count: 6, privileged: false, mfa_enrolled: false, last_login_at: '2026-11-30T02:00:00.000Z', employee_ulid: 01KB0EMP000000000000000001, last_role_change_at: null, employee_status: separated}
+                    flags: [separated_employee]
+                    decision: pending
+                    comment: null
+                    decided_by: null
+                    decided_at: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/exports:
+    get:
+      operationId: listMyExports
+      tags: [Reporting]
+      summary: My exports.
+      description: Only the caller's own exports, newest first. Files expire 24 hours after they are ready.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - $ref: '#/components/parameters/PageNumber'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The exports.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ReportExport'
+                  meta:
+                    type: object
+                    required: [page]
+                    properties:
+                      page:
+                        $ref: '#/components/schemas/ReportPageInfo'
+              example:
+                data: []
+                meta: {page: {number: 1, size: 25, total: 0, total_pages: 0}}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: requestExport
+      tags: [Reporting]
+      summary: Request a CSV or print export of a report.
+      description: |
+        `report` is a registered export key such as `sales.daily`, `payroll.remittances`, `employees.directory`,
+        `audit.logs` or `access.review`; `params` are that report's filters (a relative range is fixed to dates).
+        Needs the report's own permission, a fresh step-up and a reason. Sensitive columns need their extra
+        permission (403). Limits: CSV 100,000 rows, print 5,000 (422 EXPORT_TOO_LARGE). A CSV is queued (202) and
+        built in the background with formula cells escaped; a print export (`pdf`) is ready at once (201) and
+        read through `/rows`. Audited as `report.exported` with the reason.
+      x-permission: authenticated + reauth
+      x-rate-limit: exports
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [report, format, reason]
+              properties:
+                report: {type: string, maxLength: 64}
+                format: {type: string, enum: [csv, pdf]}
+                reason: {type: string, maxLength: 255}
+                params:
+                  type: object
+                  additionalProperties:
+                    oneOf:
+                    - {type: ['string', 'null'], maxLength: 100}
+                    - type: object
+                      additionalProperties: {type: ['string', 'null'], maxLength: 100}
+                columns:
+                  type: array
+                  maxItems: 100
+                  uniqueItems: true
+                  items: {type: string, maxLength: 64}
+            example: {report: sales.daily, format: csv, reason: Month-end close, params: {filter: {from: '2026-11-01', to: '2026-11-30'}}}
+      responses:
+        '202':
+          description: A CSV export, queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReportExport'
+              example:
+                data:
+                  id: 01KB0EXP000000000000000001
+                  report: sales.daily
+                  format: csv
+                  status: queued
+                  row_count: null
+                  columns: [date, sale_count, net_centavos]
+                  params: {from: '2026-11-01', to: '2026-11-30'}
+                  reason: Month-end close
+                  error: null
+                  created_at: '2026-12-01T01:00:00.000Z'
+                  expires_at: null
+        '201':
+          description: A print export, ready.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReportExport'
+              example:
+                data:
+                  id: 01KB0EXP000000000000000001
+                  report: sales.daily
+                  format: csv
+                  status: queued
+                  row_count: null
+                  columns: [date, sale_count, net_centavos]
+                  params: {from: '2026-11-01', to: '2026-11-30'}
+                  reason: Month-end close
+                  error: null
+                  created_at: '2026-12-01T01:00:00.000Z'
+                  expires_at: null
+        '401':
+          description: Not signed in, or step-up re-authentication is needed (REAUTH_REQUIRED).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/exports/{export}:
+    get:
+      operationId: getMyExport
+      tags: [Reporting]
+      summary: One of my exports.
+      description: Another user's export → 404 EXPORT_NOT_FOUND.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: export
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: The export.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReportExport'
+              example:
+                data:
+                  id: 01KB0EXP000000000000000001
+                  report: sales.daily
+                  format: csv
+                  status: queued
+                  row_count: null
+                  columns: [date, sale_count, net_centavos]
+                  params: {from: '2026-11-01', to: '2026-11-30'}
+                  reason: Month-end close
+                  error: null
+                  created_at: '2026-12-01T01:00:00.000Z'
+                  expires_at: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/exports/{export}/download:
+    get:
+      operationId: downloadMyExport
+      tags: [Reporting]
+      summary: Download a ready CSV export.
+      description: Streams the file. Only the owner, only while it is ready and not expired (otherwise 404). Audited as `report.export_downloaded`.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: export
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: The CSV file, as an attachment named `<report>-<yyyymmddThhmmssZ>.csv`.
+          headers:
+            Content-Disposition:
+              schema: {type: string}
+          content:
+            text/csv:
+              schema: {type: string}
+              example: "date,sale_count,net_centavos\r\n2026-11-03,2,21500\r\n"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /reports/exports/{export}/rows:
+    get:
+      operationId: getMyPrintExportRows
+      tags: [Reporting]
+      summary: The rows of a print export, for the print view.
+      description: Only for a ready `pdf` export of the caller's (otherwise 404). Cells are formula-escaped strings; the print view adds a watermark with `exported_by` and `exported_at`.
+      x-permission: authenticated
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+        - name: export
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: The columns and rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [report, columns, rows, exported_by, exported_at]
+                    properties:
+                      report: {type: string}
+                      columns:
+                        type: array
+                        items: {type: string}
+                      rows:
+                        type: array
+                        items:
+                          type: array
+                          items: {type: string}
+                      exported_by: {type: string}
+                      exported_at: {type: string, format: date-time}
+              example:
+                data: {report: sales.daily, columns: [date, net_centavos], rows: [['2026-11-03', '21500']], exported_by: Sup One, exported_at: '2026-12-01T01:00:00.000Z'}
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   # Settings (spec 06, Task 5): schema-driven settings, the company logo and the privacy notice.
   /settings/schema:
     get:
@@ -2906,90 +4497,6 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
-          $ref: '#/components/responses/InternalError'
-  /employees/export:
-    get:
-      operationId: exportEmployees
-      tags:
-      - Employees
-      summary: Export employees as CSV (needs re-authentication).
-      description: The list filters plus columns[] and reason (1–500 characters, stored in the employee.exported audit row). A sensitive column needs the matching reveal permission and an explicit tick (ADR 028 item 12). More than 10,000 rows gives 422 EXPORT_TOO_LARGE. Every cell is guarded against CSV injection (VAL-06).
-      x-permission: reports.employees + reauth
-      x-rate-limit: exports
-      x-audited: true
-      parameters:
-      - name: reason
-        in: query
-        required: true
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 500
-      - name: columns[]
-        in: query
-        required: false
-        schema:
-          type: array
-          items:
-            type: string
-      - name: filter[q]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[gov_id]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[department]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[position]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[employment_status]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[status]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[city]
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: filter[province]
-        in: query
-        required: false
-        schema:
-          type: string
-      responses:
-        '200':
-          description: The CSV file.
-          content:
-            text/csv:
-              schema:
-                type: string
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '422':
-          $ref: '#/components/responses/ValidationFailed'
         '429':
           $ref: '#/components/responses/TooManyRequests'
         '500':
@@ -6601,6 +8108,1545 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /payroll/preview:
+    post:
+      operationId: previewPayroll
+      tags:
+      - Payroll
+      summary: Preview one pay entry.
+      description: 'Stateless (spec 10 §6): the full breakdown, nothing saved. With entry_id, the rule set and the cut-off 2 context come from that entry''s run.'
+      x-permission: payroll.prepare|payroll.rules.manage
+      x-rate-limit: api
+      x-audited: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rule_set_id:
+                  $ref: '#/components/schemas/Ulid'
+                entry_id:
+                  $ref: '#/components/schemas/Ulid'
+                cutoff_index:
+                  type:
+                  - integer
+                  - 'null'
+                  enum:
+                  - 1
+                  - 2
+                  - null
+                prior_cutoff:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    gross_centavos:
+                      type: integer
+                      minimum: 0
+                    basic_centavos:
+                      type: integer
+                      minimum: 0
+                    sss_centavos:
+                      type: integer
+                      minimum: 0
+                    philhealth_centavos:
+                      type: integer
+                      minimum: 0
+                    pagibig_centavos:
+                      type: integer
+                      minimum: 0
+                inputs:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    basic_rate_centavos:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000000
+                    honorarium_rate_centavos:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000000
+                    other_rate_centavos:
+                      type: integer
+                      minimum: 0
+                      maximum: 100000000
+                    basic_hours_x100:
+                      type: integer
+                      minimum: 0
+                      maximum: 99999
+                    honorarium_hours_x100:
+                      type: integer
+                      minimum: 0
+                      maximum: 99999
+                    other_hours_x100:
+                      type: integer
+                      minimum: 0
+                      maximum: 99999
+                    loans:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+                    savings:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+                    other_deductions:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+                    adjustments:
+                      type: array
+                      maxItems: 20
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          code:
+                            type: string
+                          label:
+                            type: string
+                          loan_id:
+                            type:
+                            - string
+                            - 'null'
+                          amount_centavos:
+                            type: integer
+                          note:
+                            type:
+                            - string
+                            - 'null'
+                          reference_entry_id:
+                            type:
+                            - string
+                            - 'null'
+                        required:
+                        - amount_centavos
+              required:
+              - inputs
+      responses:
+        '200':
+          description: Preview one pay entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/rule-sets:
+    get:
+      operationId: listPayrollRuleSets
+      tags:
+      - Payroll
+      summary: List rule sets.
+      description: By code, newest version first. Without definitions.
+      x-permission: payroll.rules.manage|reports.payroll|payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - active
+          - retired
+      responses:
+        '200':
+          description: List rule sets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPayrollRuleSet
+      tags:
+      - Payroll
+      summary: Create a draft rule set, new or cloned.
+      description: 'ADR 034 item 13: a clone takes the next version of its code, or version 1 of a new code. Validated (RULESET_INVALID_BRACKETS, RULESET_NON_MONOTONIC). Audited.'
+      x-permission: payroll.rules.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                from_id:
+                  $ref: '#/components/schemas/Ulid'
+                code:
+                  type: string
+                  pattern: ^[A-Z][A-Z0-9_]{0,31}$
+                name:
+                  type: string
+                  maxLength: 100
+                definition:
+                  type: object
+                  description: The rule-set definition (spec 10 §2.2); keys are checked strictly.
+      responses:
+        '201':
+          description: Create a draft rule set, new or cloned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/rule-sets/{ruleSet}:
+    parameters:
+    - name: ruleSet
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollRuleSet
+      tags:
+      - Payroll
+      summary: Get a rule set with its definition.
+      description: Returns an ETag.
+      x-permission: payroll.rules.manage|reports.payroll|payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a rule set with its definition.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updatePayrollRuleSet
+      tags:
+      - Payroll
+      summary: Edit a draft rule set.
+      description: Drafts only (409 RULESET_NOT_EDITABLE). If-Match required. Audited.
+      x-permission: payroll.rules.manage
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                definition:
+                  type: object
+      responses:
+        '200':
+          description: Edit a draft rule set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/rule-sets/{ruleSet}/activate:
+    parameters:
+    - name: ruleSet
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: activatePayrollRuleSet
+      tags:
+      - Payroll
+      summary: Activate a draft rule set.
+      description: Re-auth (AUTH-07). Retires the code's previously active version (ADR 034 item 12). Audited.
+      x-permission: payroll.rules.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                effective_from:
+                  type: string
+                  format: date
+              required:
+              - effective_from
+      responses:
+        '200':
+          description: Activate a draft rule set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/periods:
+    get:
+      operationId: listPayrollPeriods
+      tags:
+      - Payroll
+      summary: List pay periods.
+      description: With the run of each period, if any.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: filter[payroll_group]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SEMI_MONTHLY
+          - MONTHLY
+      - name: filter[year]
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: List pay periods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: generatePayrollPeriods
+      tags:
+      - Payroll
+      summary: Generate a year of pay periods.
+      description: 'Idempotent: 201 when periods were created, 200 when they all existed. Weekend pay dates follow the payroll setting. Audited.'
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                year:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2100
+                payroll_group:
+                  type: string
+                  enum:
+                  - SEMI_MONTHLY
+                  - MONTHLY
+              required:
+              - year
+              - payroll_group
+      responses:
+        '201':
+          description: Generate a year of pay periods.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/payslips/{payslip}:
+    parameters:
+    - name: payslip
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayslip
+      tags:
+      - Payroll
+      summary: Get a payslip.
+      description: Payroll staff and payroll report readers see any payslip; anyone else only their own (AC-03). Another employee's payslip is 404.
+      x-permission: payroll.prepare|payroll.approve|reports.payroll|self.payslips
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a payslip.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/loans:
+    get:
+      operationId: listPayrollLoans
+      tags:
+      - Payroll
+      summary: List loans and savings deposits.
+      description: Paged.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - name: filter[employee_id]
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - paused
+          - closed
+      - name: filter[type]
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: List loans and savings deposits.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPayrollLoan
+      tags:
+      - Payroll
+      summary: Create a loan or savings deposit.
+      description: The balance starts at the principal (ADR 034 items 7 and 9). Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                employee_id:
+                  $ref: '#/components/schemas/Ulid'
+                type:
+                  type: string
+                  enum:
+                  - sss_loan
+                  - pagibig_loan
+                  - salary_loan
+                  - faculty_savings_loan
+                  - other_loan
+                  - savings_deposit
+                principal_centavos:
+                  type: integer
+                  minimum: 0
+                amortization_centavos:
+                  type: integer
+                  minimum: 1
+                start_period_id:
+                  $ref: '#/components/schemas/Ulid'
+              required:
+              - employee_id
+              - type
+              - principal_centavos
+              - amortization_centavos
+              - start_period_id
+      responses:
+        '201':
+          description: Create a loan or savings deposit.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/loans/{loan}:
+    parameters:
+    - name: loan
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollLoan
+      tags:
+      - Payroll
+      summary: Get a loan with its ledger.
+      description: Returns an ETag.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a loan with its ledger.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updatePayrollLoan
+      tags:
+      - Payroll
+      summary: Edit a loan.
+      description: The principal until the first posting; then only amortization and status. The balance is never edited. If-Match required. Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                principal_centavos:
+                  type: integer
+                  minimum: 0
+                amortization_centavos:
+                  type: integer
+                  minimum: 1
+                status:
+                  type: string
+                  enum:
+                  - active
+                  - paused
+                  - closed
+      responses:
+        '200':
+          description: Edit a loan.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs:
+    get:
+      operationId: listPayrollRuns
+      tags:
+      - Payroll
+      summary: List pay runs.
+      description: Newest first, paged.
+      x-permission: payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - computed
+          - submitted
+          - approved
+          - released
+      - name: filter[payroll_group]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SEMI_MONTHLY
+          - MONTHLY
+      responses:
+        '200':
+          description: List pay runs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+                  links:
+                    $ref: '#/components/schemas/PageLinks'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: createPayrollRun
+      tags:
+      - Payroll
+      summary: Create a pay run.
+      description: One run per period (409 PAYRUN_EXISTS_FOR_PERIOD). The rule set is picked by date and group (ADR 034 item 12); another needs rule_set_override_reason (NO_RULESET_EFFECTIVE when none fits). Entries for everyone in the group employed during the period. Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                period_id:
+                  $ref: '#/components/schemas/Ulid'
+                rule_set_id:
+                  $ref: '#/components/schemas/Ulid'
+                rule_set_override_reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+              required:
+              - period_id
+      responses:
+        '201':
+          description: Create a pay run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollRun
+      tags:
+      - Payroll
+      summary: Get a pay run with a page of entries.
+      description: entries.data holds one page (page[number], page[size], q, filter[status], sort).
+      x-permission: payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - $ref: '#/components/parameters/PageNumber'
+      - $ref: '#/components/parameters/PageSize'
+      - $ref: '#/components/parameters/Sort'
+      - $ref: '#/components/parameters/Q'
+      - name: filter[status]
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - computed
+          - error
+      responses:
+        '200':
+          description: Get a pay run with a page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/sync-entries:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: syncPayrollRunEntries
+      tags:
+      - Payroll
+      summary: Add missing employees to a run.
+      description: DRAFT or COMPUTED only; adds, never removes; back to DRAFT (ADR 034 item 15). Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: Add missing employees to a run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/compute:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: computePayrollRun
+      tags:
+      - Payroll
+      summary: Compute a run.
+      description: All entries or entry_ids. Cut-off 2 needs the month's cut-off 1 run released (409 PRIOR_CUTOFF_NOT_RELEASED). Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                entry_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/Ulid'
+      responses:
+        '200':
+          description: Compute a run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/submit:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: submitPayrollRun
+      tags:
+      - Payroll
+      summary: Submit a computed run.
+      description: Every entry computed without errors (422 PAYRUN_HAS_ERRORS). Audited; emits PayRunSubmitted.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: Submit a computed run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/approve:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: approvePayrollRun
+      tags:
+      - Payroll
+      summary: Approve a submitted run.
+      description: Re-auth and Idempotency-Key. The approver must not have created, submitted or edited the run (403 PAYRUN_SOD_VIOLATION). Audited; emits PayRunApproved.
+      x-permission: payroll.approve + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Approve a submitted run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/reject:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: rejectPayrollRun
+      tags:
+      - Payroll
+      summary: Reject a submitted or approved run.
+      description: Re-auth; a reason; same SoD rule; back to DRAFT. Audited.
+      x-permission: payroll.approve + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 500
+              required:
+              - reason
+      responses:
+        '200':
+          description: Reject a submitted or approved run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/release:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    post:
+      operationId: releasePayrollRun
+      tags:
+      - Payroll
+      summary: Release an approved run.
+      description: Re-auth and Idempotency-Key; same SoD rule. Locks the run, posts the loan ledger once, publishes payslips. Audited; emits PayRunReleased.
+      x-permission: payroll.approve + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Release an approved run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /payroll/runs/{run}/entries/{entry}:
+    parameters:
+    - name: run
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    - name: entry
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Ulid'
+    get:
+      operationId: getPayrollEntry
+      tags:
+      - Payroll
+      summary: Get a pay entry with its lines.
+      description: Returns an ETag.
+      x-permission: payroll.prepare|payroll.approve
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: Get a pay entry with its lines.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updatePayrollEntry
+      tags:
+      - Payroll
+      summary: Edit a pay entry's inputs.
+      description: DRAFT or COMPUTED runs only; entry and run back to DRAFT; nobody edits their own entry (403 PAYRUN_SOD_VIOLATION). A rate change needs rate_change_reason; a changed loan deduction needs a reason (LOAN_AMOUNT_EXCEEDS_BALANCE). If-Match required. Audited.
+      x-permission: payroll.prepare
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                basic_rate_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                honorarium_rate_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                other_rate_centavos:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000000
+                basic_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                honorarium_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                other_hours_x100:
+                  type: integer
+                  minimum: 0
+                  maximum: 99999
+                rate_change_reason:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 255
+                loans:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      loan_id:
+                        $ref: '#/components/schemas/Ulid'
+                      amount_centavos:
+                        type: integer
+                      reason:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                    required:
+                    - loan_id
+                    - amount_centavos
+                other_deductions:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      code:
+                        type: string
+                        enum:
+                        - OTHER_1
+                        - OTHER_2
+                        - OTHER_3
+                        - OTHER_4
+                      amount_centavos:
+                        type: integer
+                        minimum: 0
+                      note:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                    required:
+                    - code
+                    - amount_centavos
+                adjustments:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      label:
+                        type: string
+                        maxLength: 100
+                      amount_centavos:
+                        type: integer
+                      reference_entry_id:
+                        $ref: '#/components/schemas/Ulid'
+                      note:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 255
+                    required:
+                    - label
+                    - amount_centavos
+      responses:
+        '200':
+          description: Edit a pay entry's inputs.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/payslips:
+    get:
+      operationId: listMyPayslips
+      tags:
+      - Payroll
+      summary: List my released payslips.
+      description: Newest first. meta.linked is false, with no data, when the account has no linked employee.
+      x-permission: self.payslips
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: List my released payslips.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                  meta:
+                    type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     cookieAuth:
@@ -6614,6 +9660,118 @@ components:
       name: X-XSRF-TOKEN
       description: CSRF token from the XSRF-TOKEN cookie; required on POST, PUT, PATCH and DELETE.
   schemas:
+    ReportPageInfo:
+      type: object
+      additionalProperties: false
+      required: [number, size, total, total_pages]
+      properties:
+        number: {type: integer, minimum: 1}
+        size: {type: integer, minimum: 1}
+        total: {type: integer, minimum: 0}
+        total_pages: {type: integer, minimum: 0}
+    ReportPage:
+      type: object
+      required: [data, meta]
+      additionalProperties: false
+      properties:
+        data:
+          type: array
+          description: The rows; their fields depend on the report. Money is integer centavos.
+          items:
+            type: object
+        meta:
+          type: object
+          required: [page, totals]
+          properties:
+            page:
+              $ref: '#/components/schemas/ReportPageInfo'
+            totals:
+              type: object
+              description: Sums over every matching row, not only this page.
+            range:
+              type: object
+              additionalProperties: false
+              required: [preset, from, to]
+              properties:
+                preset: {type: string, enum: [today, this_cutoff, this_month, last_month, custom]}
+                from: {type: string, format: date}
+                to: {type: string, format: date}
+            series:
+              type: array
+              items:
+                type: object
+    ReportExport:
+      type: object
+      additionalProperties: false
+      required: [id, report, format, status, row_count, columns, params, reason, error, created_at, expires_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/Ulid'
+        report: {type: string}
+        format: {type: string, enum: [csv, pdf]}
+        status: {type: string, enum: [queued, running, ready, failed, expired]}
+        row_count: {type: ['integer', 'null'], minimum: 0}
+        columns:
+          type: array
+          items: {type: string}
+        params: {type: object}
+        reason: {type: string}
+        error: {type: ['string', 'null']}
+        created_at: {type: string, format: date-time}
+        expires_at: {type: ['string', 'null'], format: date-time}
+    AccessReviewSummary:
+      type: object
+      additionalProperties: false
+      required: [id, status, version, started_by, started_at, signed_off_by, signed_off_at, item_count, pending_count, flagged_count]
+      properties:
+        id:
+          $ref: '#/components/schemas/Ulid'
+        status: {type: string, enum: [in_progress, signed_off]}
+        version: {type: integer, minimum: 1}
+        started_by:
+          $ref: '#/components/schemas/Ulid'
+        started_at: {type: string, format: date-time}
+        signed_off_by: {type: ['string', 'null']}
+        signed_off_at: {type: ['string', 'null'], format: date-time}
+        item_count: {type: integer, minimum: 0}
+        pending_count: {type: integer, minimum: 0}
+        flagged_count: {type: integer, minimum: 0}
+    AccessReview:
+      type: object
+      additionalProperties: false
+      required: [id, status, version, started_by, started_at, signed_off_by, signed_off_at, item_count, pending_count, flagged_count, items]
+      properties:
+        id:
+          $ref: '#/components/schemas/Ulid'
+        status: {type: string, enum: [in_progress, signed_off]}
+        version: {type: integer, minimum: 1}
+        started_by:
+          $ref: '#/components/schemas/Ulid'
+        started_at: {type: string, format: date-time}
+        signed_off_by: {type: ['string', 'null']}
+        signed_off_at: {type: ['string', 'null'], format: date-time}
+        item_count: {type: integer, minimum: 0}
+        pending_count: {type: integer, minimum: 0}
+        flagged_count: {type: integer, minimum: 0}
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [user_id, snapshot, flags, decision, comment, decided_by, decided_at]
+            properties:
+              user_id:
+                $ref: '#/components/schemas/Ulid'
+              snapshot:
+                type: object
+                description: The account as it was when the review started.
+              flags:
+                type: array
+                items: {type: string, enum: [separated_employee, missing_employee]}
+              decision: {type: string, enum: [pending, keep, change, disable]}
+              comment: {type: ['string', 'null']}
+              decided_by: {type: ['string', 'null']}
+              decided_at: {type: ['string', 'null'], format: date-time}
     Ulid:
       type: string
       pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
@@ -6868,6 +10026,23 @@ components:
         trace_id:
           $ref: '#/components/schemas/Ulid'
   parameters:
+    ReportPreset:
+      name: filter[preset]
+      in: query
+      description: A named range in Manila business days; default today. Ignored when filter[from] is given.
+      schema:
+        type: string
+        enum: [today, this_cutoff, this_month, last_month, custom]
+    ReportFrom:
+      name: filter[from]
+      in: query
+      description: First business day (inclusive). With filter[to], at most 366 days.
+      schema: {type: string, format: date}
+    ReportTo:
+      name: filter[to]
+      in: query
+      description: Last business day (inclusive).
+      schema: {type: string, format: date}
     PageNumber:
       name: page[number]
       in: query

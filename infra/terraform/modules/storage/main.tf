@@ -15,7 +15,7 @@ variable "dump_retention_days" {
 }
 
 variable "edge" {
-  description = "cloudfront or cloudflare (ADR 035)."
+  description = "cloudfront or cloudflare (ADR 036)."
   type        = string
 }
 
@@ -183,7 +183,7 @@ data "aws_iam_policy_document" "bucket" {
     }
   }
 
-  # ADR 035: nginx on the host reads the same objects, anonymously, and only through the VPC's S3 gateway endpoint.
+  # ADR 036: nginx on the host reads the same objects, anonymously, and only through the VPC's S3 gateway endpoint.
   # A policy limited to aws:SourceVpce is not public, so Block Public Access stays on.
   dynamic "statement" {
     for_each = [for p in [lookup(local.edge_read, each.key, null)] : p if p != null && var.edge == "cloudflare"]

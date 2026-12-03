@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Known audit actions by module, for the audit log filters (spec 06 §2). The module is the
- * part of the action code before the first dot. Spec 05 (report §1 row 10), spec 06 and spec 07 actions;
+ * part of the action code before the first dot. Spec 05 (report §1 row 10), spec 06, spec 07 and spec 11 actions;
  * later specs add their own entries here.
  */
 
@@ -44,6 +44,15 @@ export const AUDIT_MODULES = [
   { module: 'privacy_notice', label: 'Privacy notice', actions: ['privacy_notice.published'] },
   { module: 'privacy', label: 'Privacy', actions: ['privacy.acknowledged'] },
   { module: 'audit', label: 'Audit log', actions: ['audit.verified', 'audit.exported'] },
+  // Spec 11: the export pipeline (audit.exported is the spec 06 export, kept for older entries), access reviews
+  // and the nightly reconciliation.
+  { module: 'report', label: 'Report exports', actions: ['report.exported', 'report.export_downloaded'] },
+  {
+    module: 'access_review',
+    label: 'Access reviews',
+    actions: ['access_review.started', 'access_review.items_decided', 'access_review.signed_off'],
+  },
+  { module: 'reporting', label: 'Reporting jobs', actions: ['reporting.reconciled'] },
   {
     module: 'employee',
     label: 'Employees',

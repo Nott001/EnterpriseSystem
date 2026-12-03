@@ -1,5 +1,5 @@
 # Production web server (spec 13). Rendered by provision.sh: @APP_DOMAIN@, @ORIGIN_DOMAIN@, @ORIGIN_VERIFY@.
-# The edge (CloudFront, or Cloudflare under ADR 035) adds the origin secret; erp-edge.inc and erp-web.inc hold what
+# The edge (CloudFront, or Cloudflare under ADR 036) adds the origin secret; erp-edge.inc and erp-web.inc hold what
 # differs between the two.
 server_tokens off;
 
@@ -79,7 +79,7 @@ server {
         include /etc/nginx/erp-fastcgi.inc;
     }
 
-    # The SPA and product images: CloudFront serves them itself, or this host reads them from S3 (ADR 035).
+    # The SPA and product images: CloudFront serves them itself, or this host reads them from S3 (ADR 036).
     include /etc/nginx/erp-web.inc;
 
     location @problem413 {

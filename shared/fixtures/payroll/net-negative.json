@@ -1,0 +1,12 @@
+[
+  {
+    "name": "PAY-NEG deductions above gross block the entry",
+    "rule_set": "LEGACY_2019",
+    "input": {
+      "basic_rate_centavos": 100000, "basic_hours_x100": 100,
+      "other_deductions": [{ "code": "OTHER_1", "amount_centavos": 200000 }],
+      "fields": ["gross_centavos", "error"]
+    },
+    "expected": { "gross_centavos": 100000, "error": "NET_NEGATIVE" }
+  }
+]
