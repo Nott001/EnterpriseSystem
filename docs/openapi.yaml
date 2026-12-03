@@ -9647,6 +9647,187 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /privacy/retention-rules:
+    get:
+      operationId: listRetentionRules
+      tags: [Privacy]
+      summary: List the active retention rules.
+      description: |
+        Spec 12. One active version per category, with the statutory floor the DPO may not go below.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The active retention rules.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [category, retain_days, action, basis_note, version, floor_days]
+                      properties:
+                        category: {type: string}
+                        retain_days: {type: integer, minimum: 0}
+                        action: {type: string, enum: [anonymize, archive, block, delete]}
+                        basis_note: {type: string}
+                        version: {type: integer, minimum: 1}
+                        floor_days: {type: integer, minimum: 0}
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      operationId: updateRetentionRules
+      tags: [Privacy]
+      summary: Write a new version of one or more retention rules (needs re-authentication).
+      description: |
+        Spec 12. Each changed category gets the next version and deactivates the old one. A value below the
+        category floor gives 422 `RETENTION_BELOW_FLOOR`; an unknown category gives 422
+        `RETENTION_UNKNOWN_CATEGORY`. Audited as `privacy.retention_rules_updated` with categories and versions
+        only.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rules, reason]
+              properties:
+                rules:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [category, retain_days, basis_note]
+                    properties:
+                      category: {type: string, maxLength: 48}
+                      retain_days: {type: integer, minimum: 0, maximum: 36500}
+                      basis_note: {type: string, maxLength: 500}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: The active retention rules after the change.
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/legal-holds:
+    get:
+      operationId: listLegalHolds
+      tags: [Privacy]
+      summary: List active and released legal holds.
+      description: Spec 12. Newest first; released holds stay in the list.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The legal holds.
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: placeLegalHold
+      tags: [Privacy]
+      summary: Place a legal hold on a subject.
+      description: |
+        Spec 12. Subject types: employee, user, pay_run, sale, dsar, incident. One active hold per subject;
+        a second gives 409 `LEGAL_HOLD_ACTIVE`. Audited as `privacy.legal_hold_placed` without the reason text.
+      x-permission: privacy.manage
+      x-rate-limit: api
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [subject_type, subject_ulid, reason]
+              properties:
+                subject_type: {type: string, enum: [employee, user, pay_run, sale, dsar, incident]}
+                subject_ulid: {type: string, pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '201':
+          description: The active hold.
+        '401':
+          description: Not signed in.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /privacy/legal-holds/{hold}/release:
+    post:
+      operationId: releaseLegalHold
+      tags: [Privacy]
+      summary: Release a legal hold (needs re-authentication).
+      description: |
+        Spec 12. Sets the release; the row is kept. A second release gives 409 `LEGAL_HOLD_ALREADY_RELEASED`.
+        Audited as `privacy.legal_hold_released`.
+      x-permission: privacy.manage + reauth
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+        - name: hold
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: The released hold.
+        '401':
+          description: Not signed in, or re-authentication is needed (`REAUTH_REQUIRED`).
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
   securitySchemes:
     cookieAuth:
