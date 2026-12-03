@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Privacy\Http\ConsentsController;
 use Modules\Privacy\Http\DsarsController;
+use Modules\Privacy\Http\IncidentsController;
 use Modules\Privacy\Http\LegalHoldsController;
 use Modules\Privacy\Http\PrivacyAcknowledgmentController;
 use Modules\Privacy\Http\RetentionDryRunController;
@@ -45,6 +46,16 @@ Route::prefix('privacy')->middleware('permission:privacy.manage')->name('privacy
         Route::post('attachments', [DsarsController::class, 'attach'])->middleware('throttle:uploads')->name('attachments.store');
         Route::get('attachments/{attachment}', [DsarsController::class, 'attachment'])->where('attachment', $ulid)->name('attachments.show');
     });
+});
+
+// Incidents (ADR 037 items 2 and 21–23): the Auditor reads, the DPO writes.
+Route::prefix('privacy/incidents')->name('privacy.incidents.')->group(function () use ($ulid): void {
+    Route::get('/', [IncidentsController::class, 'index'])->middleware('permission:privacy.incidents.read')->name('index');
+    Route::post('/', [IncidentsController::class, 'store'])->middleware('permission:privacy.manage')->name('store');
+    Route::get('{incident}', [IncidentsController::class, 'show'])->where('incident', $ulid)->middleware('permission:privacy.incidents.read')->name('show');
+    Route::patch('{incident}', [IncidentsController::class, 'update'])->where('incident', $ulid)->middleware('permission:privacy.manage')->name('update');
+    Route::post('{incident}/events', [IncidentsController::class, 'note'])->where('incident', $ulid)->middleware('permission:privacy.manage')->name('events.store');
+    Route::post('{incident}/close', [IncidentsController::class, 'close'])->where('incident', $ulid)->middleware('permission:privacy.manage')->name('close');
 });
 
 // Withdrawing a consent sits on the employee (spec 12 §4); HR records it, Privacy owns the record.

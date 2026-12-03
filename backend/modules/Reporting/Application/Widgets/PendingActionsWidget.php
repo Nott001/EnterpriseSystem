@@ -6,6 +6,7 @@ namespace Modules\Reporting\Application\Widgets;
 
 use Modules\Identity\Contracts\CurrentUser;
 use Modules\Payroll\Contracts\PayrollReader;
+use Modules\Privacy\Contracts\PrivacyPendingActions;
 use Modules\Reporting\Application\AccessReviews\AccessReviews;
 use Modules\Reporting\Application\Reports\SalesScope;
 use Modules\Reporting\Contracts\DashboardWidget;
@@ -14,7 +15,8 @@ use Modules\Shared\Domain\Clock;
 
 /**
  * Things waiting on the user, each line gated by its own permission (spec 11 §5, ADR 035 item 19): pay runs to
- * approve, a due access review and shifts open for more than 12 hours. DSARs arrive with Spec 12.
+ * approve, a due access review, shifts open for more than 12 hours, and (Spec 12, ADR 037 item 24) breach NPC
+ * deadlines, DSARs due or overdue, and failed retention categories.
  */
 final readonly class PendingActionsWidget implements DashboardWidget
 {
@@ -27,6 +29,7 @@ final readonly class PendingActionsWidget implements DashboardWidget
         private SalesReader $sales,
         private SalesScope $scope,
         private Clock $clock,
+        private PrivacyPendingActions $privacy,
     ) {}
 
     public function key(): string
@@ -54,6 +57,22 @@ final readonly class PendingActionsWidget implements DashboardWidget
             $long = $terminals === [] ? 0 : count(array_filter($this->sales->openShifts($terminals), fn ($s) => (new \DateTimeImmutable($s->openedAt))->getTimestamp() <= $cutoff));
             if ($long > 0) {
                 $items[] = ['kind' => 'long_open_shifts', 'count' => $long, 'href' => '/reports/sales/readings'];
+            }
+        }
+
+        if ($this->user->can('privacy.manage')) {
+            $breaches = $this->privacy->openBreachDeadlines();
+            if ($breaches !== []) {
+                $items[] = ['kind' => 'breach_npc_deadline', 'count' => count($breaches), 'href' => '/privacy?tab=incidents', 'due_at' => $breaches[0]['deadline_at']];
+            }
+            foreach ([
+                'dsars_overdue' => $this->privacy->dsarsOverdue(),
+                'dsars_due_soon' => $this->privacy->dsarsDueWithinDays(3),
+                'retention_failures' => $this->privacy->retentionFailures(),
+            ] as $kind => $n) {
+                if ($n > 0) {
+                    $items[] = ['kind' => $kind, 'count' => $n, 'href' => $kind === 'retention_failures' ? '/privacy?tab=retention' : '/privacy?tab=requests'];
+                }
             }
         }
 

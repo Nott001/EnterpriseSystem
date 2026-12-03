@@ -7,8 +7,11 @@ namespace Modules\Privacy;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Container;
 use Modules\Privacy\Application\Bundle\DsarBundleSource;
+use Modules\Privacy\Application\PendingActions;
 use Modules\Privacy\Application\Registry\PrivacyParticipants;
 use Modules\Privacy\Contracts\NoticeAcknowledgments;
+use Modules\Privacy\Contracts\PrivacyPendingActions;
+use Modules\Privacy\Infrastructure\Console\BreachRemindersCommand;
 use Modules\Privacy\Infrastructure\Console\RetentionCommand;
 use Modules\Privacy\Infrastructure\DatabaseConsentRegistry;
 use Modules\Privacy\Infrastructure\DatabaseNoticeAcknowledgments;
@@ -32,6 +35,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
     public array $singletons = [
         NoticeAcknowledgments::class => DatabaseNoticeAcknowledgments::class,
         RetentionRules::class => DatabaseRetentionRules::class,
+        PrivacyPendingActions::class => PendingActions::class,
         ConsentRegistry::class => DatabaseConsentRegistry::class,
     ];
 
@@ -58,12 +62,13 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         $this->app->tag([DsarRetentionHandler::class, IncidentRetentionHandler::class], 'privacy.retention_handlers');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RetentionCommand::class]);
+            $this->commands([RetentionCommand::class, BreachRemindersCommand::class]);
         }
 
         // 02:30 in Manila, one category at a time and never overlapping (ADR 037 item 17).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('privacy:retention')->dailyAt('02:30')->timezone('Asia/Manila')->withoutOverlapping();
+            $schedule->command('privacy:breach-reminders')->everyFiveMinutes()->withoutOverlapping();
         });
 
         // DATA-01: the DSAR due period is configurable; the floor and ceiling are enforced by the schema.

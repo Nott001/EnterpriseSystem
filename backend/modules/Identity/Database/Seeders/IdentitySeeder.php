@@ -37,7 +37,7 @@ final class IdentitySeeder extends Seeder
 
     /** code => [module, description, roles granted]. */
     public const PERMISSIONS = [
-        'dashboard.view' => ['reporting', 'View the dashboard', ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'SUPERVISOR', 'IT_ADMIN', 'AUDITOR']],
+        'dashboard.view' => ['reporting', 'View the dashboard', ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'SUPERVISOR', 'IT_ADMIN', 'AUDITOR', 'DPO']],
         'users.read' => ['identity', 'View user accounts', ['SUPER_ADMIN', 'ADMIN', 'IT_ADMIN', 'AUDITOR']],
         'users.manage' => ['identity', 'Create, edit and disable user accounts; reset MFA and passwords; assign non-privileged roles', ['SUPER_ADMIN', 'IT_ADMIN']],
         'users.grant_privileged' => ['identity', 'Grant privileged roles', ['SUPER_ADMIN']],

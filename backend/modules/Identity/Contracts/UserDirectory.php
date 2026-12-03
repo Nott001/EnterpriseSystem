@@ -28,4 +28,12 @@ interface UserDirectory
 
     /** The user account linked to this employee (any status), or null. */
     public function userUlidFor(string $employeeUlid): ?string;
+
+    /**
+     * Sign-in email addresses for notifications (spec 12 breach reminders). Users without one are left out.
+     *
+     * @param  list<string>  $ulids
+     * @return array<string, string> ulid => email
+     */
+    public function emails(array $ulids): array;
 }

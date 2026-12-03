@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Privacy\Application\Retention;
 
 use DateTimeImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -18,6 +19,8 @@ use Modules\Shared\Domain\Clock;
 /** Runs every active retention rule through its module's handler (ADR 037 items 13, 17 and 18). */
 final readonly class RunRetention
 {
+    public const FAILURES_KEY = 'privacy.retention_failures';
+
     public function __construct(
         private ListRules $rules,
         private PrivacyParticipants $participants,
@@ -63,13 +66,20 @@ final readonly class RunRetention
                     'occurred_at' => $now->format('Y-m-d H:i:s.u'),
                 ]);
             } catch (\Throwable $e) {
-                $failures[] = ['category' => $rule->category, 'error' => $e->getMessage()];
+                // LOG-04: the exception class only; a message can carry SQL values.
+                $failures[] = ['category' => $rule->category, 'error' => $e::class];
                 Log::alert('RETENTION_FAILED', [
+                    'privacy_alert' => 'RETENTION_FAILED',
                     'run_ulid' => $runUlid,
                     'category' => $rule->category,
-                    'error' => $e->getMessage(),
+                    'exception' => $e::class,
                 ]);
             }
+        }
+
+        if (! $dryRun && $only === null) {
+            // The last full run's failed categories, for the Privacy Center and the Pending actions widget.
+            Cache::forever(self::FAILURES_KEY, ['run_ulid' => $runUlid, 'categories' => array_column($failures, 'category'), 'at' => $now->format(DATE_ATOM)]);
         }
 
         return new RetentionRunResult($runUlid, $categories, $failures);
