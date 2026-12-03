@@ -52,6 +52,9 @@ app_domain  = "erp.example.com"
 mail_domain = "example.com"
 alert_email = "you@example.com"
 github_repo = "owner/name"
+# Newer repositories sign GitHub's OIDC token with owner and repository IDs; the roles trust both forms.
+# gh api repos/OWNER/NAME --jq '{owner: .owner.id, repo: .id}'
+github_ids  = { owner = 0, repo = 0 }
 ```
 
 ```bash

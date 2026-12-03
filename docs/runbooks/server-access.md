@@ -24,6 +24,12 @@ First Super Admin (it prints a one-time password once, so keep the session priva
 sudo runuser -u erp -- php /srv/app/current/backend/artisan iam:create-super-admin
 ```
 
+Demo data on the preview (ADR 038; staging only, safe to repeat). It takes a few minutes; the queue worker then fills the reports:
+
+```bash
+sudo runuser -u erp -- env AWS_SHARED_CREDENTIALS_FILE=/run/erp/aws-credentials php /srv/app/current/backend/artisan db:seed --class=DemoSeeder --force
+```
+
 Logs: `/var/log/erp/laravel.log`, `/var/log/erp/jobs.log`, `/var/log/nginx/`, `journalctl -u erp-queue -u erp-scheduler`.
 
 When someone with access leaves: delete their IAM user and GitHub access, rotate the secrets ([key-rotation.md](key-rotation.md)), and disable their application account (OPS-03, employee archive).

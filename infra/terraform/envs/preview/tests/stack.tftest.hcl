@@ -32,6 +32,7 @@ variables {
   mail_domain = "example.com"
   alert_email = "alerts@example.com"
   github_repo = "example-org/example-repo"
+  github_ids  = { owner = 111, repo = 222 }
   edge        = "cloudfront"
 }
 
@@ -138,12 +139,12 @@ run "cdn" {
 run "iam" {
   command = apply
   assert {
-    condition     = module.iam.deploy_subject == "repo:example-org/example-repo:environment:preview"
-    error_message = "ADR 032 item 16."
+    condition     = module.iam.deploy_subjects == ["repo:example-org/example-repo:environment:preview", "repo:example-org@111/example-repo@222:environment:preview"]
+    error_message = "ADR 032 item 16, in GitHub's classic and immutable (owner and repository ID) subject formats."
   }
   assert {
-    condition     = module.iam.plan_subject == "repo:example-org/example-repo:pull_request"
-    error_message = "ADR 032 item 16."
+    condition     = module.iam.plan_subjects == ["repo:example-org/example-repo:pull_request", "repo:example-org@111/example-repo@222:pull_request"]
+    error_message = "ADR 032 item 16, in both subject formats."
   }
   assert {
     condition = alltrue([for s in concat(module.iam.runtime_statements, module.iam.deploy_statements) :

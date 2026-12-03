@@ -26,6 +26,11 @@ variable "github_repo" {
   }
 }
 
+variable "github_ids" {
+  description = "Owner and repository IDs: gh api repos/OWNER/NAME --jq '{owner: .owner.id, repo: .id}'."
+  type        = object({ owner = number, repo = number })
+}
+
 variable "disposable" {
   description = "No deletion protection, final snapshot or Object Lock (ADR 032 item 9)."
   type        = bool

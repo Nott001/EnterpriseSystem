@@ -23,6 +23,7 @@ jobs:
       # The real address stays out of the repository and of public logs.
       TF_VAR_alert_email: alerts@example.com
       TF_VAR_github_repo: ${{ github.repository }}
+      TF_VAR_github_ids: '{"owner":${{ github.repository_owner_id }},"repo":${{ github.repository_id }}}'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
