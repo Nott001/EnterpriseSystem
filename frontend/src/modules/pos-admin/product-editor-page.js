@@ -83,7 +83,7 @@ function detailsForm(p, manage) {
       <textarea class="textarea" name="description" maxlength="500" rows="2"></textarea>
     </app-form-field>
     <div class="form-grid">
-      <app-form-field label="Base price" hint="Each profile may override it." required>
+      <app-form-field label="Base price" hint="Each layout may override it." required>
         <app-money-input name="base_price_centavos" min="1" max="1000000000"></app-money-input>
       </app-form-field>
       <app-form-field label="Bundle discount (%)" hint="Bundles only; shown on receipts." data-bundle-only>
@@ -521,12 +521,12 @@ export function createProductEditorPage(getDeps = posAdminDeps) {
                 </section>`
           }
           <section class="card">
-            <div class="card__head"><h2 class="card__title">Custom values per profile</h2></div>
+            <div class="card__head"><h2 class="card__title">Custom values per layout</h2></div>
             <div class="card__body stack">
               ${
                 usage.length === 0
                   ? html`<p class="text-muted">
-                      This product is not placed on any profile yet. Place it in the builder.
+                      This product is not placed on any layout yet. Place it in the builder.
                     </p>`
                   : usage.map(
                       (/** @type {any} */ u) =>
@@ -539,7 +539,7 @@ export function createProductEditorPage(getDeps = posAdminDeps) {
                           </p>
                           ${
                             (u.attribute_schema ?? []).length === 0
-                              ? html`<p class="text-muted">This profile has no custom fields.</p>`
+                              ? html`<p class="text-muted">This layout has no custom fields.</p>`
                               : html`${u.attribute_schema.map((/** @type {any} */ f) => attributeControl(f, `attr.${f.key}`))}
                                 ${manage ? html`<div class="btn-row"><button type="submit" class="btn btn--neutral">Save values for ${u.profile_name}</button></div>` : null}`
                           }

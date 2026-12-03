@@ -93,10 +93,10 @@ test('an admin builds, validates and publishes a profile with 3 subpages and 12 
   await expectPageBaseline(page);
   for (const group of ['Fish', 'Shell', 'Side']) await makeProducts(page, tag, group, 4);
 
-  await main.getByRole('button', { name: 'New profile' }).click();
-  const create = page.getByRole('dialog', { name: 'New POS profile' });
+  await main.getByRole('button', { name: 'New layout' }).click();
+  const create = page.getByRole('dialog', { name: 'New POS layout' });
   await create.getByRole('textbox', { name: /^Name/ }).fill(`Seafood ${tag}`);
-  await create.getByRole('button', { name: 'Create profile' }).click();
+  await create.getByRole('button', { name: 'Create layout' }).click();
   await expect(page).toHaveURL(/\/pos-admin\/profiles\/[0-9A-Z]{26}$/);
   await expect(main.getByRole('heading', { level: 1 })).toHaveText(`Seafood ${tag}`);
 
@@ -264,7 +264,7 @@ test('the product library, product editor, discounts, terminals and builder sett
   const listed = await apiGet(page, '/catalog/products?page[size]=1');
   if (listed.length) {
     await open(page, `/pos-admin/products/${listed[0].id}`);
-    await expect(main.getByRole('heading', { name: 'Custom values per profile' })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Custom values per layout' })).toBeVisible();
     await expectPageBaseline(page);
   }
 });

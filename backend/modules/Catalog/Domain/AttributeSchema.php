@@ -146,7 +146,7 @@ final readonly class AttributeSchema
         $known = array_column($this->fields, null, 'key');
         foreach (array_keys($values) as $key) {
             if (! isset($known[$key])) {
-                $problems[] = new Problem("{$prefix}.{$key}", 'This profile has no custom field with this key.');
+                $problems[] = new Problem("{$prefix}.{$key}", 'This layout has no custom field with this key.');
             }
         }
         foreach ($this->fields as $field) {

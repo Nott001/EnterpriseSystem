@@ -20,7 +20,7 @@ async function render(factory, handlers, session = ADMIN, params = {}) {
 describe('profiles page', () => {
   beforeEach(() => document.body.replaceChildren());
 
-  it('lists profiles with their status and links to the builder; New profile needs catalog.manage', async () => {
+  it('lists layouts with their status and links to the builder; New layout needs catalog.manage', async () => {
     const { container, calls } = await render(createProfilesPage, {
       'GET /catalog/profiles': { body: { data: [sampleProfile({ has_unpublished_changes: true })] } },
     });
@@ -28,10 +28,10 @@ describe('profiles page', () => {
     expect(container.textContent).toContain('Version 1');
     expect(container.textContent).toContain('Unpublished changes');
     expect(container.querySelector('a[href="/pos-admin/profiles/01KB0PR0000000000000000001"]')).not.toBeNull();
-    expect(buttonNamed(container, 'New profile')).not.toBeNull();
+    expect(buttonNamed(container, 'New layout')).not.toBeNull();
 
     const read = await render(createProfilesPage, { 'GET /catalog/profiles': { body: { data: [] } } }, AUDITOR);
-    expect(buttonNamed(read.container, 'New profile')).toBeNull();
+    expect(buttonNamed(read.container, 'New layout')).toBeNull();
   });
 });
 
@@ -151,7 +151,7 @@ describe('POS admin wiring', () => {
     registerPosAdmin();
     const groups = navRegistry.groups({ hasPermission: (c) => c === 'catalog.read' });
     expect(groups.find((g) => g.group === 'POS admin').items.map((i) => i.label)).toEqual([
-      'Profiles',
+      'Layouts',
       'Products',
       'Discounts',
       'Terminals',

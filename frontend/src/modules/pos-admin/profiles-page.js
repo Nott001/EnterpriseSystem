@@ -34,8 +34,8 @@ import {
  */
 export function newProfileDialog(deps) {
   return formDialog({
-    heading: 'New POS profile',
-    saveLabel: 'Create profile',
+    heading: 'New POS layout',
+    saveLabel: 'Create layout',
     size: 'sm',
     fields: html`<app-form-field label="Name" hint="For example Food, Books or Pizza." required>
       <input class="input" name="name" maxlength="100" autocomplete="off" autofocus />
@@ -55,7 +55,7 @@ export function newProfileDialog(deps) {
 export function createProfilesPage(getDeps = posAdminDeps) {
   let generation = 0;
   return {
-    title: 'POS profiles',
+    title: 'POS layouts',
     permission: 'catalog.read',
     async render(container) {
       const deps = getDeps();
@@ -64,7 +64,7 @@ export function createProfilesPage(getDeps = posAdminDeps) {
 
       /** @type {Column[]} */
       const columns = [
-        { key: 'name', label: 'Profile', card: 'title' },
+        { key: 'name', label: 'Layout', card: 'title' },
         {
           key: 'published_version',
           label: 'Status',
@@ -80,28 +80,28 @@ export function createProfilesPage(getDeps = posAdminDeps) {
         },
       ];
       const fragment = html`${pageHead(
-          'POS profiles',
+          'POS layouts',
           manage
             ? html`<button type="button" class="btn btn--primary" data-new>
                 <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-plus"></use></svg>
-                <span>New profile</span>
+                <span>New layout</span>
               </button>`
             : null,
         )}
         <p class="text-muted">
-          A profile is one store's layout: its subpages, products, prices, payments and receipt text. Terminals load the
-          published version.
+          A layout is one store's POS screen: its subpages, products, prices, payments and receipt text. Terminals load
+          the published version.
         </p>
         <div class="toolbar">
           <label class="visually-hidden" for="profiles-status">Status</label>
           <select class="select toolbar__filter" id="profiles-status">
-            <option value="active">Active profiles</option>
-            <option value="archived">Archived profiles</option>
+            <option value="active">Active layouts</option>
+            <option value="archived">Archived layouts</option>
           </select>
         </div>
         ${formAlert()}
-        <app-data-table caption="POS profiles" caption-hidden row-href="/pos-admin/profiles/{id}">
-          <div slot="empty" class="empty"><p class="empty__title">No profiles here yet</p></div>
+        <app-data-table caption="POS layouts" caption-hidden row-href="/pos-admin/profiles/{id}">
+          <div slot="empty" class="empty"><p class="empty__title">No layouts here yet</p></div>
         </app-data-table>`;
       const table = /** @type {AppDataTable} */ (fragment.querySelector('app-data-table'));
       const alert = /** @type {HTMLElement} */ (fragment.querySelector('[data-form-alert]'));

@@ -70,7 +70,7 @@ function discountDialog(deps, row) {
       ><input type="checkbox" name="requires_reference" /> Ask for an ID or reference number at the sale</label
     >
     <label class="check-line"><input type="checkbox" name="active" /> Active</label>
-    ${editing ? html`<p class="alert alert--info">A new rate reaches terminals when each profile that allows this discount is published again.</p>` : null}`;
+    ${editing ? html`<p class="alert alert--info">A new rate reaches terminals when each layout that allows this discount is published again.</p>` : null}`;
 
   return formDialog({
     heading: editing ? `Edit ${row.name}` : 'Add discount type',
@@ -134,7 +134,7 @@ export function createDiscountsPage(getDeps = posAdminDeps) {
             : null,
         )}
         <p class="text-muted">
-          Each profile chooses which of these its cashiers may apply. Terminals use the rate in the profile's published
+          Each layout chooses which of these its cashiers may apply. Terminals use the rate in the layout's published
           version.
         </p>
         ${formAlert()}
@@ -149,7 +149,7 @@ export function createDiscountsPage(getDeps = posAdminDeps) {
         { key: 'kind', label: 'Kind', format: (k) => DISCOUNT_KINDS[k] ?? k },
         { key: 'rate_ppm', label: 'Rate', align: 'end', format: (r) => percentText(r) },
         { key: 'requires_reference', label: 'Reference', format: (r) => (r ? 'Required' : 'No') },
-        { key: 'profile_count', label: 'Profiles', align: 'end' },
+        { key: 'profile_count', label: 'Layouts', align: 'end' },
         { key: 'active', label: 'Status', format: (a) => activeTag(Boolean(a)), card: 'tag' },
         ...(manage
           ? [

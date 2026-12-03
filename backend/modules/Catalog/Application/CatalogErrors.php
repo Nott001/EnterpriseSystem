@@ -40,7 +40,7 @@ final class CatalogErrors
 
     public static function profileInUse(): Conflict
     {
-        return new Conflict('CATALOG_PROFILE_IN_USE', 'Terminals use this profile. Remove it from their assignments first.');
+        return new Conflict('CATALOG_PROFILE_IN_USE', 'Terminals use this layout. Remove it from their assignments first.');
     }
 
     public static function contrast(string $field): DomainRuleViolation

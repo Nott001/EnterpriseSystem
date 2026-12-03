@@ -63,7 +63,7 @@ it('checks placement values against the schema', function (): void {
 
     expect($schema->check(['author' => 'J. Rizal', 'isbn' => '978-0-306-40615-7', 'spicy' => 'Hot', 'pages' => 320, 'signed' => true], 'a'))->toBe([])
         ->and(problemMap($schema->check(['isbn' => '978-0-306-40615-8', 'spicy' => 'Wild', 'pages' => '320', 'signed' => 'yes', 'colour' => 'red'], 'a')))->toBe([
-            'a.colour' => 'This profile has no custom field with this key.',
+            'a.colour' => 'This layout has no custom field with this key.',
             'a.author' => 'Author is required.',
             'a.isbn' => 'ISBN must be a valid ISBN-10 or ISBN-13.',
             'a.spicy' => 'Choose one of the options for Spicy level.',

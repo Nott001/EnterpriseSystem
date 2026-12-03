@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **POS "profiles" are now called "layouts"** everywhere users see them: the menu, the layout list and builder,
+  terminals, products, discounts, the POS screen, sales reports and server messages. API paths, data and audit
+  action codes keep the name `profile`.
+
 ### Added — user page tools (ADR 041)
 
 - **Linked employee on the user page.** Link an existing account to an employee, or remove the link, with a reason.

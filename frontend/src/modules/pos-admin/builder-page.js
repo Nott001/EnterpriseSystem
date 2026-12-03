@@ -120,7 +120,7 @@ function layoutText(layout) {
 export function createBuilderPage(getDeps = posAdminDeps) {
   let alive = 0;
   return {
-    title: 'Profile builder',
+    title: 'Layout builder',
     permission: 'catalog.read',
     async render(container, params) {
       const ticket = ++alive;
@@ -140,7 +140,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
         ]);
       } catch (error) {
         container.replaceChildren(
-          html`${pageHead('Profile builder')}
+          html`${pageHead('Layout builder')}
             <p class="alert alert--danger" role="alert">${errorText(error)}</p>`,
         );
         return;
@@ -152,7 +152,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
       let previewPageId = selectedPageId;
 
       const fragment = html`<div data-head></div>
-        <p><a class="btn btn--ghost btn--sm" href="/pos-admin">Back to profiles</a></p>
+        <p><a class="btn btn--ghost btn--sm" href="/pos-admin">Back to layouts</a></p>
         <div class="alert alert--danger" role="alert" tabindex="-1" data-alert hidden>
           <span data-form-alert-text></span>
         </div>
@@ -162,7 +162,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
           </div>
           <div class="card__body"><ul class="problem-list" data-problem-list></ul></div>
         </section>
-        <app-tabs label="Profile builder sections">
+        <app-tabs label="Layout builder sections">
           <section data-tab="Pages and products">
             <div class="builder">
               <div class="builder__pages">
@@ -245,7 +245,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
         if (error instanceof ApiError && error.status === 412) {
           showAlert(
             alert,
-            'Someone else changed this profile. The latest version has been loaded; make your change again.',
+            'Someone else changed this layout. The latest version has been loaded; make your change again.',
           );
           await reload();
           return;
@@ -582,8 +582,8 @@ export function createBuilderPage(getDeps = posAdminDeps) {
         return formDialog({
           heading: `Edit ${item.product.name} on ${page.name}`,
           fields: html`<app-form-field
-              label="Price in this profile"
-              hint="${`Leave empty to use the library price, ${money(item.product.base_price_centavos)}. Applies wherever this profile shows the product.`}"
+              label="Price in this layout"
+              hint="${`Leave empty to use the library price, ${money(item.product.base_price_centavos)}. Applies wherever this layout shows the product.`}"
             >
               <app-money-input name="price_override_centavos" min="1" max="1000000000"></app-money-input>
             </app-form-field>
@@ -603,7 +603,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             ${
               schema.length
                 ? html`<fieldset class="stack">
-                    <legend class="field__label">Custom values (shared by every placement in this profile)</legend>
+                    <legend class="field__label">Custom values (shared by every placement in this layout)</legend>
                     ${schema.map((/** @type {any} */ f) => attributeControl(f, `attributes.${f.key}`))}
                   </fieldset>`
                 : null
@@ -761,7 +761,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             </div>
             <div class="card__body stack">
               <p class="field__hint">
-                Extra details for products in this profile, for example Author and ISBN for books. Up to 20.
+                Extra details for products in this layout, for example Author and ISBN for books. Up to 20.
               </p>
               <div class="field-rows" data-fields></div>
             </div>
@@ -931,7 +931,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
           if (!t) return;
           if (t.hasAttribute('data-add-field')) {
             readFields();
-            if (fields.length >= 20) return showAlert(settingsAlert, 'A profile has at most 20 custom fields.');
+            if (fields.length >= 20) return showAlert(settingsAlert, 'A layout has at most 20 custom fields.');
             fields.push({
               key: '',
               label: '',
@@ -951,7 +951,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             fields.splice(Number(t.dataset.removeField), 1);
             drawFields();
             announce(
-              'Field removed. Save settings to apply; its values are removed from every product in this profile.',
+              'Field removed. Save settings to apply; its values are removed from every product in this layout.',
             );
             host.dataset.dirty = '1';
           }
@@ -994,7 +994,7 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             removed.length &&
             !(await confirm({
               title: `Remove ${removed.map((/** @type {any} */ f) => f.label).join(', ')}?`,
-              body: 'The values of removed fields are deleted from every product in this profile.',
+              body: 'The values of removed fields are deleted from every product in this layout.',
               confirmLabel: 'Remove and save',
               danger: true,
             }))
@@ -1274,8 +1274,8 @@ export function createBuilderPage(getDeps = posAdminDeps) {
             if (
               await confirm({
                 title: `Archive ${profile.name}?`,
-                body: 'Archived profiles cannot be edited or assigned. A profile a terminal uses cannot be archived. You can unarchive it later.',
-                confirmLabel: 'Archive profile',
+                body: 'Archived layouts cannot be edited or assigned. A layout a terminal uses cannot be archived. You can unarchive it later.',
+                confirmLabel: 'Archive layout',
                 danger: true,
               })
             ) {

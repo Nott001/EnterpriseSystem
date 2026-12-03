@@ -100,8 +100,8 @@ export const TABS = [
   },
   {
     name: 'by-profile',
-    label: 'Profiles',
-    columns: [{ key: 'profile_name', label: 'Profile', sortable: true, card: 'title' }, ...SUMMARY],
+    label: 'Layouts',
+    columns: [{ key: 'profile_name', label: 'Layout', sortable: true, card: 'title' }, ...SUMMARY],
     filters: ['terminal', 'cashier'],
   },
   {
@@ -125,7 +125,7 @@ export const TABS = [
       { key: 'status', label: 'Status', card: 'tag' },
       { key: 'terminal_code', label: 'Terminal' },
       { key: 'cashier_name', label: 'Cashier' },
-      { key: 'profile_name', label: 'Profile' },
+      { key: 'profile_name', label: 'Layout' },
       count('qty', 'Qty'),
       money('gross_centavos', 'Gross'),
       money('discount_centavos', 'Discounts'),
@@ -313,7 +313,7 @@ export function createSalesReportsPage(getDeps = reportsDeps) {
       /** @type {Record<string, FilterDef>} */
       const FILTERS = {
         terminal: { name: 'terminal', label: 'Terminal', options: choices.terminal },
-        profile: { name: 'profile', label: 'Profile', options: choices.profile },
+        profile: { name: 'profile', label: 'Layout', options: choices.profile },
         cashier: { name: 'cashier', label: 'Cashier', options: choices.cashier },
         status: {
           name: 'status',

@@ -106,7 +106,7 @@ final readonly class PageEditor
             $pages = PageRecord::query()->where('profile_id', $profile->id)->get()->keyBy('ulid');
             $given = array_values(array_unique($pageUlids));
             if (count($given) !== count($pageUlids) || count($given) !== $pages->count() || array_diff($given, $pages->keys()->all()) !== []) {
-                throw CatalogErrors::field('page_ids', 'List every subpage of this profile exactly once.');
+                throw CatalogErrors::field('page_ids', 'List every subpage of this layout exactly once.');
             }
             foreach ($given as $sort => $ulid) {
                 PageRecord::query()->where('profile_id', $profile->id)->where('ulid', $ulid)->update(['sort' => $sort]);
@@ -148,7 +148,7 @@ final readonly class PageEditor
                 }
                 $profileWide = ['price_override_centavos' => $item['price_override_centavos'] ?? null, 'attributes' => $attributes === [] ? null : $attributes];
                 if (isset($shared[$productUlid]) && $shared[$productUlid] !== $profileWide) {
-                    $errors["items.{$i}"] = ['This product is placed twice with a different price or custom values. They are shared across the profile.'];
+                    $errors["items.{$i}"] = ['This product is placed twice with a different price or custom values. They are shared across the layout.'];
                 }
                 $shared[$productUlid] = $profileWide;
             }
@@ -191,7 +191,7 @@ final readonly class PageEditor
                 ->whereIn('page_id', PageRecord::query()->where('profile_id', $profile->id)->select('id'));
             $first = (clone $placements)->first();
             if ($first === null) {
-                throw new NotFound('NOT_FOUND', 'This product is not placed on this profile.');
+                throw new NotFound('NOT_FOUND', 'This product is not placed on this layout.');
             }
             $errors = [];
             foreach (AttributeSchema::fromStored($profile->attribute_schema)->check($attributes, 'attributes', enforceRequired: false) as $problem) {

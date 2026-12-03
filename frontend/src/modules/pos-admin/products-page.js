@@ -89,9 +89,9 @@ export function createProductsPage(getDeps = posAdminDeps) {
             <option value="item">Items</option>
             <option value="bundle">Bundles</option>
           </select>
-          <label class="visually-hidden" for="products-profile">Profile</label>
+          <label class="visually-hidden" for="products-profile">Layout</label>
           <select class="select toolbar__filter" id="products-profile" name="profile">
-            <option value="">All profiles</option>
+            <option value="">All layouts</option>
           </select>
         </div>
         ${formAlert()}

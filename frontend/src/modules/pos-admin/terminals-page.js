@@ -81,12 +81,12 @@ function profilesDialog(deps, row, profiles) {
   const assigned = new Map((row.profiles ?? []).map((/** @type {any} */ p) => [p.id, p]));
   const choices = profiles.filter((p) => p.status === 'active' || assigned.has(p.id));
   return formDialog({
-    heading: `Profiles on ${row.code}`,
+    heading: `Layouts on ${row.code}`,
     fields: html`<fieldset class="stack">
-      <legend>Choose the profiles cashiers can switch between, and the one that opens first.</legend>
+      <legend>Choose the layouts cashiers can switch between, and the one that opens first.</legend>
       ${
         choices.length === 0
-          ? html`<p class="text-muted">There are no active profiles yet.</p>`
+          ? html`<p class="text-muted">There are no active layouts yet.</p>`
           : choices.map(
               (p) =>
                 html`<div class="check-grid">
@@ -119,8 +119,8 @@ function profilesDialog(deps, row, profiles) {
       );
       const def =
         /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="default"]:checked'))?.value ?? '';
-      if (chosen.length === 0) return { errors: { profiles: 'Choose at least one profile.' } };
-      if (!chosen.includes(def)) return { errors: { profiles: 'Mark one of the chosen profiles as the default.' } };
+      if (chosen.length === 0) return { errors: { profiles: 'Choose at least one layout.' } };
+      if (!chosen.includes(def)) return { errors: { profiles: 'Mark one of the chosen layouts as the default.' } };
       return { body: { profiles: chosen.map((id) => ({ profile_id: id, is_default: id === def })) } };
     },
     save: async (body) => (await deps.api.put(`/catalog/terminals/${row.id}/profiles`, body)).data,
@@ -182,7 +182,7 @@ export function createTerminalsPage(getDeps = posAdminDeps) {
             : null,
         )}
         <p class="text-muted">
-          A terminal loads the published version of each assigned profile. Only assigned users can open it.
+          A terminal loads the published version of each assigned layout. Only assigned users can open it.
         </p>
         ${formAlert()}
         <app-data-table caption="Terminals" caption-hidden></app-data-table>`;
@@ -201,7 +201,7 @@ export function createTerminalsPage(getDeps = posAdminDeps) {
         { key: 'active', label: 'Status', format: (a) => activeTag(Boolean(a)), card: 'tag' },
         {
           key: 'profiles',
-          label: 'Profiles',
+          label: 'Layouts',
           format: (p) =>
             Array.isArray(p) && p.length
               ? p.map((x) => `${x.name}${x.is_default ? ' (default)' : ''}`).join(', ')
@@ -219,7 +219,7 @@ export function createTerminalsPage(getDeps = posAdminDeps) {
                 label: 'Actions',
                 format: (/** @type {any} */ _v, /** @type {any} */ row) =>
                   html`<div class="btn-row">
-                    ${button('edit', 'Edit', row)} ${button('profiles', 'Profiles', row)}
+                    ${button('edit', 'Edit', row)} ${button('profiles', 'Layouts', row)}
                     ${button('users', 'Users', row)}
                   </div>`,
               },

@@ -74,7 +74,7 @@ final readonly class ProfileBuilder
             try {
                 $this->versioned->save($profile);
             } catch (UniqueConstraintViolationException) {
-                throw CatalogErrors::taken('slug', 'Another profile already uses this slug.');
+                throw CatalogErrors::taken('slug', 'Another layout already uses this slug.');
             }
             if ($discountIds !== null) {
                 $this->syncDiscountTypes($profile, $discountIds);
@@ -168,7 +168,7 @@ final readonly class ProfileBuilder
     public function assertActive(ProfileRecord $profile): void
     {
         if ($profile->status !== 'active') {
-            throw new Conflict('CATALOG_PROFILE_ARCHIVED', 'This profile is archived. Unarchive it to edit it.');
+            throw new Conflict('CATALOG_PROFILE_ARCHIVED', 'This layout is archived. Unarchive it to edit it.');
         }
     }
 
@@ -267,7 +267,7 @@ final readonly class ProfileBuilder
         try {
             $this->versioned->save($profile);
         } catch (UniqueConstraintViolationException) {
-            throw CatalogErrors::taken('slug', 'Another profile already uses this slug.');
+            throw CatalogErrors::taken('slug', 'Another layout already uses this slug.');
         }
     }
 

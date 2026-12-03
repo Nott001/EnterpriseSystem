@@ -13,7 +13,7 @@ const READ = 'catalog.read';
 
 /** @type {import('../../core/router.js').Route[]} */
 export const posAdminRoutes = [
-  { path: '/pos-admin', title: 'POS profiles', permission: READ, lazy: () => import('./profiles-page.js') },
+  { path: '/pos-admin', title: 'POS layouts', permission: READ, lazy: () => import('./profiles-page.js') },
   { path: '/pos-admin/products', title: 'Products', permission: READ, lazy: () => import('./products-page.js') },
   {
     path: '/pos-admin/products/new',
@@ -36,7 +36,7 @@ export const posAdminRoutes = [
   { path: '/pos-admin/terminals', title: 'Terminals', permission: READ, lazy: () => import('./terminals-page.js') },
   {
     path: '/pos-admin/profiles/:id',
-    title: 'Profile builder',
+    title: 'Layout builder',
     permission: READ,
     lazy: () => import('./builder-page.js'),
   },
@@ -68,7 +68,7 @@ export function terminalsSection(data) {
 
 export function registerPosAdmin() {
   const entries = [
-    { label: 'Profiles', icon: 'i-grid', route: '/pos-admin', order: 10 },
+    { label: 'Layouts', icon: 'i-grid', route: '/pos-admin', order: 10 },
     { label: 'Products', icon: 'i-package', route: '/pos-admin/products', order: 20 },
     { label: 'Discounts', icon: 'i-receipt', route: '/pos-admin/discounts', order: 30 },
     { label: 'Terminals', icon: 'i-monitor', route: '/pos-admin/terminals', order: 40 },

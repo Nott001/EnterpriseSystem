@@ -191,8 +191,8 @@ export function createRegisterPage(getDeps = registerDeps) {
         if (profiles.length === 0) {
           state.profile = null;
           return renderMessage(
-            'No published profile',
-            'This terminal has no published profile yet. Ask an administrator to publish one.',
+            'No published layout',
+            'This terminal has no published layout yet. Ask an administrator to publish one.',
           );
         }
         const keep = profiles.find((/** @type {any} */ p) => p.id === state.profile?.id);
@@ -339,7 +339,7 @@ export function createRegisterPage(getDeps = registerDeps) {
                 />
                 ${
                   profiles.length > 1
-                    ? html`<label class="visually-hidden" for="pos-profile">Profile</label>
+                    ? html`<label class="visually-hidden" for="pos-profile">Layout</label>
                         <select id="pos-profile" class="select" data-profile>
                           ${profiles.map((/** @type {any} */ p) => html`<option value="${p.id}">${p.name}</option>`)}
                         </select>`
@@ -368,7 +368,7 @@ export function createRegisterPage(getDeps = registerDeps) {
             if (
               state.cart &&
               state.cart.lines.length > 0 &&
-              !window.confirm('Switching the profile clears the current sale. Continue?')
+              !window.confirm('Switching the layout clears the current sale. Continue?')
             ) {
               profileSelect.value = state.profile.id;
               return;

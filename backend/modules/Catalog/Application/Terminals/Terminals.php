@@ -84,19 +84,19 @@ final readonly class Terminals
         return $this->transactions->run(function () use ($terminal, $assignments): TerminalRecord {
             $ulids = array_column($assignments, 'profile_id');
             if (count(array_unique($ulids)) !== count($ulids)) {
-                throw CatalogErrors::field('profiles', 'List each profile once.');
+                throw CatalogErrors::field('profiles', 'List each layout once.');
             }
             if (count(array_filter($assignments, fn (array $a) => $a['is_default'])) !== 1) {
-                throw CatalogErrors::field('profiles', 'Mark exactly one profile as the default.');
+                throw CatalogErrors::field('profiles', 'Mark exactly one layout as the default.');
             }
             $profiles = ProfileRecord::query()->whereIn('ulid', $ulids)->get()->keyBy('ulid');
             $errors = [];
             foreach ($assignments as $i => $assignment) {
                 $profile = $profiles[$assignment['profile_id']] ?? null;
                 if ($profile === null) {
-                    $errors["profiles.{$i}.profile_id"] = ['This profile does not exist.'];
+                    $errors["profiles.{$i}.profile_id"] = ['This layout does not exist.'];
                 } elseif ($profile->status !== 'active') {
-                    $errors["profiles.{$i}.profile_id"] = ['This profile is archived.'];
+                    $errors["profiles.{$i}.profile_id"] = ['This layout is archived.'];
                 }
             }
             if ($errors !== []) {
