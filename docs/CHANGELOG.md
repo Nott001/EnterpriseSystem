@@ -14,6 +14,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The sidebar follows the page you are on.** It marked only the page shown when the menu was built, so the first
+  section stayed highlighted after moving elsewhere. It now moves with every navigation and marks the section of a
+  sub-page (a user's page marks Users).
 - **"View as" no longer shows the privacy acknowledgment.** The page skipped the server's rule and asked the
   admin to acknowledge for the viewed user; agreeing then failed with "no permission" because view-as is read-only.
 - **Demo data runs again after ADR 040.** `CatalogDemoExtrasSeeder` leaves accounts that are not linked to an

@@ -13,7 +13,7 @@
  *   (spec 06: `/` sends a user without `dashboard.view` to `/account`).
  */
 import { announce } from './a11y.js';
-import { BEFORE_NAVIGATE, emit } from './events.js';
+import { BEFORE_NAVIGATE, NAVIGATED, emit } from './events.js';
 
 /**
  * A page module (01 §6). `render` may be async; `destroy` runs when the router leaves the page.
@@ -308,6 +308,7 @@ export function createRouter({ routes, outlet, session, pages, appName, loginPat
     }
     if (ticket !== generation) return;
     renderedUrl = currentUrl();
+    emit(window, NAVIGATED, { path: location.pathname });
     const title = target.title ?? page.title ?? '';
     document.title = title ? `${title} · ${appName}` : appName;
     focusHeading(outlet);

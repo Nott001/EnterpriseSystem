@@ -10,6 +10,12 @@
 export const BEFORE_NAVIGATE = 'app:before-navigate';
 
 /**
+ * Fired on `window` by the router after it shows a page. `detail` is `{ path }`, the pathname now shown.
+ * The shell moves the sidebar's `aria-current` with it.
+ */
+export const NAVIGATED = 'app:navigated';
+
+/**
  * Dispatches a bubbling, composed, cancelable CustomEvent.
  * @param {EventTarget} target
  * @param {string} name

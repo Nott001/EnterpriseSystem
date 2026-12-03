@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './app-shell.js';
+import { NAVIGATED, emit } from '../core/events.js';
 
 /** @returns {any} */
 function mount() {
@@ -111,6 +112,37 @@ describe('<app-shell>', () => {
     shell.session = { hasPermission: (/** @type {string} */ code) => code === 'payroll.read' };
     shell.setNav([{ group: 'Payroll', items: [entry('/payroll', 'Payroll', 'i-wallet', 'payroll.read')] }]);
     expect(shell.querySelectorAll('.app__side a.sidenav__item')).toHaveLength(1);
+  });
+
+  it('moves aria-current with each navigation and marks the section of a sub-page', () => {
+    history.replaceState(null, '', '/');
+    const shell = mount();
+    shell.setNav([
+      { group: 'Dashboard', items: [entry('/', 'Dashboard', 'i-dashboard', null)] },
+      {
+        group: 'Administration',
+        items: [
+          entry('/admin/users', 'Users', 'i-users', null),
+          entry('/admin/settings', 'Settings', 'i-settings', null),
+        ],
+      },
+    ]);
+    const current = () =>
+      Array.from(shell.querySelectorAll('.app__side [aria-current="page"]')).map((a) => a.getAttribute('href'));
+    expect(current()).toEqual(['/']);
+
+    history.pushState(null, '', '/admin/users/01JD5Z8Q3N4M6P7R8S9T0V1W2X');
+    emit(window, NAVIGATED, { path: location.pathname });
+    expect(current()).toEqual(['/admin/users']);
+
+    history.pushState(null, '', '/admin/settings');
+    emit(window, NAVIGATED, { path: location.pathname });
+    expect(current()).toEqual(['/admin/settings']);
+
+    history.pushState(null, '', '/admin/usersx');
+    emit(window, NAVIGATED, { path: location.pathname });
+    expect(current()).toEqual([]);
+    history.replaceState(null, '', '/');
   });
 
   it('marks the current page with aria-current', () => {

@@ -30,6 +30,7 @@
  */
 import { html } from '../core/html.js';
 import { trapFocus } from '../core/a11y.js';
+import { NAVIGATED } from '../core/events.js';
 import { session as defaultSession } from '../core/session.js';
 
 /** @typedef {import('../core/nav-registry.js').NavEntry} NavEntry */
@@ -154,6 +155,7 @@ export class AppShell extends HTMLElement {
     this.#darkQuery.addEventListener?.('change', this.#onSchemeChange);
     document.addEventListener('visibilitychange', this.#onVisibility);
     window.addEventListener('scroll', this.#onScroll, { passive: true });
+    window.addEventListener(NAVIGATED, this.#markCurrent);
     this.#onScroll();
     this.#syncTimer();
   }
@@ -163,6 +165,7 @@ export class AppShell extends HTMLElement {
     this.#darkQuery = null;
     document.removeEventListener('visibilitychange', this.#onVisibility);
     window.removeEventListener('scroll', this.#onScroll);
+    window.removeEventListener(NAVIGATED, this.#markCurrent);
     document.documentElement.removeAttribute('data-scrolled');
     document.removeEventListener('pointerdown', this.#onOutside, true);
     this.#stopTick();
@@ -539,11 +542,28 @@ export class AppShell extends HTMLElement {
           </div>`;
         })}`,
       );
-      for (const link of container.querySelectorAll('a')) {
-        if (link.getAttribute('href') === location.pathname) link.setAttribute('aria-current', 'page');
-      }
     }
+    this.#markCurrent();
   }
+
+  /**
+   * Marks the link of the page shown, or of its section for a sub-page (`/admin/users/…` marks Users): the
+   * longest nav route that is the path or a whole-segment prefix of it. `/` matches only itself.
+   */
+  #markCurrent = () => {
+    const path = location.pathname;
+    const links = Array.from(this.querySelectorAll('[data-nav] a.sidenav__item'));
+    /** @param {string} href */
+    const matches = (href) => href === path || (href !== '/' && path.startsWith(`${href}/`));
+    const best = links
+      .map((link) => link.getAttribute('href') ?? '')
+      .filter(matches)
+      .reduce((longest, href) => (href.length > longest.length ? href : longest), '');
+    for (const link of links) {
+      if (best && link.getAttribute('href') === best) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  };
 }
 
 if (!customElements.get('app-shell')) customElements.define('app-shell', AppShell);

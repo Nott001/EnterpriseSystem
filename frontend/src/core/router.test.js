@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createRouter, isSafeNext, safeNext } from './router.js';
-import { BEFORE_NAVIGATE, on } from './events.js';
+import { BEFORE_NAVIGATE, NAVIGATED, on } from './events.js';
 
 /**
  * A page module that renders an h1 with its title and records its lifecycle.
@@ -276,6 +276,26 @@ describe('createRouter', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
     await vi.waitFor(() => expect(home.render).toHaveBeenCalledTimes(2));
     expect(b.destroy).toHaveBeenCalled();
+  });
+
+  it('announces each finished navigation with the path shown, so the sidebar can follow', async () => {
+    const router = track({
+      routes: [
+        { path: '/', title: 'Home', lazy: async () => makePage('Home') },
+        { path: '/b', title: 'B', lazy: async () => makePage('B') },
+      ],
+      outlet,
+      session: makeSession(),
+      pages: pages(),
+      appName: 'OmniProduct',
+    });
+    /** @type {string[]} */
+    const seen = [];
+    const off = on(window, NAVIGATED, (event) => seen.push(/** @type {CustomEvent} */ (event).detail.path));
+    await router.start();
+    await router.navigate('/b');
+    off();
+    expect(seen).toEqual(['/', '/b']);
   });
 
   it('stays put when a before-navigate listener cancels', async () => {
