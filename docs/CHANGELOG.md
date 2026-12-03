@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The sign-in page shows the logo on phones and tablets too**, at the top of the card; from 1100px the brand
+  panel shows it.
 - **POS "profiles" are now called "layouts"** everywhere users see them: the menu, the layout list and builder,
   terminals, products, discounts, the POS screen, sales reports and server messages. API paths, data and audit
   action codes keep the name `profile`.

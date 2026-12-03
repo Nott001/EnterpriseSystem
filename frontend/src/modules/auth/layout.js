@@ -43,7 +43,7 @@ function icon(id) {
 }
 
 /**
- * The `/login` layout: a brand panel (from 1100px) and the form card.
+ * The `/login` layout: a brand panel (from 1100px) and the form card, which shows the logo itself below 1100px.
  * @param {{ title: string, intro?: string | null, body: Node }} options
  * @returns {DocumentFragment}
  */
@@ -62,6 +62,10 @@ export function authLayout({ title, intro = null, body }) {
     </div>
     <div class="auth__panel">
       <div class="auth__card">
+        <p class="auth__card-logo">
+          <span class="brand-logo brand-logo--lg" aria-hidden="true"></span
+          ><span class="visually-hidden">${appName}</span>
+        </p>
         <h1 class="auth__title">${title}</h1>
         ${intro ? html`<p class="auth__intro">${intro}</p>` : null} ${body}
         <p class="auth__help">Trouble signing in? Contact your store administrator.</p>
