@@ -91,6 +91,7 @@ module "iam" {
   account_id   = local.account_id
   param_prefix = local.param_prefix
   github_repo  = var.github_repo
+  github_ids   = var.github_ids
   mail_from    = local.mail_from
   # In the sandbox SES also authorizes against the recipient identity; the policy pins the From address.
   ses_identity_arn = "arn:aws:ses:${local.region}:${local.account_id}:identity/*"

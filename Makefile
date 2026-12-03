@@ -18,7 +18,7 @@ CHECKOV  := bridgecrew/checkov:3.4.12@sha256:a1953c4c33200d97bc71f740048cae5a5af
 SHCHECK  := koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
 ZAP      := ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
 TF       := docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)/infra:/work/infra" -w /work/infra/terraform $(TFIMAGE)
-TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo,$(TF))
+TF_AWS   := $(subst -e HOME=/tmp,-e HOME=/tmp -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e TF_VAR_app_domain -e TF_VAR_mail_domain -e TF_VAR_alert_email -e TF_VAR_github_repo -e TF_VAR_github_ids,$(TF))
 SH_FILES := $$(git ls-files 'infra/*.sh' infra/provision/bin infra/tests/stubs)
 
 .PHONY: help setup certs install up down fresh grants test lint analyse fixtures dev build e2e bench admin hooks ci ci-php ci-js ci-e2e ci-security ci-openapi ci-migrations arch-canary ci-infra infra-images ci-host ci-zap tf-plan
