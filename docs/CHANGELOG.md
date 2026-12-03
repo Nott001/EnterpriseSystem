@@ -22,6 +22,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   groups and `docs/security/manual-evidence.yaml`; CI fails on a gap or a stale file. Policies, ROPA, PIA template,
   ASVS checklist and privacy runbooks.
 
+### Fixed
+
+- Deploys create the `app_retention` database user that Spec 12 added; its password is `app/DB_RETENTION_PASSWORD`
+  in SSM (Terraform). Without it the first deploy failed with MySQL error 1410.
+- The POS builder's product picker shows only the latest search; a slow first load no longer overwrites it (the cause
+  of the flaky `pos-admin.spec.js:86`).
+
 ### Added — More demo data and product photos (ADR 039)
 
 - 75 product photos (CC0 or public domain, credited in `backend/database/demo-photos/CREDITS.md`) for every demo SKU.
