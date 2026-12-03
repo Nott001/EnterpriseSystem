@@ -3,12 +3,15 @@
 
 .report {
   display: grid;
+  /* One column no wider than the page: a wide table scrolls inside its own wrapper (00 §4). */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-width: 0;
 }
 
 .report-filters {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   align-items: end;
 }

@@ -35,13 +35,14 @@
 
 ## 3. Test and analysis output (summarised)
 
-Local, on the final commit of the branch:
+Local runs of `make ci`, with `RATE_LIMIT_API_PER_MINUTE=120` as CI sets it:
 
-- **PHP (`make ci-php`, with `RATE_LIMIT_API_PER_MINUTE=120` as CI sets it):** Pint, PHPStan level 8, Deptrac, Pest with coverage. See §6 for the local `.env` note.
-- **JS (`make ci-js`):** ESLint, Prettier, `tsc`, Vitest, build and size budget.
-- **OpenAPI (`make ci-openapi`):** Spectral clean; `api:drift` matches every operation and permission.
-- **Migrations and security:** `ci-migrations` and `ci-security`.
-- **Playwright (`make e2e`):** `reports.spec.js` plus the changed employee export step in all 9 projects.
+- **PHP (`ci-php`):** Pint, PHPStan level 8 and Deptrac clean. Pest: 1,690 passed, including the 90-day reconciliation acceptance test. Coverage of Domain and Application is 95.6 % (minimum 80 %).
+- **JS (`ci-js`):** ESLint, Prettier and `tsc` clean. Vitest passed in 67 files. Build within the size budget.
+- **OpenAPI (`ci-openapi`):** Spectral clean. `api:drift`: "No drift: 173 operations match the OpenAPI document."
+- **Migrations and security:** `ci-migrations` and `ci-security` passed. Gitleaks ran on every commit.
+- **Playwright, full matrix:** 595 passed, 27 skipped and 9 failed, in 39 minutes. All 9 failures were the same new test: it sent an export without a reason and expected 422, but the step-up is checked first (401). The test now completes the step-up first.
+- **Playwright rerun, after the fixes:** `employees.spec.js` and `reports.spec.js` passed in all 9 projects (64 tests, 14 minutes). The first rerun found a real fault: once the headcount report had data, its page scrolled sideways at 320 and 390 px. The report's grid column took the table's full width. It is now `minmax(0, 1fr)`, so the table scrolls inside its own wrapper.
 - **Benchmark group:** excluded from the default suite (ADR 030 item 15); `make bench` runs it.
 
 The GitHub CI run on the pull request is the record for every gate.

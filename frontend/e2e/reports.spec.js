@@ -178,6 +178,7 @@ test('a CSV export is queued, becomes ready and downloads; another user gets 404
   await call(api, 'post', '/reports/exports', {
     data: { report: 'sales.daily', format: 'csv', params: {} },
     status: 422,
+    password: PASSWORD, // the step-up is checked before the body
   });
   const created = await call(api, 'post', '/reports/exports', {
     data: {
