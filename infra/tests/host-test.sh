@@ -31,6 +31,8 @@ dnf -q -y install openssl procps-ng jq tar gzip util-linux findutils >/dev/null 
 check "provisions a clean host" /src/infra/provision/provision.sh
 check "provisions again without changes failing" /src/infra/provision/provision.sh
 check "nginx config" nginx -t
+# A t3 host has a 64-byte default, which cannot hold the origin secret; the test machine may have a larger one.
+check "map hash size does not depend on the CPU" grep -qE '^ *map_hash_bucket_size 128;' /etc/nginx/nginx.conf
 check "php-fpm config" php-fpm -t
 for e in gd intl mbstring pdo_mysql bcmath sodium zip pcntl "Zend OPcache" xml; do check "extension $e" bash -c "php -m | grep -qix '$e'"; done
 check "PHP 8.4" bash -c "php -r 'exit(PHP_MAJOR_VERSION.PHP_MINOR_VERSION===\"84\"?0:1);'"
