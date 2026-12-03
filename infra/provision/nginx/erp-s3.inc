@@ -16,5 +16,15 @@ proxy_hide_header x-amz-server-side-encryption;
 proxy_hide_header x-amz-version-id;
 proxy_hide_header x-amz-expiration;
 proxy_hide_header Set-Cookie;
+# erp-headers.inc sets these; a copy from the store would make two.
+proxy_hide_header Strict-Transport-Security;
+proxy_hide_header X-Content-Type-Options;
+proxy_hide_header Content-Security-Policy;
+proxy_hide_header Referrer-Policy;
+proxy_hide_header Permissions-Policy;
+proxy_hide_header Cross-Origin-Opener-Policy;
+proxy_hide_header X-Robots-Tag;
+proxy_hide_header X-Frame-Options;
+proxy_hide_header X-XSS-Protection;
 proxy_intercept_errors on;
 error_page 403 404 = @s3_missing;
