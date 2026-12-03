@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Privacy\Http\DsarsController;
 use Modules\Privacy\Http\LegalHoldsController;
 use Modules\Privacy\Http\PrivacyAcknowledgmentController;
 use Modules\Privacy\Http\RetentionDryRunController;
@@ -25,4 +26,15 @@ Route::prefix('privacy')->middleware('permission:privacy.manage')->name('privacy
     Route::post('legal-holds', [LegalHoldsController::class, 'store'])->name('legal_holds.store');
     Route::post('legal-holds/{hold}/release', [LegalHoldsController::class, 'release'])
         ->where('hold', $ulid)->middleware('reauth')->name('legal_holds.release');
+
+    // DSAR register (ADR 037 items 5–12).
+    Route::get('dsars', [DsarsController::class, 'index'])->name('dsars.index');
+    Route::post('dsars', [DsarsController::class, 'store'])->name('dsars.store');
+    Route::prefix('dsars/{dsar}')->where(['dsar' => $ulid])->name('dsars.')->group(function () use ($ulid): void {
+        Route::get('/', [DsarsController::class, 'show'])->name('show');
+        Route::patch('/', [DsarsController::class, 'update'])->name('update');
+        Route::post('verify-identity', [DsarsController::class, 'verify'])->middleware('reauth')->name('verify');
+        Route::post('attachments', [DsarsController::class, 'attach'])->middleware('throttle:uploads')->name('attachments.store');
+        Route::get('attachments/{attachment}', [DsarsController::class, 'attachment'])->where('attachment', $ulid)->name('attachments.show');
+    });
 });

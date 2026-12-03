@@ -25,9 +25,9 @@ use Modules\Audit\Infrastructure\DatabaseAuditLogStore;
 use Modules\Audit\Infrastructure\DatabaseAuditTrailQuery;
 use Modules\Audit\Infrastructure\DatabaseChainStatus;
 use Modules\Audit\Infrastructure\RequestAuditContextProvider;
+use Modules\Audit\Infrastructure\S3AuditArchiveStore;
 use Modules\Audit\Privacy\AuditArchiveHandler;
 use Modules\Audit\Privacy\AuditPersonalData;
-use Modules\Audit\Infrastructure\S3AuditArchiveStore;
 use Modules\Shared\Infrastructure\ModuleServiceProvider as BaseModuleServiceProvider;
 
 final class ModuleServiceProvider extends BaseModuleServiceProvider

@@ -30,5 +30,7 @@ return [
         // Catalog (spec 08, ADR 029 item 9): product images and profile logos.
         'POST api/v1/catalog/products/{product}/image',
         'POST api/v1/catalog/profiles/{profile}/logo',
+        // Privacy (spec 12, ADR 037 item 6): DSAR attachments.
+        'POST api/v1/privacy/dsars/{dsar}/attachments',
     ],
 ];

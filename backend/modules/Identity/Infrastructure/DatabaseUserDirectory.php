@@ -49,4 +49,18 @@ final class DatabaseUserDirectory implements UserDirectory
 
         return $users;
     }
+
+    public function employeeUlidFor(string $userUlid): ?string
+    {
+        $ulid = DB::table('iam_users')->where('ulid', $userUlid)->value('employee_ulid');
+
+        return is_string($ulid) ? $ulid : null;
+    }
+
+    public function userUlidFor(string $employeeUlid): ?string
+    {
+        $ulid = DB::table('iam_users')->where('employee_ulid', $employeeUlid)->value('ulid');
+
+        return is_string($ulid) ? $ulid : null;
+    }
 }
