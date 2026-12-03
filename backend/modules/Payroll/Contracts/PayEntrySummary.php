@@ -26,5 +26,8 @@ final readonly class PayEntrySummary
         public int $totalDeductionsCentavos,
         public int $netCentavos,
         public string $status,
+        public int $basicHoursX100 = 0,
+        public int $honorariumHoursX100 = 0,
+        public int $otherHoursX100 = 0,
     ) {}
 }

@@ -39,3 +39,18 @@ it('reads released runs, entries, lines, payslips, YTD and remittance totals (sp
         ->and($remit->sssCentavos)->toBe($entries[0]->sssCentavos)->and($remit->taxCentavos)->toBe($entries[0]->taxCentavos)
         ->and($reader->remittance('2026-12-01', '2026-12-31')->entries)->toBe(0);
 });
+
+it('finds runs by status and by date, and reports entry hours (Spec 11, ADR 035 items 9 and 19)', function (): void {
+    $this->signInAs(['PAYROLL_OFFICER']);
+    $run = $this->submittedRun();
+    $draft = $this->createRun('2026-12-A')->json('data');
+    $reader = app(PayrollReader::class);
+
+    expect(array_map(fn ($r) => $r->ulid, $reader->runsInStatus('submitted')))->toBe([$run['id']])
+        ->and(array_map(fn ($r) => $r->ulid, $reader->runsInStatus('draft')))->toBe([$draft['id']])
+        ->and($reader->runForDate('SEMI_MONTHLY', '2026-11-15')?->ulid)->toBe($run['id'])
+        ->and($reader->runForDate('SEMI_MONTHLY', '2026-12-03')?->ulid)->toBe($draft['id'])
+        ->and($reader->runForDate('SEMI_MONTHLY', '2026-11-20'))->toBeNull()
+        ->and($reader->runForDate('MONTHLY', '2026-11-15'))->toBeNull()
+        ->and($reader->entries($run['id'])[0]->basicHoursX100)->toBeGreaterThan(0);
+});

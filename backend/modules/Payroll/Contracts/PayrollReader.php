@@ -15,6 +15,12 @@ interface PayrollReader
     /** @return list<PayRunSummary> Released runs with a pay date in the range, oldest first. */
     public function releasedRuns(string $fromPayDate, string $toPayDate): array;
 
+    /** @return list<PayRunSummary> Runs in this status (draft, computed, submitted, approved, released), oldest pay date first. */
+    public function runsInStatus(string $status): array;
+
+    /** The run of the group's period that contains $date (YYYY-MM-DD), in any status, or null when there is none. */
+    public function runForDate(string $payrollGroup, string $date): ?PayRunSummary;
+
     /** @return list<PayEntrySummary> By employee number. */
     public function entries(string $runUlid): array;
 

@@ -19,12 +19,12 @@ beforeEach(function (): void {
     config(['app.version' => '6.0.0-test']);
 });
 
-it('an Auditor gets security and system; an HR Officer gets security only', function (): void {
+it('an Auditor gets security, system and the Spec 11 widgets', function (): void {
     $auditor = $this->signInAs(['AUDITOR']);
 
     $response = $this->getJson('/api/v1/dashboard')->assertOk();
 
-    expect(array_column($response->json('data'), 'key'))->toBe(['security', 'system'])
+    expect(array_column($response->json('data'), 'key'))->toBe(['security', 'system', 'today_sales', 'top_products', 'payroll_status', 'headcount', 'pending_actions'])
         ->and($response->json('data.0.data'))->toBe([
             'mfa_enrolled' => false,
             'mfa_required' => true,
@@ -37,10 +37,10 @@ it('an Auditor gets security and system; an HR Officer gets security only', func
     expect($auditor->ulid)->toBeString();
 });
 
-it('an HR Officer gets security only', function (): void {
+it('an HR Officer gets security, headcount and pending actions', function (): void {
     $this->signInAs(['HR']);
 
-    expect(array_column($this->getJson('/api/v1/dashboard')->assertOk()->json('data'), 'key'))->toBe(['security']);
+    expect(array_column($this->getJson('/api/v1/dashboard')->assertOk()->json('data'), 'key'))->toBe(['security', 'headcount', 'pending_actions']);
 });
 
 it('a Cashier gets 403, and so do an Employee and the DPO', function (string $role): void {
@@ -103,7 +103,7 @@ it('widget data is cached for 60 s per user', function (): void {
     // Another user has their own entry.
     $other = $this->makeUser(['HR']);
     $data = app(ShowDashboard::class)($other->ulid, ['dashboard.view']);
-    expect($data[0]['data'])->toBe(['calls' => 3])
+    expect(collect($data)->firstWhere('key', 'counter')['data'])->toBe(['calls' => 3])
         ->and(Cache::get("dashboard:{$other->ulid}:counter"))->toBe(['calls' => 3]);
 });
 

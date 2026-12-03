@@ -7,8 +7,8 @@
  *   cards below 720px (ADR 010).
  * - The time in each row is a button that opens the entry in a side drawer.
  * - "Verify chain" opens a date-range dialog (verify-dialog.js).
- * - "Export CSV" posts the applied filters to `/audit-logs/export` and downloads the file
- *   through a Blob URL; a 422 (`EXPORT_TOO_LARGE`) shows its detail next to the button.
+ * - "Export CSV" opens the spec 11 export dialog with the applied filters; the file is built in the
+ *   background and downloaded from My exports.
  */
 import { announce } from '../../core/a11y.js';
 import { ApiError } from '../../core/errors.js';
@@ -20,8 +20,8 @@ import { adminDeps, timezoneOf } from '../settings/deps.js';
 import '../../styles/admin.css';
 import { createDetailDrawer, outcomeTag, subjectText } from './audit-detail-drawer.js';
 import { createAuditFilters, emptyFilters, toApiFilters } from './audit-filters.js';
-import { todayIn } from './date-range.js';
 import { openVerifyDialog } from './verify-dialog.js';
+import { openExportDialog } from '../reports/export-dialog.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
 /** @typedef {import('../settings/deps.js').GetAdminDeps} GetAdminDeps */
@@ -29,40 +29,6 @@ import { openVerifyDialog } from './verify-dialog.js';
 /** @typedef {import('../../components/app-data-table.js').Column} Column */
 
 const DEFAULT_SORT = '-occurred_at';
-
-/**
- * The file name from `Content-Disposition`, kept to safe characters.
- * @param {string | null} header
- * @param {string} fallback
- */
-export function downloadName(header, fallback) {
-  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header ?? '');
-  let name = match ? match[1] : '';
-  try {
-    name = decodeURIComponent(name);
-  } catch {
-    // Keep the raw value.
-  }
-  name = name.replace(/[^\w.-]/g, '_');
-  return /\.csv$/i.test(name) ? name : fallback;
-}
-
-/**
- * Starts a browser download of `blob`.
- * @param {Blob} blob
- * @param {string} name
- */
-function saveBlob(blob, name) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 /**
  * @param {import('../../core/regional.js').Regional} regional
@@ -207,29 +173,16 @@ export function createAuditLogPage(getDeps = adminDeps) {
 
       verifyButton.addEventListener('click', () => void openVerifyDialog({ api: deps.api, timeZone }));
 
-      exportButton.addEventListener('click', async () => {
+      exportButton.addEventListener('click', () => {
         exportError.hidden = true;
         exportError.textContent = '';
-        exportButton.disabled = true;
-        exportButton.setAttribute('aria-busy', 'true');
-        try {
-          const response = await deps.raw('POST', '/audit-logs/export', {
-            body: toApiFilters(state.filters, timeZone),
-            accept: 'text/csv',
-          });
-          const blob = await response.blob();
-          const name = downloadName(response.headers.get('Content-Disposition'), `audit-log-${todayIn(timeZone)}.csv`);
-          saveBlob(blob, name);
-          announce('The CSV file is downloading.');
-        } catch (error) {
-          const text = errorText(error);
-          exportError.textContent = text;
-          exportError.hidden = false;
-          announce(text, 'assertive');
-        } finally {
-          exportButton.disabled = false;
-          exportButton.removeAttribute('aria-busy');
+        /** @type {Record<string, string>} */
+        const filter = {};
+        for (const [k, v] of Object.entries(toApiFilters(state.filters, timeZone))) {
+          if (v !== undefined && v !== null && v !== '') filter[k] = String(v);
         }
+        // Spec 11: the export pipeline builds the file in the background (reason, step-up, audited).
+        void openExportDialog({ deps, report: 'audit.logs', title: 'Audit log', format: 'csv', params: { filter } });
       });
 
       await load();

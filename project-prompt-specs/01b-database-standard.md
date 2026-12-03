@@ -744,21 +744,22 @@ rpt_sales_daily
   PRIMARY KEY (date, terminal_ulid, profile_ulid, cashier_user_ulid) · idx (profile_ulid, date) · idx (cashier_user_ulid, date)
 
 rpt_sales_product_daily
-  date DATE · profile_ulid XREF · product_ulid XREF · sku CODE(40) · name STR(150) · page_name STR(64)?
+  date DATE · terminal_ulid XREF · profile_ulid XREF · product_ulid XREF · sku CODE(40) · name STR(150) · page_name STR(64)?
   qty INT · gross_centavos MONEY · discount_centavos MONEY · net_centavos MONEY · refund_qty INT · refund_centavos MONEY
-  PRIMARY KEY (date, profile_ulid, product_ulid) · idx (product_ulid, date)
+  PRIMARY KEY (date, terminal_ulid, profile_ulid, product_ulid) · idx (product_ulid, date)
 
 rpt_sales_discount_daily
-  date DATE · discount_code CODE(32) · line_count INT · discount_centavos MONEY · vat_exempt_centavos MONEY
-  PRIMARY KEY (date, discount_code)
+  date DATE · terminal_ulid XREF · discount_code CODE(32) · line_count INT · discount_centavos MONEY · vat_exempt_centavos MONEY
+  PRIMARY KEY (date, terminal_ulid, discount_code)
 
 rpt_sales_payment_daily
-  date DATE · method CODE(32) · payment_count INT · amount_centavos MONEY
-  PRIMARY KEY (date, method)
+  date DATE · terminal_ulid XREF · method CODE(32) · payment_count INT · amount_centavos MONEY
+  PRIMARY KEY (date, terminal_ulid, method)
 
 rpt_payroll_entries
   entry_ulid CODE(26) PRIMARY KEY · run_ulid CODE(26) · period_code CODE(16) · pay_date DATE
   employee_ulid XREF · employee_no CODE(20) · employee_name STR(200) · department_name STR(100) · position_title STR(100)
+  basic_hours_x100 HRS · honorarium_hours_x100 HRS · other_hours_x100 HRS   — for the payroll register (ADR 035 item 9)
   gross_centavos · sss_centavos · philhealth_centavos · pagibig_centavos · taxable_centavos · tax_centavos
   loans_centavos · other_deductions_centavos · total_deductions_centavos · net_centavos   (all MONEY)
   idx (pay_date) · idx (employee_ulid, pay_date) · idx (run_ulid)

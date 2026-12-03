@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditSubject;
@@ -91,61 +90,9 @@ it('validates the verify range', function (array $body, string $field): void {
     'unknown field' => [['from' => '2026-11-20T00:00:00Z', 'to' => '2026-11-21T00:00:00Z', 'all' => true], 'all'],
 ]);
 
-it('needs re-auth to verify and to export', function (string $route): void {
+it('needs re-auth to verify', function (string $route): void {
     $this->signInAs(['AUDITOR']);
 
     $this->postJson($route, ['from' => '2026-11-20T00:00:00Z', 'to' => '2026-11-21T00:00:00Z'])
         ->assertUnauthorized()->assertJsonPath('code', 'REAUTH_REQUIRED');
-})->with(['/api/v1/audit-logs/verify', '/api/v1/audit-logs/export']);
-
-it('exports a CSV with a header row, guarded cells and an audit.exported row', function (): void {
-    systemAudit('user.created', '=1+1', new AuditSubject('user', '01KB0EMP000000000000000000'));
-    systemAudit('user.disabled', '@SUM(A1)');
-    systemAudit('auth.login', 'not exported');
-    $this->signInAuditor();
-
-    $response = $this->postJson('/api/v1/audit-logs/export', ['module' => 'user'])->assertOk();
-
-    expect($response->headers->get('Content-Type'))->toBe('text/csv; charset=utf-8')
-        ->and($response->headers->get('Content-Disposition'))->toBe('attachment; filename="audit-log-20261120T080000Z.csv"');
-
-    $lines = array_map(fn (string $line): array => str_getcsv($line, escape: ''), array_values(array_filter(explode("\r\n", $response->streamedContent()))));
-    expect($lines[0])->toBe(['occurred_at', 'id', 'actor_id', 'actor_name', 'actor_roles', 'action', 'subject_type', 'subject_id', 'outcome', 'ip', 'trace_id', 'reason'])
-        ->and($lines)->toHaveCount(3)
-        ->and($lines[1][5])->toBe('user.created')
-        ->and($lines[1][7])->toBe('01KB0EMP000000000000000000')
-        ->and($lines[1][11])->toBe("'=1+1")
-        ->and($lines[2][11])->toBe("'@SUM(A1)");
-
-    $row = $this->lastAuditRow('audit.exported');
-    expect(json_decode($row->changes, true)['after'])->toHaveCount(2)->toMatchArray(['filters' => ['module' => 'user'], 'rows' => 2]);
-});
-
-it('refuses an export of more than 10,000 rows', function (): void {
-    $rows = [];
-    for ($i = 0; $i < 10001; $i++) {
-        $rows[] = ['ulid' => sprintf('01KB0BULK%017d', $i), 'occurred_at' => '2026-11-20 08:00:00.000000', 'action' => 'bulk.event',
-            'outcome' => 'success', 'prev_hash' => str_repeat('0', 64), 'hash' => hash('sha256', (string) $i)];
-    }
-    foreach (array_chunk($rows, 2000) as $chunk) {
-        DB::table('aud_logs')->insert($chunk);
-    }
-    $this->signInAuditor();
-
-    $this->postJson('/api/v1/audit-logs/export', ['action' => 'bulk.event'])
-        ->assertUnprocessable()
-        ->assertJsonPath('code', 'EXPORT_TOO_LARGE')
-        ->assertJsonPath('detail', 'This export has 10,001 rows; the limit is 10,000. Narrow the date range.');
-    expect(DB::table('aud_logs')->where('action', 'audit.exported')->count())->toBe(0);
-});
-
-it('validates export filters', function (array $body, string $field): void {
-    $this->signInAuditor();
-
-    $this->postJson('/api/v1/audit-logs/export', $body)->assertUnprocessable()->assertJsonValidationErrors([$field]);
-})->with([
-    'unknown field' => [['sort' => 'hash'], 'sort'],
-    'bad ip' => [['ip' => 'localhost'], 'ip'],
-    'from after to' => [['from' => '2026-11-21T00:00:00Z', 'to' => '2026-11-20T00:00:00Z'], 'to'],
-    'bad outcome' => [['outcome' => 'maybe'], 'outcome'],
-]);
+})->with(['/api/v1/audit-logs/verify']);

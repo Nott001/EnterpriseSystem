@@ -65,7 +65,11 @@ describe('createApiClient', () => {
     const csv = new Response('a,b\n', { status: 200, headers: { 'Content-Type': 'text/csv', ETag: '"x"' } });
     const { fn, calls } = fakeFetch([csv]);
     const api = createApiClient({ fetch: fn });
-    const result = await api.post('/audit-logs/export', { actor: 'ana' }, { raw: true, accept: 'text/csv' });
+    const result = await api.post(
+      '/reports/exports/01KB0EXP000000000000000001/download',
+      { actor: 'ana' },
+      { raw: true, accept: 'text/csv' },
+    );
     expect(calls[0].init.headers.Accept).toBe('text/csv');
     expect(result.data).toBeNull();
     expect(await result.response?.text()).toBe('a,b\n');
@@ -75,7 +79,9 @@ describe('createApiClient', () => {
     const onUnauthenticated = vi.fn();
     const { fn } = fakeFetch([jsonResponse(401, { code: 'SESSION_EXPIRED', title: 'Expired.' })]);
     const api = createApiClient({ fetch: fn, onUnauthenticated });
-    await expect(api.post('/audit-logs/export', {}, { raw: true })).rejects.toBeInstanceOf(ApiError);
+    await expect(
+      api.post('/reports/exports/01KB0EXP000000000000000001/download', {}, { raw: true }),
+    ).rejects.toBeInstanceOf(ApiError);
     expect(onUnauthenticated).toHaveBeenCalledTimes(1);
   });
 
