@@ -66,7 +66,7 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
         container.replaceChildren(
           html`<div class="page-head"><h1 class="page-head__title">Request not found</h1></div>
             <p class="alert alert--danger" role="alert">${errorText(error)}</p>
-            <p><a class="btn btn--neutral" href="/privacy">Back to the Privacy Center</a></p>`,
+            <p><a class="btn btn--neutral" href="/privacy/center">Back to the Privacy Center</a></p>`,
         );
         return;
       }
@@ -155,10 +155,12 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
       const fragment = html`<div class="page-head">
           <div class="page-head__text">
             <h1 class="page-head__title">Request ${reference}</h1>
-            <p class="page-head__sub">${dsarTypeLabel(String(dsar.type ?? ''))} · logged ${dateText(dsar.created_at, deps.session)}</p>
+            <p class="page-head__sub">
+              ${dsarTypeLabel(String(dsar.type ?? ''))} · logged ${dateText(dsar.created_at, deps.session)}
+            </p>
           </div>
           <div class="page-head__actions">
-            <a class="btn btn--neutral" href="/privacy">Back to Privacy Center</a>
+            <a class="btn btn--neutral" href="/privacy/center">Back to Privacy Center</a>
           </div>
         </div>
         <div class="alert alert--danger" role="alert" tabindex="-1" data-action-alert hidden></div>
@@ -167,26 +169,51 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
             <div class="card__head"><h2 class="card__title">Request details</h2></div>
             <div class="card__body">
               <dl class="dash-facts">
-                <div class="dash-facts__row"><dt>Status</dt><dd>${dsarStatusTag(String(dsar.status ?? ''))}</dd></div>
-                <div class="dash-facts__row"><dt>Received</dt><dd>${dateTimeText(dsar.received_at, deps.session)}</dd></div>
-                <div class="dash-facts__row"><dt>Due</dt><dd>${deadlineBadge(dsar.due_at, { kind: 'dsar' })}</dd></div>
-                <div class="dash-facts__row"><dt>Requester</dt><dd>${text(dsar.requester_name)}</dd></div>
-                <div class="dash-facts__row"><dt>Contact</dt><dd>${text(dsar.requester_contact)}</dd></div>
-                <div class="dash-facts__row"><dt>Subject</dt><dd>${text(dsar.subject?.display_name ?? dsar.subject_name)}</dd></div>
-                <div class="dash-facts__row"><dt>Verified</dt><dd>${dsar.verified_at ? dateTimeText(dsar.verified_at, deps.session) : 'Not yet'}</dd></div>
-                <div class="dash-facts__row"><dt>Closed</dt><dd>${dsar.closed_at ? dateTimeText(dsar.closed_at, deps.session) : '—'}</dd></div>
+                <div class="dash-facts__row">
+                  <dt>Status</dt>
+                  <dd>${dsarStatusTag(String(dsar.status ?? ''))}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Received</dt>
+                  <dd>${dateTimeText(dsar.received_at, deps.session)}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Due</dt>
+                  <dd>${deadlineBadge(dsar.due_at, { kind: 'dsar' })}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Requester</dt>
+                  <dd>${text(dsar.requester_name)}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Contact</dt>
+                  <dd>${text(dsar.requester_contact)}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Subject</dt>
+                  <dd>${text(dsar.subject?.display_name ?? dsar.subject_name)}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Verified</dt>
+                  <dd>${dsar.verified_at ? dateTimeText(dsar.verified_at, deps.session) : 'Not yet'}</dd>
+                </div>
+                <div class="dash-facts__row">
+                  <dt>Closed</dt>
+                  <dd>${dsar.closed_at ? dateTimeText(dsar.closed_at, deps.session) : '—'}</dd>
+                </div>
               </dl>
               ${
                 actions.length > 0
                   ? html`<div class="btn-row" data-dsar-actions>
                       ${actions.map(
-                        (action) => html`<button
-                          type="button"
-                          class="btn btn--${action.tone ?? 'neutral'}"
-                          data-dsar-action="${action.code}"
-                        >
-                          ${action.label}
-                        </button>`,
+                        (action) =>
+                          html`<button
+                            type="button"
+                            class="btn btn--${action.tone ?? 'neutral'}"
+                            data-dsar-action="${action.code}"
+                          >
+                            ${action.label}
+                          </button>`,
                       )}
                     </div>`
                   : null
@@ -201,11 +228,12 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
                   ? html`<p class="text-muted">No events recorded yet.</p>`
                   : html`<ol class="dash-list">
                       ${events.map(
-                        (/** @type {any} */ event) => html`<li>
-                          <span>${actionLabel(String(event.action ?? ''))}</span>
-                          <span class="dash-muted">${dateTimeText(event.occurred_at, deps.session)}</span>
-                          ${event.note ? html`<p class="text-muted">${String(event.note)}</p>` : null}
-                        </li>`,
+                        (/** @type {any} */ event) =>
+                          html`<li>
+                            <span>${actionLabel(String(event.action ?? ''))}</span>
+                            <span class="dash-muted">${dateTimeText(event.occurred_at, deps.session)}</span>
+                            ${event.note ? html`<p class="text-muted">${String(event.note)}</p>` : null}
+                          </li>`,
                       )}
                     </ol>`
               }
@@ -220,22 +248,29 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
                 ? html`<p class="text-muted">No attachments.</p>`
                 : html`<ul class="dash-list">
                     ${attachments.map(
-                      (/** @type {any} */ attachment) => html`<li>
-                        <a
-                          href="/api/v1/privacy/dsars/${encodeURIComponent(id)}/attachments/${encodeURIComponent(
-                            idOf(attachment),
-                          )}"
-                          >${text(attachment.media_type ?? attachment.filename)}</a
-                        >
-                        <span class="dash-muted">${dateTimeText(attachment.uploaded_at, deps.session)}</span>
-                      </li>`,
+                      (/** @type {any} */ attachment) =>
+                        html`<li>
+                          <a
+                            href="/api/v1/privacy/dsars/${encodeURIComponent(id)}/attachments/${encodeURIComponent(
+                              idOf(attachment),
+                            )}"
+                            >${text(attachment.media_type)} ·
+                            ${Math.max(1, Math.round(Number(attachment.byte_size ?? 0) / 1024))} KB</a
+                          >
+                          <span class="dash-muted">${dateTimeText(attachment.uploaded_at, deps.session)}</span>
+                        </li>`,
                     )}
                   </ul>`
             }
             <form class="btn-row" data-attachment-form>
               <label class="field">
                 <span class="field__label">Add identity proof or letter</span>
-                <input class="input" type="file" name="attachment" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                <input
+                  class="input"
+                  type="file"
+                  name="attachment"
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                />
               </label>
               <button type="submit" class="btn btn--neutral">Upload</button>
             </form>
@@ -265,9 +300,7 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
         button.addEventListener('click', () => void act(button.dataset.dsarAction ?? ''));
       }
       container.querySelector('[data-print-letter]')?.addEventListener('click', () => window.print());
-      const attachmentForm = /** @type {HTMLFormElement | null} */ (
-        container.querySelector('[data-attachment-form]')
-      );
+      const attachmentForm = /** @type {HTMLFormElement | null} */ (container.querySelector('[data-attachment-form]'));
       attachmentForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
         const input = /** @type {HTMLInputElement} */ (attachmentForm.querySelector('input[type="file"]'));
@@ -277,7 +310,7 @@ export function createDsarDetailPage(getDeps = privacyDeps) {
           return;
         }
         const body = new FormData();
-        body.append('attachment', file);
+        body.append('file', file);
         try {
           await api.addDsarAttachment(id, body);
           toast.show({ message: 'Attachment added.', tone: 'success' });

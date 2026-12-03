@@ -16,6 +16,10 @@ const PENDING = {
   pay_runs_to_approve: 'Pay runs waiting for your approval',
   access_review_due: 'An access review is due',
   long_open_shifts: 'Shifts open for more than 12 hours',
+  breach_npc_deadline: 'Breaches waiting for NPC notification',
+  dsars_overdue: 'Data subject requests past their due date',
+  dsars_due_soon: 'Data subject requests due within 3 days',
+  retention_failures: 'Retention categories that failed last night',
 };
 
 /** @type {Record<string, string>} */

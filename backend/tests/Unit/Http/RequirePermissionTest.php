@@ -9,6 +9,8 @@ use Modules\Shared\Application\Exceptions\Forbidden;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Http\Support\AllowListPermissionChecker;
 
+pest()->group('control:AC-01');
+
 /** @param list<string> $granted */
 function permissionMiddleware(array $granted): RequirePermission
 {

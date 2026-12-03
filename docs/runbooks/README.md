@@ -15,11 +15,17 @@ least annually. Times are UTC unless stated; privacy due dates use Asia/Manila.
 
 ## Platform (Spec 13)
 
-These are provided by Spec 13. Until it merges, use the current deployment notes only with the owner's approval.
-
-- Deploy and rollback: `docs/runbooks/deploy-rollback.md` *(Spec 13)*
-- Restore from backup: `docs/runbooks/restore.md` *(Spec 13)*
-- Key rotation: `docs/runbooks/key-rotation.md` *(Spec 13)*
+| Runbook | Use when |
+|---|---|
+| [aws-first-apply.md](aws-first-apply.md) | Creating the AWS environment for the first time |
+| [deploy.md](deploy.md) | Releasing a new version |
+| [rollback.md](rollback.md) | A release must be undone |
+| [restore.md](restore.md) | Restoring the database or files from backup |
+| [restore-drill-log.md](restore-drill-log.md) | Recording the quarterly restore drill |
+| [key-rotation.md](key-rotation.md) | Rotating application keys and secrets |
+| [server-access.md](server-access.md) | Reaching the host through SSM Session Manager |
+| [stop-destroy.md](stop-destroy.md) | Pausing or tearing down the environment |
+| [argon2id-tuning.md](argon2id-tuning.md) | Tuning the password hash cost on new hardware |
 
 ## Development and repo
 

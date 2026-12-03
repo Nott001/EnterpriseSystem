@@ -77,8 +77,7 @@ export function createPrivacyApi(api) {
     /** @param {Record<string, unknown>} [query] */
     listConsents: (query) => api.get('/privacy/consents', { query }),
     /** @param {string} employeeId */
-    withdrawPhotoConsent: (employeeId) =>
-      api.post(`/employees/${enc(employeeId)}/consents/photo/withdraw`),
+    withdrawPhotoConsent: (employeeId) => api.post(`/employees/${enc(employeeId)}/consents/photo/withdraw`),
 
     /** @param {Record<string, unknown>} [query] */
     listAcknowledgments: (query) => api.get('/privacy/acknowledgments', { query }),

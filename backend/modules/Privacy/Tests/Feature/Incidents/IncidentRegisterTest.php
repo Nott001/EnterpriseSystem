@@ -12,6 +12,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-06', 'control:LOG-05');
+
 beforeEach(function (): void {
     $this->clock = new FrozenClock(new DateTimeImmutable('2026-12-01T03:00:00Z'));
     app()->instance(Clock::class, $this->clock);
@@ -133,5 +135,5 @@ it('shows open breach deadlines and DSAR counts in pending actions for the DPO',
     $items = collect($widget['data']['items'])->keyBy('kind');
 
     expect($items['breach_npc_deadline']['count'])->toBe(1)
-        ->and($items['breach_npc_deadline']['href'])->toBe('/privacy?tab=incidents');
+        ->and($items['breach_npc_deadline']['href'])->toBe('/privacy/center?tab=incidents');
 });

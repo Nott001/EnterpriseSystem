@@ -120,7 +120,7 @@ Spec 12 asks for DSARs, retention and disposal, consents, the incident register 
 
 ### Compliance pack
 
-28. **Control tags.** Tests carry Pest groups named `control:<ID>` (for example `->group('control:AUTH-04')`). Controls that only configuration or a document can show are listed in `docs/security/manual-evidence.yaml` (control ID, evidence path, owner). Spec 13 adds its INF entries there when it merges.
+28. **Control tags.** Tests carry Pest groups named `control:<ID>` (for example `->group('control:AUTH-04')`, or `pest()->group(...)` for a whole file). Controls that only configuration or a document can show are listed in `docs/security/manual-evidence.yaml` (control ID, evidence path, owner). Spec 13 adds its INF entries there when it merges.
 29. **Controls matrix.** `php artisan compliance:controls-matrix` reads the control IDs from `project-prompt-specs/03-security-compliance.md`, the `control:` groups from the test files, and the manual evidence file, and writes `docs/security/controls-matrix.md` (control → implementation note → tests → manual evidence → ISO/SOC/PCI/DPA references from 03's mapping summary). `--check` fails if any control has no test and no manual entry, or if the committed file differs from a fresh generation. CI runs `--check` in the PHP job.
 30. **Data inventory.** Each `PersonalDataProvider` also returns inventory entries (field, classification, purpose, lawful basis, retention category, roles with access). `php artisan compliance:data-inventory` writes `docs/privacy/data-inventory.md` from them and the classification registry. `--check` runs in CI like item 29. The current hand-written inventory is the source for the entries.
 31. **Other documents.**
@@ -132,6 +132,23 @@ Spec 12 asks for DSARs, retention and disposal, consents, the incident register 
 ### UI
 
 32. **Privacy Center.** `/privacy` in the Administration nav group, with tabs: Requests, Retention, Legal holds, Consents, Acknowledgments, Incidents. Tables become cards below 640 px (ADR 010). The DSAR and incident pages show the deadline with time left, in text, not colour only. Re-auth uses `app-reauth-dialog`. Auditors see only the Incidents tab, read-only.
+
+## Build decisions (2026-12-03)
+
+Decided while building, within the grilled decisions above:
+
+1. **Access bundle passphrase.** The bundle is built synchronously in the request (item 8), so the passphrase is never stored or queued. It is returned once in the 201 response.
+2. **Photo consent field.** The upload form keeps its existing `consent` field (`'1'`); it is not renamed to `consent_confirmed`. The consent record's evidence is `{method: recorded_by_hr, recorded_by, notice_version}`.
+3. **DPO dashboard.** The DPO role gains `dashboard.view` so the pending-actions widget (item 24) can show breach deadlines, due DSARs and retention failures. This amends the 05 permission matrix. The DPO also sees their own account-security widget.
+4. **Erasure of a current employee** is refused with 409 `DSAR_SUBJECT_EMPLOYED`. Separate the employee first.
+5. **Blocked employees.** A blocked or anonymized employee is hidden from the employee lookup, so a new DSAR cannot name them by employee ID. Log it against the linked user, or note the request manually. Known limitation.
+6. **UserDirectory** gains `employeeUlidFor`, `userUlidFor` and `emails` (decrypted only for the breach reminder mail).
+7. **Retention failures** for the dashboard are kept in the cache (`privacy.retention_failures`) after each full run. Logs carry only the exception class (LOG-04).
+8. **FrozenClock::set** lets tests move the clock across the 24-hour and 6-hour reminder points.
+9. **Retention archive path.** The retention archive writes under `audit/retention/` with the action `audit.retention_archived`, so it cannot clash with Spec 13's daily `audit/` export.
+10. **`prv_dsars` is deletable.** It leaves the no-delete list: closed requests are deleted by the retention job after five years (item 13).
+11. **Exports format.** `rpt_exports.format` allows `zip` for access bundles (01b amended).
+12. **Kept simple.** The owner asked to keep Spec 12 simple. The data inventory stays hand-written (`DataInventoryTest` still checks it against the code), so item 30's generator is dropped. The controls matrix is the only generator; it the whole repository, and `make ci-php` and `make compliance` run it in a one-off container with the repo mounted read-only at `/repo`. File-level `pest()->group('control:…')` tags count for every test in the file.
 
 ## Consequences
 

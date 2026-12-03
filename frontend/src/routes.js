@@ -19,6 +19,7 @@ import { peopleRoutes } from './modules/people/register.js';
 import { payrollRoutes } from './modules/payroll/register.js';
 import { posAdminRoutes } from './modules/pos-admin/register.js';
 import { reportsRoutes } from './modules/reports/register.js';
+import { privacyRoutes } from './modules/privacy/routes.js';
 import { salesRoutes } from './modules/sales/register.js';
 import { settingsRoutes } from './modules/settings/register.js';
 
@@ -105,6 +106,9 @@ routes.push(...payrollRoutes);
 
 // Reports, exports and access reviews (spec 11).
 routes.push(...reportsRoutes);
+
+// Privacy Center: requests, retention, holds, consents, acknowledgments and incidents (spec 12).
+routes.push(...privacyRoutes);
 
 if (import.meta.env.VITE_ENABLE_GALLERY === 'true') {
   routes.push({

@@ -63,7 +63,7 @@ final readonly class PendingActionsWidget implements DashboardWidget
         if ($this->user->can('privacy.manage')) {
             $breaches = $this->privacy->openBreachDeadlines();
             if ($breaches !== []) {
-                $items[] = ['kind' => 'breach_npc_deadline', 'count' => count($breaches), 'href' => '/privacy?tab=incidents', 'due_at' => $breaches[0]['deadline_at']];
+                $items[] = ['kind' => 'breach_npc_deadline', 'count' => count($breaches), 'href' => '/privacy/center?tab=incidents', 'due_at' => $breaches[0]['deadline_at']];
             }
             foreach ([
                 'dsars_overdue' => $this->privacy->dsarsOverdue(),
@@ -71,7 +71,7 @@ final readonly class PendingActionsWidget implements DashboardWidget
                 'retention_failures' => $this->privacy->retentionFailures(),
             ] as $kind => $n) {
                 if ($n > 0) {
-                    $items[] = ['kind' => $kind, 'count' => $n, 'href' => $kind === 'retention_failures' ? '/privacy?tab=retention' : '/privacy?tab=requests'];
+                    $items[] = ['kind' => $kind, 'count' => $n, 'href' => $kind === 'retention_failures' ? '/privacy/center?tab=retention' : '/privacy/center?tab=requests'];
                 }
             }
         }

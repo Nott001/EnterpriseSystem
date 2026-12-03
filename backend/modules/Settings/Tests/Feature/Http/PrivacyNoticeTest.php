@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-08');
+
 beforeEach(function (): void {
     $this->admin = $this->signInAs(['ADMIN']);
     $this->satisfyReauth();

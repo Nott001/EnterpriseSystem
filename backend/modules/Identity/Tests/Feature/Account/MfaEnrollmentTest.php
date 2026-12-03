@@ -13,6 +13,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AUTH-05');
+
 beforeEach(function (): void {
     $this->app->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-12-01T08:00:00Z')));
 });

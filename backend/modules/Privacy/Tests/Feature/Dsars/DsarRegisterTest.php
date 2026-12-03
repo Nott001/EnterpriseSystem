@@ -12,6 +12,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-04', 'control:VAL-05', 'control:VAL-08');
+
 beforeEach(function (): void {
     Storage::fake('s3');
     app()->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-12-04T10:00:00Z')));

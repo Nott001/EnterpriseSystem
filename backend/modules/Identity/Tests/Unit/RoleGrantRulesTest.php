@@ -6,6 +6,8 @@ use Modules\Identity\Domain\Roles\RoleGrantRules;
 use Modules\Identity\Domain\Roles\RoleInfo;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
+pest()->group('control:AC-02');
+
 const GRANT_ACTOR = '01JD5Z8Q3N4M6P7R8S9T0V1W2A';
 const GRANT_TARGET = '01JD5Z8Q3N4M6P7R8S9T0V1W2B';
 

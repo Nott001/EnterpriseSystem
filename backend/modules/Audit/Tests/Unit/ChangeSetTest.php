@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Audit\Domain\ChangeSet;
 
+pest()->group('control:LOG-03');
+
 $never = static fn (string $field): bool => false;
 
 it('keeps only the keys whose values differ', function () use ($never): void {

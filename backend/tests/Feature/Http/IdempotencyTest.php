@@ -12,6 +12,8 @@ use Modules\Shared\Infrastructure\NullActorResolver;
 use Tests\Feature\Http\Support\FixedActorResolver;
 use Tests\Feature\Http\Support\HttpTestDoubles;
 
+pest()->group('control:VAL-07');
+
 const IDEM_KEY = '0b9e2c4a-6f1d-4c3b-9a8e-2d5f7c1b3e4a';
 const IDEM_PATH = '/api/v1/_test/idempotent';
 

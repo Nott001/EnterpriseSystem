@@ -26,6 +26,8 @@ use Modules\Shared\Infrastructure\NullActorResolver;
 use Tests\Feature\Http\Support\AllowListPermissionChecker;
 use Tests\Feature\Http\Support\HttpTestDoubles;
 
+pest()->group('control:VAL-01');
+
 beforeEach(function (): void {
     HttpTestDoubles::signIn($this->app);
 });

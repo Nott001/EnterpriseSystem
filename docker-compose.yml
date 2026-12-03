@@ -33,8 +33,6 @@ services:
       - ./shared:/var/www/shared:ro
       - ./infra/db:/var/www/infra/db:ro
       - ./docs:/var/www/docs:ro
-      # Spec 12 (ADR 037 item 29): the controls matrix reads the control IDs from 03.
-      - ./project-prompt-specs:/var/www/project-prompt-specs:ro
       - ./infra/certs/dev-ca.crt:/etc/ssl/erp/dev-ca.crt:ro
 
   # Queue worker and scheduler (ADR 035 item 12): projections, exports and nightly jobs. Production runs them as

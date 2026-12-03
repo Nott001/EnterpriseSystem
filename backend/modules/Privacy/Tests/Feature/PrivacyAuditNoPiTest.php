@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:LOG-03');
+
 // ADR 037 item 27, acceptance 6: every privacy action is audited, and no personal data reaches aud_logs.changes
 // or the disposal log. Distinctive strings make a leak easy to find.
 it('audits every privacy action without personal data', function (): void {
@@ -23,6 +25,14 @@ it('audits every privacy action without personal data', function (): void {
     $employee = EmployeeFixtures::employee(['first_name' => 'Zebedee', 'surname' => 'Quixote', 'personal_email' => 'zq@example.test']);
     DB::table('hr_employees')->where('ulid', $employee->ulid)->update(['status' => 'separated', 'date_separated' => '2026-01-31']);
 
+    // Access first: the erasure anonymizes the employee, who can then no longer be named in a request.
+    $access = $this->postJson('/api/v1/privacy/dsars', [
+        'type' => 'access', 'requester_name' => 'Zebedee Quixote', 'requester_contact' => 'zq@example.test',
+        'subject_employee_id' => $employee->ulid,
+    ])->assertCreated()->json('data.id');
+    $this->postJson("/api/v1/privacy/dsars/{$access}/verify-identity")->assertOk();
+    $this->postJson("/api/v1/privacy/dsars/{$access}/export")->assertCreated();
+
     $dsar = $this->postJson('/api/v1/privacy/dsars', [
         'type' => 'erasure', 'requester_name' => 'Zebedee Quixote', 'requester_contact' => '0917-555-0199 Xanadu Street',
         'subject_employee_id' => $employee->ulid,
@@ -32,13 +42,6 @@ it('audits every privacy action without personal data', function (): void {
     $this->postJson("/api/v1/privacy/dsars/{$dsar}/verify-identity")->assertOk();
     $this->postJson("/api/v1/privacy/dsars/{$dsar}/anonymize", [], ['Idempotency-Key' => '01JKEYCCCCCCCCCCCCCCCCCCCC'])->assertOk();
     $this->postJson("/api/v1/privacy/dsars/{$dsar}/close")->assertOk();
-
-    $access = $this->postJson('/api/v1/privacy/dsars', [
-        'type' => 'access', 'requester_name' => 'Zebedee Quixote', 'requester_contact' => 'zq@example.test',
-        'subject_employee_id' => $employee->ulid,
-    ])->assertCreated()->json('data.id');
-    $this->postJson("/api/v1/privacy/dsars/{$access}/verify-identity")->assertOk();
-    $this->postJson("/api/v1/privacy/dsars/{$access}/export")->assertCreated();
 
     $hold = $this->postJson('/api/v1/privacy/legal-holds', ['subject_type' => 'dsar', 'subject_ulid' => $access, 'reason' => 'Counsel review'])->assertCreated()->json('data.id');
     $this->postJson("/api/v1/privacy/legal-holds/{$hold}/release", ['reason' => 'Review done'])->assertOk();

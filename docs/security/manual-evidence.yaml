@@ -1,0 +1,80 @@
+# Manual evidence for the controls matrix (Spec 12 §2.3, ADR 037 item 29).
+# A control that no automated test covers needs at least one entry here. Each `evidence` path must exist in the
+# repo; `owner` is the role that keeps it current; `note` says what to look at. `make compliance` regenerates
+# docs/security/controls-matrix.md, and CI (`compliance:controls-matrix --check`) fails on any gap.
+controls:
+  AUTH-01:
+    - {evidence: docs/runbooks/argon2id-tuning.md, owner: IT Admin, note: "Argon2id cost tuned on the production host"}
+  VAL-02:
+    - {evidence: Makefile, owner: Tech lead, note: "ci-security runs Semgrep (p/owasp-top-ten, p/php) for raw SQL"}
+  VAL-03:
+    - {evidence: frontend/eslint.config.js, owner: Tech lead, note: "ESLint bans innerHTML and unsafe HTML sinks"}
+  VAL-04:
+    - {evidence: infra/nginx, owner: IT Admin, note: "CSP and headers on the static SPA"}
+  VAL-09:
+    - {evidence: docs/security/policies/information-security.md, owner: Tech lead, note: "No outbound fetch of user URLs; Semgrep SSRF rules"}
+  CRY-01:
+    - {evidence: infra/terraform/modules/cdn/main.tf, owner: IT Admin, note: "TLS 1.2+ viewer policy and HTTPS-only origin"}
+  CRY-02:
+    - {evidence: infra/terraform/modules/database/main.tf, owner: IT Admin, note: "RDS storage encrypted"}
+    - {evidence: infra/terraform/modules/storage/main.tf, owner: IT Admin, note: "S3 SSE and EBS encryption"}
+  CRY-04:
+    - {evidence: docs/runbooks/key-rotation.md, owner: IT Admin, note: "SSM SecureString parameters and rotation"}
+  CRY-05:
+    - {evidence: .gitleaks.toml, owner: Tech lead, note: "Gitleaks in CI (full history) and the pre-commit hook"}
+    - {evidence: .githooks, owner: Tech lead}
+  LOG-05:
+    - {evidence: infra/terraform/modules/monitoring/main.tf, owner: IT Admin, note: "CloudWatch metric filters and SNS email alarms"}
+  LOG-06:
+    - {evidence: infra/provision/provision.sh, owner: IT Admin, note: "Amazon Time Sync and UTC system clock"}
+  DATA-02:
+    - {evidence: docs/privacy/data-inventory.md, owner: DPO, note: "Lawful basis per field"}
+    - {evidence: docs/security/policies/privacy-policy.md, owner: DPO}
+  DATA-07:
+    - {evidence: docs/security/policies/vendor-third-party.md, owner: DPO, note: "AWS ap-southeast-1 hosting disclosed in the notice"}
+  DATA-08:
+    - {evidence: docs/security/policies/privacy-policy.md, owner: DPO, note: "DPO contact and NPC registration check"}
+  PCI-03:
+    - {evidence: docs/security/policies/access-control.md, owner: IT Admin, note: "MFA for admins, unique IDs, idle timeout"}
+  PCI-04:
+    - {evidence: docs/security/policies/information-security.md, owner: Tech lead, note: "Hosted fields only if card acceptance is ever added"}
+  INF-01:
+    - {evidence: infra/terraform/modules/network/main.tf, owner: IT Admin, note: "Private subnets, security groups"}
+    - {evidence: infra/terraform/modules/database/main.tf, owner: IT Admin, note: "publicly_accessible = false"}
+  INF-02:
+    - {evidence: infra/terraform/modules/compute/main.tf, owner: IT Admin, note: "No port 22; SSM Session Manager"}
+    - {evidence: docs/runbooks/server-access.md, owner: IT Admin}
+  INF-03:
+    - {evidence: infra/terraform/modules/network/main.tf, owner: IT Admin, note: "443 only from the CloudFront managed prefix list"}
+  INF-04:
+    - {evidence: infra/terraform/modules/iam/main.tf, owner: IT Admin, note: "Instance role limited to its prefixes and parameters"}
+  INF-05:
+    - {evidence: docs/runbooks/restore.md, owner: IT Admin}
+    - {evidence: docs/runbooks/restore-drill-log.md, owner: IT Admin, note: "Quarterly restore drill"}
+  INF-06:
+    - {evidence: infra/terraform/modules/budget/main.tf, owner: IT Admin, note: "AWS Budgets alerts"}
+  SDLC-01:
+    - {evidence: docs/runbooks/repo-settings.md, owner: Tech lead, note: "Branch protection settings"}
+  SDLC-02:
+    - {evidence: .github/workflows/ci.yml, owner: Tech lead}
+  SDLC-03:
+    - {evidence: .github/dependabot.yml, owner: Tech lead}
+  SDLC-04:
+    - {evidence: docs/reports, owner: Tech lead, note: "STRIDE table in each spec report"}
+  SDLC-05:
+    - {evidence: infra/terraform/envs, owner: IT Admin}
+  SDLC-06:
+    - {evidence: .github/workflows/deploy.yml, owner: Tech lead}
+    - {evidence: docs/security/policies/change-management.md, owner: Tech lead}
+  SDLC-07:
+    - {evidence: docs/security/asvs-checklist.md, owner: Tech lead, note: "Penetration test is booked before go-live; findings tracked here"}
+  OPS-01:
+    - {evidence: docs/runbooks/README.md, owner: IT Admin}
+  OPS-02:
+    - {evidence: docs/security/policies/backup-restore.md, owner: IT Admin, note: "RPO and RTO targets; single-AZ accepted risk"}
+  DATA-06:
+    - {evidence: docs/runbooks/breach-notification.md, owner: DPO}
+  DATA-05:
+    - {evidence: docs/runbooks/retention-run.md, owner: DPO}
+  DATA-04:
+    - {evidence: docs/runbooks/dsar-handling.md, owner: DPO}

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Audit\Domain\AuditChain;
 
+pest()->group('control:LOG-02');
+
 it('sorts keys recursively and keeps list order', function (): void {
     expect(AuditChain::canonicalJson(['b' => 1, 'a' => ['d' => 2, 'c' => 3]]))->toBe('{"a":{"c":3,"d":2},"b":1}')
         ->and(AuditChain::canonicalJson(['z' => [3, 1, 2], 'y' => []]))->toBe('{"y":[],"z":[3,1,2]}');

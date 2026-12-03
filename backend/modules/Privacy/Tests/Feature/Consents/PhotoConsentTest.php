@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-04');
+
 beforeEach(function (): void {
     Storage::fake('s3');
     $this->hr = $this->signInAs(['HR']);

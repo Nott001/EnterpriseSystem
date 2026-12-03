@@ -60,9 +60,9 @@ export function deadlineBadge(deadline, { kind = 'dsar', now = Date.now(), label
   const tone = deadlineTone(deadline, now);
   const name = label ?? kindLabel(kind);
   return html`<span class="tag tag--${tone}" data-deadline="${kind}" title="${`${name}: ${remaining}`}">
-    <svg class="i" aria-hidden="true" focusable="false"
-      ><use href="/icons.svg#${tone === 'red' ? 'i-alert' : 'i-clock'}"></use
-    ></svg>
+    <svg class="i" aria-hidden="true" focusable="false">
+      <use href="/icons.svg#${tone === 'red' ? 'i-alert' : 'i-clock'}"></use>
+    </svg>
     <span>${remaining}</span>
     <span class="visually-hidden">${` (${name})`}</span>
   </span>`;

@@ -15,6 +15,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, SalesScenario::class);
 
+pest()->group('control:AC-03', 'control:VAL-06');
+
 // Spec 11 §4, ADR 035 items 11–16 (VAL-06, the export limits, owner-only downloads, the 24 h purge).
 
 const NOV_PARAMS = ['filter' => ['from' => '2026-11-01', 'to' => '2026-11-30']];

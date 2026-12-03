@@ -9,6 +9,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:AUTH-07');
+
 beforeEach(function (): void {
     $this->setUpAuth();
     Route::middleware(['api.v1', 'authenticated', 'reauth'])->prefix('api/v1')

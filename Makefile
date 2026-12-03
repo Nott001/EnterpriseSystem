@@ -5,6 +5,8 @@ SHELL := /bin/bash
 DC      := docker compose
 PHP     := $(DC) exec -T php
 ARTISAN := $(PHP) php artisan
+# The compliance generators read the whole repo (03, infra, workflows), mounted read-only at /repo.
+COMPLIANCE := docker compose run --rm -T --no-deps -v "$(CURDIR):/repo:ro" php php artisan
 NODE    := $(DC) run --rm node
 PW      := $(DC) --profile tools run --rm -T playwright
 
@@ -118,12 +120,10 @@ ci-php: ## Pint, PHPStan, Deptrac, Pest with coverage >= 80% on Domain/Applicati
 	$(PHP) ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) ./vendor/bin/deptrac analyse --no-progress
 	$(PHP) php -d memory_limit=1G ./vendor/bin/pest --coverage --min=80
-	$(ARTISAN) compliance:controls-matrix --check
-	$(ARTISAN) compliance:data-inventory --check
+	$(COMPLIANCE) compliance:controls-matrix --check --root=/repo
 
-compliance: ## Regenerate docs/security/controls-matrix.md and docs/privacy/data-inventory.md (Spec 12)
-	$(ARTISAN) compliance:controls-matrix > docs/security/controls-matrix.md
-	$(ARTISAN) compliance:data-inventory > docs/privacy/data-inventory.md
+compliance: ## Regenerate docs/security/controls-matrix.md (Spec 12)
+	$(COMPLIANCE) compliance:controls-matrix --root=/repo > docs/security/controls-matrix.md
 
 ci-js: ## ESLint, Prettier, tsc, Vitest, production build and size budget
 	$(NODE) sh -c "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run size"

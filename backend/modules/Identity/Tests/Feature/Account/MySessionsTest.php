@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:SESS-04');
+
 beforeEach(fn () => config(['session.driver' => 'database']));
 
 it('lists the user\'s sessions with a current flag and no raw session IDs', function (): void {

@@ -14,6 +14,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, PayrollApi::class);
 
+pest()->group('control:AC-05');
+
 beforeEach(function (): void {
     $this->officer = $this->signInAs(['PAYROLL_OFFICER']);
     $this->approver = $this->makeUser(['PAYROLL_APPROVER']);

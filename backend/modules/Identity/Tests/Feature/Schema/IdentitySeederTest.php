@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Database\Seeders\IdentitySeeder;
 
+pest()->group('control:AC-02');
+
 const ROLE_CODES = [
     'ADMIN', 'AUDITOR', 'CASHIER', 'DPO', 'EMPLOYEE', 'HR', 'IT_ADMIN',
     'PAYROLL_APPROVER', 'PAYROLL_OFFICER', 'SUPERVISOR', 'SUPER_ADMIN',

@@ -7,6 +7,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-05');
+
 beforeEach(function (): void {
     $this->user = $this->signInAs(['SUPER_ADMIN']);
 });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Employees\Application\EmployeeFields;
 
+pest()->group('control:DATA-01');
+
 /**
  * DATA-01: docs/privacy/data-inventory.md lists every classified field with the same class as the code.
  *

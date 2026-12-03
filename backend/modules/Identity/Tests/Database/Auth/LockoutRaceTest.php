@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:AUTH-04');
+
 beforeEach(fn () => AuthRaceSupport::prepare());
 afterEach(fn () => AuthRaceSupport::clean());
 

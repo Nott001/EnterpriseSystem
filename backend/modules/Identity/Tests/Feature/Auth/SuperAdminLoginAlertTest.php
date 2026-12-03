@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:LOG-05');
+
 beforeEach(fn () => $this->setUpAuth());
 
 it('alerts SUPER_ADMIN_LOGIN when a Super Admin completes sign-in, without personal data', function (): void {

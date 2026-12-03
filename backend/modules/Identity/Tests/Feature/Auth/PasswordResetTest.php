@@ -14,6 +14,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, DrivesAuth::class);
 
+pest()->group('control:AUTH-06');
+
 beforeEach(function (): void {
     $this->setUpAuth();
     Mail::fake();

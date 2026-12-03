@@ -62,11 +62,13 @@ export const text = (value, fallback = '—') =>
  * @param {string} [iconId]
  */
 export const tag = (label, tone, iconId) =>
-  html`<span class="tag tag--${tone}">${
-    iconId
-      ? html`<svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#${iconId}"></use></svg>`
-      : null
-  }${label}</span>`;
+  html`<span class="tag tag--${tone}"
+    >${
+      iconId
+        ? html`<svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#${iconId}"></use></svg>`
+        : null
+    }${label}</span
+  >`;
 
 /** @type {Record<string, { label: string, tone: 'green' | 'gray' | 'red' | 'amber' | 'blue' }>} */
 export const DSAR_STATUS = {
@@ -124,26 +126,33 @@ export const severityTag = (severity) => {
 
 /** @type {Record<string, string>} */
 export const ACTIONS = {
-  dsar_created: 'Request logged',
-  identity_verified: 'Identity verified',
-  status_changed: 'Status changed',
+  received: 'Request logged',
+  verified: 'Identity verified',
+  in_progress: 'Work started',
+  correction_opened: 'Correction opened',
+  denied: 'Request denied',
   due_extended: 'Due date extended',
+  note_updated: 'Working note updated',
+  attachment_added: 'Attachment added',
   exported: 'Access bundle generated',
   anonymized: 'Erasure run',
-  correction_opened: 'Correction opened',
-  closed: 'Request closed',
-  denied: 'Request denied',
-  attachment_added: 'Attachment added',
+  held: 'Erasure held by a legal hold',
+  completed: 'Request completed',
+  recorded: 'Incident recorded',
+  updated: 'Incident updated',
+  note: 'Timeline note',
+  breach_marked: 'Marked as a personal data breach',
+  breach_cleared: 'Breach flag cleared',
+  status_open: 'Reopened',
+  status_contained: 'Contained',
+  npc_notified: 'NPC notified',
+  subjects_notified: 'Data subjects notified',
+  subjects_not_notified: 'Data subjects not notified',
   reminder_24h: '24-hour breach reminder sent',
   reminder_48h: '48-hour breach reminder sent',
   reminder_66h: '66-hour breach reminder sent',
   overdue: 'NPC deadline passed',
-  incident_created: 'Incident recorded',
-  incident_updated: 'Incident updated',
-  contact_added: 'Timeline entry added',
-  npc_notified: 'NPC notified',
-  subjects_notified: 'Data subjects notified',
-  incident_closed: 'Incident closed',
+  closed: 'Incident closed',
 };
 
 /** @param {string} action */
@@ -153,12 +162,12 @@ export const actionLabel = (action) => ACTIONS[action] ?? text(action).replaceAl
  * Replaces a host with a loading paragraph, then the final content. On failure it shows a
  * retryable-looking, plain alert (no button: the tab is reopened by switching tabs).
  * @param {HTMLElement} host
- * @param {Promise<DocumentFragment | Node>} work
+ * @param {Promise<DocumentFragment | Node> | (() => Promise<DocumentFragment | Node>)} work
  */
 export async function loadInto(host, work) {
   host.replaceChildren(html`<p class="text-muted" role="status">Loading…</p>`);
   try {
-    host.replaceChildren(await work);
+    host.replaceChildren(await (typeof work === 'function' ? work() : work));
   } catch (error) {
     const message = errorText(error);
     host.replaceChildren(

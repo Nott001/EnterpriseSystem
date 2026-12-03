@@ -6,6 +6,8 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\TestDatabase;
 
+pest()->group('control:PCI-01');
+
 /** @return array<string, string> column => "COLUMN_TYPE|IS_NULLABLE" */
 function spec09Columns(string $table): array
 {

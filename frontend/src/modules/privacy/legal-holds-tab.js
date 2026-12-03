@@ -34,7 +34,11 @@ export async function renderLegalHoldsTab(host, deps) {
               ${SUBJECT_TYPES.map((type) => html`<option value="${type}">${type.replaceAll('_', ' ')}</option>`)}
             </select>
           </app-form-field>
-          <app-form-field label="Subject ID" hint="The ULID of the employee, user, pay run, sale, DSAR or incident." required>
+          <app-form-field
+            label="Subject ID"
+            hint="The ULID of the employee, user, pay run, sale, DSAR or incident."
+            required
+          >
             <input class="input" name="subject_ulid" autocomplete="off" spellcheck="false" />
           </app-form-field>
           <app-form-field label="Reason" hint="Recorded in the audit log; not shown to the subject." required>
@@ -52,9 +56,9 @@ export async function renderLegalHoldsTab(host, deps) {
     </div>
   </section>`;
   host.replaceChildren(fragment);
-  const form = /** @type {HTMLFormElement} */ (fragment.querySelector('[data-hold-form]'));
-  const alert = /** @type {HTMLElement} */ (fragment.querySelector('[data-holds-alert]'));
-  const table = /** @type {AppDataTable} */ (fragment.querySelector('app-data-table'));
+  const form = /** @type {HTMLFormElement} */ (host.querySelector('[data-hold-form]'));
+  const alert = /** @type {HTMLElement} */ (host.querySelector('[data-holds-alert]'));
+  const table = /** @type {AppDataTable} */ (host.querySelector('app-data-table'));
   /** @param {string} name */
   const control = (name) => /** @type {HTMLInputElement | HTMLSelectElement} */ (form.elements.namedItem(name));
 
@@ -97,10 +101,7 @@ export async function renderLegalHoldsTab(host, deps) {
     {
       key: 'released_at',
       label: 'State',
-      format: (v, row) =>
-        row.released_at
-          ? tag('Released', 'gray')
-          : tag('Active', 'red', 'i-lock'),
+      format: (v, row) => (row.released_at ? tag('Released', 'gray') : tag('Active', 'red', 'i-lock')),
       card: 'tag',
     },
     {

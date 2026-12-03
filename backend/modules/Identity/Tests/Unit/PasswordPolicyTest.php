@@ -6,6 +6,8 @@ use Modules\Identity\Domain\Passwords\BreachedPasswordList;
 use Modules\Identity\Domain\Passwords\PasswordContext;
 use Modules\Identity\Domain\Passwords\PasswordPolicy;
 
+pest()->group('control:AUTH-02');
+
 function pwPolicy(): PasswordPolicy
 {
     return new PasswordPolicy(new class implements BreachedPasswordList

@@ -12,6 +12,8 @@ use Modules\Shared\Application\Privacy\RetentionHandler;
 use Modules\Shared\Domain\Clock;
 use Modules\Shared\Domain\FrozenClock;
 
+pest()->group('control:DATA-05');
+
 beforeEach(function (): void {
     $this->now = new DateTimeImmutable('2026-12-01T00:00:00Z');
     $this->app->instance(Clock::class, new FrozenClock($this->now));

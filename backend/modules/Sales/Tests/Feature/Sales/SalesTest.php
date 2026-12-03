@@ -10,6 +10,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, PosWorld::class);
 
+pest()->group('control:PCI-01', 'control:PCI-02');
+
 beforeEach(function (): void {
     $this->admin = $this->signInAs(['ADMIN']);
     $this->cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);

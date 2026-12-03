@@ -10,16 +10,7 @@ import { html } from '../../core/html.js';
 import { toast } from '../../components/app-toast.js';
 import { deadlineBadge } from './deadline-badge.js';
 import { createPrivacyApi } from './services/privacy-api.js';
-import {
-  asArray,
-  dateText,
-  dsarStatusTag,
-  dsarTypeLabel,
-  errorText,
-  idOf,
-  shortRef,
-  text,
-} from './shared.js';
+import { asArray, dateText, dsarStatusTag, dsarTypeLabel, errorText, idOf, shortRef, text } from './shared.js';
 
 /** @typedef {import('./shared.js').PrivacyDeps} PrivacyDeps */
 /** @typedef {import('../../components/app-data-table.js').AppDataTable} AppDataTable */
@@ -75,8 +66,7 @@ function openCreateDialog(deps, onCreated) {
   const alert = /** @type {HTMLElement} */ (modal.querySelector('[data-dialog-alert]'));
   const save = /** @type {HTMLButtonElement} */ (modal.querySelector('[data-save]'));
   /** @param {string} name */
-  const control = (name) =>
-    /** @type {HTMLInputElement | HTMLSelectElement} */ (form.elements.namedItem(name));
+  const control = (name) => /** @type {HTMLInputElement | HTMLSelectElement} */ (form.elements.namedItem(name));
 
   modal.querySelector('[data-cancel]')?.addEventListener('click', () => modal.close('cancel'));
   save.addEventListener('click', async () => {
@@ -153,8 +143,8 @@ export async function renderDsarList(host, deps) {
     </div>
   </section>`;
   host.replaceChildren(fragment);
-  const table = /** @type {AppDataTable} */ (fragment.querySelector('app-data-table'));
-  const alert = /** @type {HTMLElement} */ (fragment.querySelector('[data-list-alert]'));
+  const table = /** @type {AppDataTable} */ (host.querySelector('app-data-table'));
+  const alert = /** @type {HTMLElement} */ (host.querySelector('[data-list-alert]'));
 
   let now = Date.now();
   const load = async () => {
@@ -171,7 +161,7 @@ export async function renderDsarList(host, deps) {
         id: idOf(row),
         _subject: text(row.subject?.display_name ?? row.subject_name ?? row.subject?.name),
       }));
-      table.total = Number(meta?.total ?? table.rows.length);
+      table.total = Number(meta?.page?.total ?? meta?.total ?? table.rows.length);
       table.page = page;
       table.size = size;
       table.sort = sort;
@@ -219,7 +209,7 @@ export async function renderDsarList(host, deps) {
     sort = detail.sort || sort;
     void load();
   });
-  fragment.querySelector('[data-new-dsar]')?.addEventListener('click', () => {
+  host.querySelector('[data-new-dsar]')?.addEventListener('click', () => {
     openCreateDialog(deps, () => void load());
   });
 

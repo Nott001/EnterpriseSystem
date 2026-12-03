@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
+pest()->group('control:SESS-05');
+
 it('sets the XSRF-TOKEN and __Host-session cookies with the SESS-01 attributes', function (): void {
     $response = $this->getJson('/api/v1/auth/csrf')->assertNoContent();
 

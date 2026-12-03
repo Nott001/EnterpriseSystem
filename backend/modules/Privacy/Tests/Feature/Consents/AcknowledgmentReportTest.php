@@ -7,6 +7,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-08');
+
 it('lists active users as acknowledged or pending for a notice version', function (): void {
     $dpo = $this->signInAs(['DPO']);
     $signed = $this->makeUser(['CASHIER'], ['display_name' => 'Signed Sam']);

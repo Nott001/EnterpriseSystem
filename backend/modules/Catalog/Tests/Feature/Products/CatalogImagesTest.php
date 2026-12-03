@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, CatalogApi::class);
 
+pest()->group('control:VAL-05');
+
 function catalogPng(int $width = 1200, int $height = 600): string
 {
     $image = imagecreatetruecolor($width, $height);

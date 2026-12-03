@@ -14,6 +14,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, PayrollApi::class);
 
+pest()->group('control:DATA-01');
+
 it('collects each module for one subject without leaking the neighbour', function (): void {
     $this->signInAs(['SUPER_ADMIN']);
     $department = EmployeeFixtures::department('OPS', 'Operations');

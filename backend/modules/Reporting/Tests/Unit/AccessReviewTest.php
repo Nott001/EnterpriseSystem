@@ -6,6 +6,8 @@ use Modules\Reporting\Domain\AccessReview;
 use Modules\Reporting\Domain\AccessReviewSignedOff;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
+pest()->group('control:AC-07');
+
 // Spec 11 §3.4, ADR 035 items 17 and 18.
 
 function openReview(): AccessReview

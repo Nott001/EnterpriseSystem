@@ -8,6 +8,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
+pest()->group('control:DATA-05');
+
 const HOLD_SUBJECT = '01KB0000000000000000000001';
 
 beforeEach(function (): void {

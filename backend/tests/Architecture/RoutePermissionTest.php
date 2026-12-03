@@ -7,6 +7,8 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Tests\Support\RoutePermissionAuditor;
 
+pest()->group('control:AC-01');
+
 // AC-01: every /api/v1 route carries a permission middleware unless it is listed as public.
 it('finds no API route without a permission', function (): void {
     expect(RoutePermissionAuditor::violations(RouteFacade::getRoutes(), config('api.public_routes')))->toBe([]);

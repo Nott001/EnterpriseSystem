@@ -770,7 +770,7 @@ rpt_headcount_daily
   PRIMARY KEY (date, department_ulid, status)
 
 rpt_exports
-  id PK · ulid ULID · user_ulid XREF · report CODE(64) · params JSON · format ENUM{csv,pdf}
+  id PK · ulid ULID · user_ulid XREF · report CODE(64) · params JSON · format ENUM{csv,pdf,zip}
   reason STR(255) · status ENUM{queued,running,ready,failed,expired} · row_count INT?
   file_key STR(255)? · error STR(255)? · expires_at TS? · STAMPS
   idx (user_ulid, created_at) · idx (status, expires_at)

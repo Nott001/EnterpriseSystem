@@ -12,6 +12,8 @@ use Modules\Identity\Infrastructure\Persistence\UserRecord;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Shared\Application\TransactionManager;
 
+pest()->group('control:OPS-03');
+
 // OPS-03: disabling the account of a separated employee joins the caller's transaction.
 // Runs without the RefreshDatabase wrapper so that commit and rollback are real.
 

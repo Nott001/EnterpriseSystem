@@ -68,7 +68,9 @@ export function renderOutcomeLetter(dsar, { regional = DEFAULT_REGIONAL, printab
           ? html`<p>${summaryText || 'No category breakdown was recorded for this request.'}</p>`
           : html`<div class="table-wrap" role="region" aria-label="Outcome by data category" tabindex="0">
               <table class="table">
-                <caption class="visually-hidden">Outcome by data category</caption>
+                <caption class="visually-hidden">
+                  Outcome by data category
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Data category</th>
@@ -79,22 +81,19 @@ export function renderOutcomeLetter(dsar, { regional = DEFAULT_REGIONAL, printab
                 </thead>
                 <tbody>
                   ${categories.map(
-                    (/** @type {any} */ c) => html`<tr>
-                      <td>${text(c.category ?? c.name)}</td>
-                      <td>${outcomeLabel(String(c.outcome ?? c.result ?? ''))}</td>
-                      <td>${text(c.basis ?? c.basis_note ?? c.reason)}</td>
-                      <td>${day(c.retain_until ?? c.retention_ends_at, regional)}</td>
-                    </tr>`,
+                    (/** @type {any} */ c) =>
+                      html`<tr>
+                        <td>${text(c.category ?? c.name)}</td>
+                        <td>${outcomeLabel(String(c.outcome ?? c.result ?? ''))}</td>
+                        <td>${text(c.basis ?? c.basis_note ?? c.reason)}</td>
+                        <td>${day(c.retain_until ?? c.retention_ends_at, regional)}</td>
+                      </tr>`,
                   )}
                 </tbody>
               </table>
             </div>`
       }
-      ${
-        dsar?.legal_basis_note
-          ? html`<p><strong>Legal basis:</strong> ${String(dsar.legal_basis_note)}</p>`
-          : null
-      }
+      ${dsar?.legal_basis_note ? html`<p><strong>Legal basis:</strong> ${String(dsar.legal_basis_note)}</p>` : null}
       <p class="text-muted">
         If you believe this outcome is wrong, you may contact our Data Protection Officer and ask us to review it.
       </p>

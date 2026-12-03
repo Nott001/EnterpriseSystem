@@ -11,6 +11,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, PayrollApi::class);
 
+pest()->group('control:DATA-04');
+
 beforeEach(function (): void {
     Storage::fake('s3');
     $this->signInAs(['SUPER_ADMIN']);

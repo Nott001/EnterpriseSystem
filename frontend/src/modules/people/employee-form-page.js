@@ -253,7 +253,14 @@ export function createEmployeeFormPage(getDeps = peopleDeps) {
         });
         if (!ok) return;
         try {
-          await deps.api.del(`${path}/photo`);
+          // Spec 12 (ADR 037 item 19): withdrawing the consent deletes the photo and ends the consent record.
+          // A photo uploaded before consent records existed has none; it is removed directly.
+          try {
+            await deps.api.post(`${path}/consents/photo/withdraw`);
+          } catch (error) {
+            if (!(error instanceof ApiError && error.code === 'CONSENT_NOT_ACTIVE')) throw error;
+            await deps.api.del(`${path}/photo`);
+          }
           form.querySelector('[data-current-photo]')?.remove();
           toast.show({ message: 'Photo removed.', tone: 'success' });
         } catch (error) {

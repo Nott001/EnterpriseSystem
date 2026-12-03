@@ -8,6 +8,8 @@ use Modules\Employees\Privacy\EmployeeMasterRetentionHandler;
 use Modules\Employees\Tests\Feature\Support\EmployeeFixtures;
 use Modules\Shared\Application\Privacy\HeldSubjects;
 
+pest()->group('control:DATA-05');
+
 beforeEach(function (): void {
     $this->now = new DateTimeImmutable('2026-12-01T00:00:00Z');
     $employee = EmployeeFixtures::employee();

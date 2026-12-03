@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Modules\Privacy\Domain\Incident;
 use Modules\Shared\Domain\Exceptions\DomainRuleViolation;
 
+pest()->group('control:DATA-06');
+
 it('sets the NPC deadline 72 hours after discovery for a breach only', function (): void {
     $at = new DateTimeImmutable('2026-12-01T03:15:00Z');
 

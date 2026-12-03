@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Modules\Identity\Domain\Mfa\RecoveryCodes;
 
+pest()->group('control:AUTH-05');
+
 it('generates ten unique codes in the XXXXX-XXXXX format', function (): void {
     $codes = RecoveryCodes::generate();
 

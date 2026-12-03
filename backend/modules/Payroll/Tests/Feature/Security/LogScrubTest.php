@@ -10,6 +10,8 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class, PayrollApi::class);
 
+pest()->group('control:LOG-04');
+
 it('keeps payroll amounts out of application logs, through the workflow and its errors (acceptance 9)', function (): void {
     $logged = [];
     Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$logged): void {

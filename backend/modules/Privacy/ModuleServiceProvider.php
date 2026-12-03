@@ -12,6 +12,7 @@ use Modules\Privacy\Application\Registry\PrivacyParticipants;
 use Modules\Privacy\Contracts\NoticeAcknowledgments;
 use Modules\Privacy\Contracts\PrivacyPendingActions;
 use Modules\Privacy\Infrastructure\Console\BreachRemindersCommand;
+use Modules\Privacy\Infrastructure\Console\ControlsMatrixCommand;
 use Modules\Privacy\Infrastructure\Console\RetentionCommand;
 use Modules\Privacy\Infrastructure\DatabaseConsentRegistry;
 use Modules\Privacy\Infrastructure\DatabaseNoticeAcknowledgments;
@@ -62,7 +63,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         $this->app->tag([DsarRetentionHandler::class, IncidentRetentionHandler::class], 'privacy.retention_handlers');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([RetentionCommand::class, BreachRemindersCommand::class]);
+            $this->commands([RetentionCommand::class, BreachRemindersCommand::class, ControlsMatrixCommand::class]);
         }
 
         // 02:30 in Manila, one category at a time and never overlapping (ADR 037 item 17).
