@@ -17,9 +17,10 @@ use Modules\Shared\Infrastructure\Demo\DemoPictures;
 use RuntimeException;
 
 /**
- * Staging demo additions to the demo catalog (ADR 038): a drawn picture for every product without one, through the
- * same image pipeline as an upload, and the demo cashiers and supervisor assigned to the demo terminals. Run after
- * CatalogDemoSeeder and IdentityDemoSeeder. Safe to repeat.
+ * Staging demo additions to the demo catalog (ADR 038, 039): a picture for every product without one, through the
+ * same image pipeline as an upload (its photo when `database/demo-photos` has one, else a drawn tile), and the demo
+ * cashiers and supervisors assigned to the demo terminals. Run after CatalogDemoMoreSeeder and IdentityDemoSeeder.
+ * Safe to repeat.
  */
 final class CatalogDemoExtrasSeeder extends Seeder
 {
@@ -27,6 +28,8 @@ final class CatalogDemoExtrasSeeder extends Seeder
     public const STAFF = [
         'T01' => ['demo.cashier1', 'demo.cashier2', 'demo.supervisor'],
         'T02' => ['demo.cashier3', 'demo.supervisor'],
+        'T03' => ['demo.cashier4', 'demo.supervisor2'],
+        'T04' => ['demo.cashier5', 'demo.supervisor2'],
     ];
 
     public function __construct(
@@ -42,7 +45,7 @@ final class CatalogDemoExtrasSeeder extends Seeder
         }
 
         ProductRecord::query()->whereNull('image_key')->orderBy('id')->each(function (ProductRecord $product): void {
-            $bytes = DemoPictures::product((string) $product->sku, (string) $product->name);
+            $bytes = DemoPictures::photo((string) $product->sku) ?? DemoPictures::product((string) $product->sku, (string) $product->name);
             $this->images->replace($product, 'image_key', CatalogImages::PRODUCT_SIZES, $bytes, 'image', 'product.image_updated', ProductCatalog::SUBJECT);
         });
 

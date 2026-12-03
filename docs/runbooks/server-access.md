@@ -24,7 +24,7 @@ First Super Admin (it prints a one-time password once, so keep the session priva
 sudo runuser -u erp -- php /srv/app/current/backend/artisan iam:create-super-admin
 ```
 
-Demo data on the preview (ADR 038; staging only, safe to repeat). It takes a few minutes; the queue worker then fills the reports:
+Demo data on the preview (ADRs 038 and 039; staging only, safe to repeat). It takes a few minutes; the queue worker then fills the reports. Demo accounts get random passwords: reset one from Users to sign in as it.
 
 ```bash
 sudo runuser -u erp -- env AWS_SHARED_CREDENTIALS_FILE=/run/erp/aws-credentials php /srv/app/current/backend/artisan db:seed --class=DemoSeeder --force

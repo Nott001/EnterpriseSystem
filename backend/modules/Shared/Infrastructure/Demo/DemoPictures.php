@@ -8,8 +8,9 @@ use GdImage;
 use RuntimeException;
 
 /**
- * Drawn pictures for the staging demo data (ADR 038): illustrated avatars and product tiles, made with GD. No real
- * person or product is pictured. The same name always gives the same picture.
+ * Pictures for the staging demo data: drawn avatars and product tiles made with GD (ADR 038), and product photos
+ * released under CC0 or public domain (ADR 039, `database/demo-photos`). No real person is pictured. The same name
+ * always gives the same picture.
  */
 final class DemoPictures
 {
@@ -49,6 +50,36 @@ final class DemoPictures
         imagearc($img, $c, 245, 70, 40, 20, 160, $eye);            // smile
 
         return self::png($img);
+    }
+
+    /** A drawn company logo as PNG bytes: a shop front under an awning. */
+    public static function logo(): string
+    {
+        $img = self::canvas([0xFF, 0xF3, 0xE0]);
+        $orange = self::color($img, [0xE6, 0x51, 0x00]);
+        $white = self::color($img, [0xFF, 0xFF, 0xFF]);
+        $dark = self::color($img, [0x37, 0x47, 0x4F]);
+        imagefilledellipse($img, 240, 240, 420, 420, $orange);
+        imagefilledrectangle($img, 130, 210, 350, 360, $white);           // shop
+        foreach ([0, 1, 2, 3, 4] as $k) {                                  // awning scallops
+            imagefilledarc($img, 152 + $k * 44, 200, 44, 44, 0, 180, $k % 2 === 0 ? $white : $dark, IMG_ARC_PIE);
+        }
+        imagefilledrectangle($img, 130, 150, 350, 200, $dark);            // awning
+        imagefilledrectangle($img, 160, 250, 225, 360, $orange);          // door
+        imagefilledrectangle($img, 250, 250, 325, 310, $dark);            // window
+
+        return self::png($img);
+    }
+
+    /** The demo photo for this SKU as JPEG bytes, or null when there is none (ADR 039). */
+    public static function photo(string $sku): ?string
+    {
+        if (preg_match('/^[A-Za-z0-9-]{1,40}$/', $sku) !== 1) {
+            return null;
+        }
+        $path = database_path('demo-photos/'.strtolower($sku).'.jpg');
+
+        return is_file($path) ? (string) file_get_contents($path) : null;
     }
 
     /** A product tile as PNG bytes; the kind is chosen from the SKU prefix. */

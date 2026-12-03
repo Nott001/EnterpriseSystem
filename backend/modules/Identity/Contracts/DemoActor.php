@@ -18,4 +18,10 @@ interface DemoActor
 
     /** Act as nobody. */
     public function clear(): void;
+
+    /**
+     * Supervisor credentials for demo voids and refunds (ADR 039): it accepts an active account by username alone,
+     * because demo passwords are never known. The same console and environment checks apply.
+     */
+    public function supervisorCredentials(): SupervisorCredentials;
 }

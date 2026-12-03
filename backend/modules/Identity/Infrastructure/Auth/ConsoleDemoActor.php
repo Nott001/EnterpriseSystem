@@ -8,6 +8,9 @@ use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Session\Session;
 use Modules\Identity\Contracts\DemoActor;
+use Modules\Identity\Contracts\SupervisorCredentials;
+use Modules\Identity\Contracts\VerifiedSupervisor;
+use Modules\Identity\Infrastructure\Persistence\RoleRepository;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use RuntimeException;
 
@@ -40,6 +43,25 @@ final readonly class ConsoleDemoActor implements DemoActor
         $this->auth->guard('web')->forgetUser();
         $this->session()->flush();
         $this->container->make(SessionCurrentUser::class)->refresh();
+    }
+
+    public function supervisorCredentials(): SupervisorCredentials
+    {
+        $this->assertAllowed();
+        $users = $this->users;
+        $roles = $this->container->make(RoleRepository::class);
+
+        return new class($users, $roles) implements SupervisorCredentials
+        {
+            public function __construct(private UserRepository $users, private RoleRepository $roles) {}
+
+            public function verify(string $username, #[\SensitiveParameter] string $password, #[\SensitiveParameter] ?string $code, ?string $ip): ?VerifiedSupervisor
+            {
+                $user = $this->users->findByUsername($username);
+
+                return $user === null || ! $user->isActive() ? null : new VerifiedSupervisor($user->ulid, $user->display_name, $this->roles->permissionsOf($user->id));
+            }
+        };
     }
 
     private function assertAllowed(): void

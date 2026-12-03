@@ -28,6 +28,14 @@ final class IdentityDemoSeeder extends Seeder
         'demo.cashier2' => ['Ben Torres (demo)', ['CASHIER']],
         'demo.cashier3' => ['Joy Ramos (demo)', ['CASHIER']],
         'demo.auditor' => ['Andy Uy (demo)', ['AUDITOR']],
+        // ADR 039: the café and mini-mart, privacy, IT and a second administrator.
+        'demo.supervisor2' => ['Rina Bautista (demo)', ['SUPERVISOR']],
+        'demo.cashier4' => ['Leo Navarro (demo)', ['CASHIER']],
+        'demo.cashier5' => ['Mika Santos (demo)', ['CASHIER']],
+        'demo.dpo' => ['Dana Ocampo (demo)', ['DPO']],
+        'demo.itadmin' => ['Ivan Tan (demo)', ['IT_ADMIN']],
+        'demo.admin' => ['Ada Villanueva (demo)', ['ADMIN']],
+        'demo.payroll2' => ['Pia Mercado (demo)', ['PAYROLL_OFFICER']],
     ];
 
     public function __construct(
