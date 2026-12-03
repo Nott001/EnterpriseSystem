@@ -35,6 +35,8 @@ Route::prefix('privacy')->middleware('permission:privacy.manage')->name('privacy
         Route::patch('/', [DsarsController::class, 'update'])->name('update');
         Route::post('verify-identity', [DsarsController::class, 'verify'])->middleware('reauth')->name('verify');
         Route::post('export', [DsarsController::class, 'export'])->middleware(['reauth', 'throttle:exports'])->name('export');
+        Route::post('anonymize', [DsarsController::class, 'anonymize'])->middleware(['reauth', 'idempotent'])->name('anonymize');
+        Route::post('close', [DsarsController::class, 'close'])->middleware('reauth')->name('close');
         Route::post('attachments', [DsarsController::class, 'attach'])->middleware('throttle:uploads')->name('attachments.store');
         Route::get('attachments/{attachment}', [DsarsController::class, 'attachment'])->where('attachment', $ulid)->name('attachments.show');
     });

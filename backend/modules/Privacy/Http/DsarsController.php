@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Modules\Identity\Contracts\CurrentUser;
+use Modules\Privacy\Application\Dsars\AnonymizeSubject;
+use Modules\Privacy\Application\Dsars\CloseDsar;
 use Modules\Privacy\Application\Dsars\CreateDsar;
 use Modules\Privacy\Application\Dsars\DsarAttachments;
 use Modules\Privacy\Application\Dsars\DsarPresenter;
@@ -84,6 +86,20 @@ final class DsarsController
     {
         // The passphrase is in this response only (ADR 037 item 8).
         return new JsonResponse(['data' => $export->handle($dsar, $this->actor())], 201, ['Cache-Control' => 'no-store, private'], self::JSON);
+    }
+
+    public function anonymize(AnonymizeSubject $anonymize, string $dsar): JsonResponse
+    {
+        $anonymize->handle($dsar, $this->actor());
+
+        return $this->detail($dsar);
+    }
+
+    public function close(CloseDsar $close, string $dsar): JsonResponse
+    {
+        $close->handle($dsar, $this->actor());
+
+        return $this->detail($dsar);
     }
 
     public function attach(UploadDsarAttachmentRequest $request, DsarAttachments $attachments, string $dsar): JsonResponse
