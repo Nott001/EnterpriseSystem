@@ -8,6 +8,7 @@ use Modules\Sales\Contracts\SalesReader;
 use Modules\Sales\Infrastructure\Console\ReceiptBurstCommand;
 use Modules\Sales\Infrastructure\DatabaseSalesReader;
 use Modules\Sales\Privacy\DiscountReferenceRetentionHandler;
+use Modules\Sales\Privacy\SalesAnonymizer;
 use Modules\Sales\Privacy\SalesAuthorizationRetentionHandler;
 use Modules\Settings\Contracts\SettingDefinition;
 use Modules\Settings\Contracts\SettingsSchema;
@@ -29,6 +30,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         $this->app->tag([DiscountReferenceRetentionHandler::class, SalesAuthorizationRetentionHandler::class], 'privacy.retention_handlers');
+        $this->app->tag([SalesAnonymizer::class], 'privacy.anonymizers');
 
         if ($this->app->runningInConsole() && $this->app->environment('testing')) {
             $this->commands([ReceiptBurstCommand::class]);

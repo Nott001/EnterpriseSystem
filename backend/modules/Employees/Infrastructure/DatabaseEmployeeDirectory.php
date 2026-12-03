@@ -23,7 +23,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
 
     public function roster(): array
     {
-        return array_values(EmployeeRecord::query()->with('department')->where('status', '!=', 'anonymized')->orderBy('id')->get()
+        return array_values(EmployeeRecord::query()->with('department')->whereNull('blocked_at')->where('status', '!=', 'anonymized')->orderBy('id')->get()
             ->map(fn (EmployeeRecord $e) => [
                 'ulid' => $e->ulid, 'department_ulid' => $e->department->ulid, 'employment_status' => $e->employment_status, 'status' => $e->status,
                 'date_hired' => self::date($e->date_hired), 'date_separated' => $e->date_separated === null ? null : self::date($e->date_separated),
@@ -33,7 +33,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
     public function report(array $filters, array $sort, int $page, int $size): array
     {
         unset($filters['gov_id']);
-        $query = $this->list->filtered($filters, false)->where('status', '!=', 'anonymized');
+        $query = $this->list->filtered($filters, false)->whereNull('blocked_at')->where('status', '!=', 'anonymized');
         $total = (clone $query)->count();
         foreach ($sort as ['field' => $field, 'dir' => $dir]) {
             if (isset(self::REPORT_SORT[$field])) {
@@ -61,7 +61,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
     public function governmentIds(array $ulids, bool $reveal): array
     {
         $result = [];
-        foreach (EmployeeRecord::query()->whereIn('ulid', $ulids ?: [''])->get() as $employee) {
+        foreach (EmployeeRecord::query()->whereNull('blocked_at')->whereIn('ulid', $ulids ?: [''])->get() as $employee) {
             $plain = $this->sensitive->read($employee);
             $masked = EmployeeSensitiveData::masked($plain);
             $show = function (string $field) use ($plain, $masked, $reveal): ?string {
@@ -81,7 +81,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
 
     public function find(string $ulid): ?EmployeeSummary
     {
-        $employee = EmployeeRecord::query()->with(['department', 'position'])->where('ulid', $ulid)->first();
+        $employee = EmployeeRecord::query()->with(['department', 'position'])->whereNull('blocked_at')->where('ulid', $ulid)->first();
 
         return $employee === null ? null : self::summary($employee);
     }
@@ -95,6 +95,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
         $prefix = addcslashes($q, '\\%_').'%';
 
         return array_values(EmployeeRecord::query()->with(['department', 'position'])
+            ->whereNull('blocked_at')
             ->where(fn (Builder $w) => $w->where('surname', 'like', $prefix)->orWhere('first_name', 'like', $prefix)->orWhere('employee_no', 'like', $prefix))
             ->orderBy('surname')->orderBy('first_name')->orderBy('id')
             ->limit(max(1, min($limit, 50)))
@@ -103,7 +104,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
 
     public function payDefaults(string $ulid): ?PayDefaults
     {
-        $e = EmployeeRecord::query()->where('ulid', $ulid)->first();
+        $e = EmployeeRecord::query()->whereNull('blocked_at')->where('ulid', $ulid)->first();
 
         return $e === null ? null : new PayDefaults(
             $e->basic_rate_centavos,
@@ -119,6 +120,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
         $date = $asOf->format('Y-m-d');
 
         return array_values(EmployeeRecord::query()->with(['department', 'position'])
+            ->whereNull('blocked_at')
             ->where('payroll_group', $group)
             ->where('date_hired', '<=', $date)
             ->where(fn (Builder $w) => $w->where('status', EmployeeRecord::STATUS_ACTIVE)->orWhere('date_separated', '>=', $date))

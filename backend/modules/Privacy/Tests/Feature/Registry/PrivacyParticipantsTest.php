@@ -86,7 +86,7 @@ function registryAnonymizer(string $module): Anonymizer
 
 it('collects tagged providers, handlers and anonymizers', function (): void {
     $provider = registryProvider('employees');
-    $handler = registryHandler('employees.master');
+    $handler = registryHandler('test.collected');
     $anonymizer = registryAnonymizer('employees');
 
     $this->app->instance($provider::class, $provider);
@@ -98,9 +98,9 @@ it('collects tagged providers, handlers and anonymizers', function (): void {
 
     $registry = $this->app->make(PrivacyParticipants::class);
 
-    expect($registry->providers())->toBe([$provider])
-        ->and($registry->handlers())->toBe(['employees.master' => $handler])
-        ->and($registry->anonymizers())->toBe([$anonymizer]);
+    expect($registry->providers())->toContain($provider)
+        ->and($registry->handlers()['test.collected'])->toBe($handler)
+        ->and($registry->anonymizers())->toContain($anonymizer);
 });
 
 it('rejects two handlers for one category', function (): void {

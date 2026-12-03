@@ -16,7 +16,7 @@ Route::name('employees.')->prefix('employees')->group(function (): void {
     Route::post('/', [EmployeesController::class, 'store'])->middleware(['permission:employees.manage', 'idempotent'])->name('store');
 
     Route::prefix('{employee}')->where(['employee' => '[0-9A-HJKMNP-TV-Z]{26}'])->group(function (): void {
-        Route::get('/', [EmployeesController::class, 'show'])->middleware('permission:employees.read')->name('show');
+        Route::get('/', [EmployeesController::class, 'show'])->middleware('permission:employees.read|privacy.manage')->name('show');
         Route::patch('/', [EmployeesController::class, 'update'])->middleware('permission:employees.manage')->name('update');
         Route::post('reveal', [EmployeesController::class, 'reveal'])->middleware(['permission:employees.read_sensitive|employees.read_pay_ids', 'reauth'])->name('reveal');
         Route::post('archive', [EmployeesController::class, 'archive'])->middleware(['permission:employees.manage', 'reauth'])->name('archive');

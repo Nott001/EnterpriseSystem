@@ -32,6 +32,7 @@ use Modules\Reporting\Infrastructure\Listeners\ProjectSale;
 use Modules\Reporting\Infrastructure\Listeners\ProjectVoid;
 use Modules\Reporting\Privacy\ExportRetentionHandler;
 use Modules\Reporting\Privacy\PayrollEntryRetentionHandler;
+use Modules\Reporting\Privacy\ReportingAnonymizer;
 use Modules\Sales\Contracts\Events\RefundIssued;
 use Modules\Sales\Contracts\Events\SaleCompleted;
 use Modules\Sales\Contracts\Events\SaleVoided;
@@ -76,6 +77,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         $this->app->tag([ExportRetentionHandler::class, PayrollEntryRetentionHandler::class], 'privacy.retention_handlers');
+        $this->app->tag([ReportingAnonymizer::class], 'privacy.anonymizers');
 
         foreach (self::LISTENERS as $event => $listener) {
             Event::listen($event, $listener);
