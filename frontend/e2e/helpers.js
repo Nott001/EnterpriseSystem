@@ -351,7 +351,10 @@ export async function createEmployee(request, tag) {
     expect(response.status(), await response.text()).toBe(201);
     return (await response.json()).data;
   };
-  const code = `E${tag}`.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 16);
+  const code = `E${tag}`
+    .replace(/[^A-Za-z0-9]/g, '')
+    .toUpperCase()
+    .slice(0, 16);
   const department = await post('/departments', { code, name: `E2E ${tag}` });
   const position = await post('/positions', { code, title: 'E2E crew', department_id: department.id });
   const employee = await post('/employees', {
