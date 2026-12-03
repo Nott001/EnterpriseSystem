@@ -1,0 +1,6 @@
+[Unit]
+Description=Daily database dump
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/erp-job dump /usr/local/sbin/erp-dump

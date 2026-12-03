@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# erp-job <name> <command...>: runs a host job and logs its result for the alarm (LOG-05).
+set -uo pipefail
+name="$1"; shift
+result=ok
+"$@" || result=failed
+printf '{"time":"%s","job":"%s","result":"%s"}\n' "$(date -u +%FT%TZ)" "$name" "$result" >>/var/log/erp/jobs.log
+[ "$result" = ok ]

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Daily logical dump to the encrypted backups bucket (ADR 032 item 6). The host role can only add dumps.
+set -euo pipefail
+umask 077
+tmp="$(mktemp -d /var/tmp/erp-dump.XXXXXX)"; trap 'rm -rf "$tmp"' EXIT
+declare -A app; while IFS=$'\t' read -r k v; do app[$k]="$v"; done < <(/usr/local/sbin/erp-params app)
+printf '[client]\nhost=%s\nuser=app_rw\npassword="%s"\nssl-ca=%s\nssl-verify-server-cert\n' \
+  "${app[DB_HOST]}" "${app[DB_PASSWORD]}" /etc/pki/erp/rds.pem >"$tmp/my.cnf"
+mariadb-dump --defaults-extra-file="$tmp/my.cnf" --single-transaction --skip-lock-tables --no-tablespaces --hex-blob \
+  --ignore-table-data=erp_preview.sessions --ignore-table-data=erp_preview.cache erp_preview | gzip -9 >"$tmp/dump.sql.gz"
+gzip -dc "$tmp/dump.sql.gz" | tail -1 | grep -q '^-- Dump completed'
+aws s3 cp --only-show-errors - "s3://${app[AWS_BACKUPS_BUCKET]}/dumps/$(date -u +%Y/%m/%d/%H%M%S).sql.gz" <"$tmp/dump.sql.gz"

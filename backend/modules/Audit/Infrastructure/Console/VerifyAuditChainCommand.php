@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Modules\Audit\Infrastructure\Console;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Modules\Audit\Application\VerifyAuditChain;
+use Modules\Audit\Application\VerifyAuditLogRange;
 use Modules\Audit\Contracts\AuditLogger;
 use Modules\Audit\Contracts\AuditOutcome;
 
@@ -37,6 +39,8 @@ final class VerifyAuditChainCommand extends Command
             reason: $result->reason,
             outcome: AuditOutcome::Failed,
         );
+        // LOG-05, ADR 022: CloudWatch turns this record into an email.
+        Log::alert('Security alert '.VerifyAuditLogRange::ALERT, ['security_alert' => VerifyAuditLogRange::ALERT]);
         $this->error(sprintf(
             'Audit chain broken at row %d (%s): %s',
             $result->brokenAtId ?? 0,

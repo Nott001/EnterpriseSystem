@@ -5,6 +5,21 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Spec 13: AWS deployment (built, not applied)
+
+- **Terraform** (`infra/terraform`) for a disposable, synthetic-data preview in Singapore: network, host, MySQL 8.4,
+  buckets, CloudFront, IAM, monitoring and budgets, with mocked-provider tests.
+- **Host:** idempotent provisioning for Amazon Linux 2023 and release scripts with health check, atomic switch,
+  rollback and five kept releases. The application has its own short-lived AWS role and no access to instance
+  metadata or to migrator and master passwords.
+- **Pipeline:** `deploy.yml` (signed `v*` tag on `main`, green CI, approval, OIDC, smoke test, rollback),
+  `terraform-plan.yml`, and the CI jobs Infrastructure and ZAP baseline (`make ci-infra`, `ci-host`, `ci-zap`).
+- **Audit:** `audit:export` writes each finished UTC day to the backups disk with a SHA-256 manifest (LOG-02).
+  `audit:verify` and `audit:export` run daily and raise `AUDIT_CHAIN_INVALID` and `AUDIT_EXPORT_FAILED`.
+- **Backups:** daily database dump and monthly RDS snapshot.
+- **Runbooks:** first apply, deploy, rollback, restore and drill log, key rotation, server access, stop and destroy,
+  Argon2id tuning.
+
 ### Added — Spec 11: Reports and dashboard
 
 - **Projections** (`rpt_` tables) for sales by day, product, page, discount and payment; released pay entries; and daily headcount. Queued listeners feed them after commit, exactly once per event. Business days are Asia/Manila; a void reverses its sale's own day and a refund counts on the refund's day.

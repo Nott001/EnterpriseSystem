@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# certbot DNS-01 hook for Cloudflare: erp-dns-hook auth|cleanup (ADR 032 item 15). The token goes to curl on stdin,
+# never on the command line.
+set -euo pipefail
+declare -A host; while IFS=$'\t' read -r k v; do host[$k]="$v"; done < <(/usr/local/sbin/erp-params host)
+zone="${host[CLOUDFLARE_ZONE_ID]}"
+[[ "$zone" =~ ^[a-f0-9]{32}$ && "$CERTBOT_DOMAIN" =~ ^[a-z0-9.-]+$ && "$CERTBOT_VALIDATION" =~ ^[A-Za-z0-9_-]+$ ]]
+# Only the names of this host's certificate: the origin, and the application name when Cloudflare is in front (ADR 036).
+app_domain="$(/usr/local/sbin/erp-params app | awk -F'\t' '$1 == "APP_DOMAIN" {print $2}')"
+[ "$CERTBOT_DOMAIN" = "${host[ORIGIN_DOMAIN]}" ] || [ "$CERTBOT_DOMAIN" = "$app_domain" ]
+name="_acme-challenge.$CERTBOT_DOMAIN"
+cf() { # method path [data]
+  printf 'header = "Authorization: Bearer %s"\n' "${host[CLOUDFLARE_DNS_TOKEN]}" |
+    curl --fail --silent --show-error --max-time 20 --config - -X "$1" -H 'Content-Type: application/json' \
+      ${3:+--data "$3"} "https://api.cloudflare.com/client/v4/zones/$zone/$2"
+}
+case "$1" in
+  auth)
+    cf POST dns_records "$(jq -cn --arg n "$name" --arg c "$CERTBOT_VALIDATION" '{type:"TXT",name:$n,content:$c,ttl:60}')" >/dev/null
+    sleep 30
+    ;;
+  cleanup)
+    cf GET "dns_records?type=TXT&name=$name" | jq -r '.result[].id' | while read -r id; do
+      [[ "$id" =~ ^[a-f0-9]{32}$ ]] && cf DELETE "dns_records/$id" >/dev/null
+    done
+    ;;
+esac
