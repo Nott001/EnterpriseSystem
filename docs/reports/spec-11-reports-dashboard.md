@@ -1,6 +1,6 @@
 # Spec 11 — Reports and dashboard: report
 
-- **Branch:** `spec/11-reports-dashboard`, from `origin/main` after Spec 10. `main` was merged in again in commit `6bacfaa`.
+- **Branch:** `spec/11-reports-dashboard`, from `origin/main` after Spec 10. `main` was merged in again in commit `6bacfaa`. Merged into `main` by PR #14 after all six CI jobs passed, under the owner's standing approval.
 - **Plan:** `docs/superpowers/plans/2026-12-03-spec-11-reports-dashboard.md` (16 tasks). The lead built it task by task, without subagents, as the owner asked.
 - **Decisions:** ADR 035. The owner accepted every recommended answer from the grilling. The amendment "Task 12, item 20 as built" records that the seeded dataset is a test fixture, not a `reporting:demo-data` command.
 - **Date:** 2026-12-03
