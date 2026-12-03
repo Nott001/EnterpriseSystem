@@ -5,6 +5,16 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Staging demo data (ADR 038)
+
+- `php artisan db:seed --class=DemoSeeder --force`, for local and staging only, loads:
+  - demo accounts;
+  - drawn pictures for the demo catalog, and the demo cashiers on its terminals;
+  - 24 employees with avatars;
+  - 30 days of POS trading on two terminals;
+  - the October and November 2026 pay runs, released.
+- Everything goes through the application services, and every part runs only once. The new `DemoActor` Identity contract lets a seeder act as a demo account from the console; it refuses production.
+
 ### Added — Spec 13: AWS deployment (built, not applied)
 
 - **Terraform** (`infra/terraform`) for a disposable, synthetic-data preview in Singapore: network, host, MySQL 8.4,

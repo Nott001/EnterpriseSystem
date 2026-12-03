@@ -17,6 +17,7 @@ use Modules\Identity\Contracts\AccessReviewSource;
 use Modules\Identity\Contracts\AccountSecurity;
 use Modules\Identity\Contracts\Authorizer;
 use Modules\Identity\Contracts\CurrentUser;
+use Modules\Identity\Contracts\DemoActor;
 use Modules\Identity\Contracts\EmployeeLookup;
 use Modules\Identity\Contracts\SessionTerminal;
 use Modules\Identity\Contracts\SupervisorCredentials;
@@ -24,6 +25,7 @@ use Modules\Identity\Contracts\UserAccountExtensionSlot;
 use Modules\Identity\Contracts\UserAccounts;
 use Modules\Identity\Contracts\UserDirectory;
 use Modules\Identity\Domain\Passwords\BreachedPasswordList;
+use Modules\Identity\Infrastructure\Auth\ConsoleDemoActor;
 use Modules\Identity\Infrastructure\Auth\CurrentUserAuthorizer;
 use Modules\Identity\Infrastructure\Auth\SessionCurrentUser;
 use Modules\Identity\Infrastructure\Auth\SessionTerminalStore;
@@ -78,6 +80,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         $this->app->scoped(ActorResolver::class, fn ($app) => $app->make(SessionCurrentUser::class));
         $this->app->scoped(PermissionChecker::class, fn ($app) => $app->make(SessionCurrentUser::class));
         $this->app->scoped(Authorizer::class, CurrentUserAuthorizer::class);
+        $this->app->singleton(DemoActor::class, ConsoleDemoActor::class);
 
         // The Employees module (registered first: providers load in name order) binds the real lookup in spec 07;
         // this null one is only the fallback.
