@@ -12,6 +12,7 @@ use Modules\Identity\Contracts\CurrentUser;
 use Modules\Privacy\Application\Dsars\CreateDsar;
 use Modules\Privacy\Application\Dsars\DsarAttachments;
 use Modules\Privacy\Application\Dsars\DsarPresenter;
+use Modules\Privacy\Application\Dsars\ExportDsar;
 use Modules\Privacy\Application\Dsars\UpdateDsar;
 use Modules\Privacy\Infrastructure\Dsars\DsarStore;
 use Modules\Shared\Application\Exceptions\Unauthenticated;
@@ -77,6 +78,12 @@ final class DsarsController
         $update->handle($dsar, ['status' => 'verified'], $this->actor());
 
         return $this->detail($dsar);
+    }
+
+    public function export(ExportDsar $export, string $dsar): JsonResponse
+    {
+        // The passphrase is in this response only (ADR 037 item 8).
+        return new JsonResponse(['data' => $export->handle($dsar, $this->actor())], 201, ['Cache-Control' => 'no-store, private'], self::JSON);
     }
 
     public function attach(UploadDsarAttachmentRequest $request, DsarAttachments $attachments, string $dsar): JsonResponse

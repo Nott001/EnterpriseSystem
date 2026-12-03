@@ -6,6 +6,7 @@ namespace Modules\Privacy;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Container;
+use Modules\Privacy\Application\Bundle\DsarBundleSource;
 use Modules\Privacy\Application\Registry\PrivacyParticipants;
 use Modules\Privacy\Contracts\NoticeAcknowledgments;
 use Modules\Privacy\Infrastructure\Console\RetentionCommand;
@@ -50,6 +51,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         parent::boot();
 
         $this->app->tag([PrivacyPersonalData::class], 'privacy.providers');
+        $this->app->tag([DsarBundleSource::class], 'reporting.bundle_sources');
         $this->app->tag([DsarRetentionHandler::class, IncidentRetentionHandler::class], 'privacy.retention_handlers');
 
         if ($this->app->runningInConsole()) {
