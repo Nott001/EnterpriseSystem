@@ -2398,17 +2398,34 @@ html[data-scrolled] .app__top {
 }
 
 /* ---------- Spec 06: dashboard (design system section 13) ----------
- * Cards in a grid: one column on phones, two from 720px, three from 1600px. */
+ * Cards wrap from a minimum width and grow to fill their row, so a row never ends in an empty
+ * cell: one per row on phones, two on tablets, three or more on desktops. Cards in a row share its
+ * height and pin their report link to the bottom. Wide cards take a row. DOM order is the visual
+ * order (no reordering), so focus order matches what is seen. */
 .dash-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  --dash-card-min: min(100%, 280px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--space-4);
-  align-items: start;
 }
-.dash-wide {
-  grid-column: 1 / -1;
+.dash-grid > * {
+  flex: 1 1 var(--dash-card-min);
+  min-width: 0;
+}
+.dash-grid > .dash-wide {
+  flex-basis: 100%;
 }
 .dash-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+.dash-card > .card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-width: 0;
 }
 .dash-facts {
@@ -2440,6 +2457,18 @@ html[data-scrolled] .app__top {
   color: var(--text-strong);
   overflow-wrap: anywhere;
 }
+/* A wide card (a full-row widget, or a card alone on its row) puts its facts side by side. */
+@container (min-width: 560px) {
+  .dash-facts {
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-4);
+  }
+  .dash-facts__row {
+    align-content: start;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
 .dash-num {
   font-size: var(--text-xl);
   line-height: var(--lh-xl);
@@ -2454,7 +2483,8 @@ html[data-scrolled] .app__top {
   font-size: var(--text-sm);
 }
 .dash-actions {
-  margin-top: var(--space-4);
+  margin-top: auto;
+  padding-top: var(--space-4);
 }
 /* Spec 11 widgets: short ranked or action lists. */
 .dash-list {
@@ -2489,16 +2519,6 @@ ol.dash-list li span + span {
   min-height: var(--control-md);
   color: var(--text-link);
   font-weight: 500;
-}
-@media (min-width: 720px) {
-  .dash-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1600px) {
-  .dash-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 /* ---------- Spec 06: privacy notice text (page and acknowledgment modal) ---------- */

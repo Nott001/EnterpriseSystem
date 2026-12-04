@@ -24,6 +24,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The header is one frosted bar.** The logo cell and the top bar share one translucent, blurred background, with
   no line under the header and no divider beside the logo. A soft shadow appears once the page scrolls. Browsers
   without blur, and users who ask for reduced transparency, get a solid bar.
+- **The dashboard fills its rows.** Cards wrap from a minimum width and grow to fill each row, so no row ends in an
+  empty gap: Security, System and Today's sales sit side by side on desktops and tablets in landscape. Cards in a row
+  share its height, with their report links lined up at the bottom. A wide card shows its figures side by side
+  instead of in one thin column. The order on screen is still the reading and keyboard order.
 - **The sidebar and the phone menu have their own tint**, a cool blue-grey in light mode and a deeper shade in dark
   mode, so the navigation no longer blends into the page. Muted labels keep 4.5:1 contrast on it.
 - **The sign-in page shows the logo on phones and tablets too**, at the top of the card; from 1100px the brand

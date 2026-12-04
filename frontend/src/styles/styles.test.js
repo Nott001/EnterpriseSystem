@@ -209,9 +209,22 @@ describe('components.css', () => {
     expect(components).toMatch(/\.app__drawer\s*{[^}]*background:\s*var\(--sidebar-bg\)/);
   });
 
-  it('dashboard grid: one column, two from 720px', () => {
-    expect(components).toMatch(/\.dash-grid\s*{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
-    expect(ruleIn(720, '.dash-grid')).toMatch(/repeat\(2, minmax\(0, 1fr\)\)/);
+  it('dashboard: cards wrap to fill each row, share the row height and pin their links to the bottom', () => {
+    const grid = components.match(/\.dash-grid\s*{([^}]*)}/)?.[1] ?? '';
+    expect(grid).toMatch(/display:\s*flex/);
+    expect(grid).toMatch(/flex-wrap:\s*wrap/);
+    expect(grid).toMatch(/align-items:\s*stretch/);
+    // Cards grow from a minimum width, so a row never leaves an empty cell; wide cards take the row.
+    expect(components).toMatch(/\.dash-grid > \*\s*{[^}]*flex:\s*1 1 var\(--dash-card-min\)/);
+    expect(components).toMatch(/\.dash-grid > \.dash-wide\s*{[^}]*flex-basis:\s*100%/);
+    expect(components).toMatch(/\.dash-card\s*{[^}]*flex-direction:\s*column/);
+    expect(components).toMatch(/\.dash-card > \.card__body\s*{[^}]*flex:\s*1/);
+    expect(components).toMatch(/\.dash-actions\s*{[^}]*margin-top:\s*auto/);
+    // A wide card lays its facts out in columns (container query), not one thin column.
+    expect(components).toMatch(/\.dash-card\s*{[^}]*container-type:\s*inline-size/);
+    expect(components).toMatch(/@container \(min-width: 560px\)\s*{\s*\.dash-facts\s*{[^}]*repeat\(auto-fit/);
+    // No grid-auto-flow: dense or order: the visual order stays the DOM (and focus) order.
+    expect(components).not.toMatch(/\.dash-[\w-]+\s*{[^}]*(grid-auto-flow|order:)/);
   });
 
   it('leaves out the documentation chrome', () => {
