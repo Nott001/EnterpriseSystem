@@ -1412,12 +1412,50 @@ body:has(dialog.modal[open]) {
   top: 0;
   z-index: var(--z-sticky);
   height: var(--topbar-h);
-  /* A solid bar with a visible edge, so the header never blends into the page behind it. */
-  background: var(--surface);
-  border-bottom: 1px solid var(--header-border);
-  box-shadow: var(--header-shadow);
+  /* Brand and top bar are one frosted bar: same backdrop, no rule under it, no seam between them.
+     The frost sits on ::before so backdrop-filter does not become the containing block of the menus inside. */
+  isolation: isolate;
   transition: box-shadow var(--dur) var(--ease);
 }
+.app__brand::before,
+.app__top::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--header-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  pointer-events: none;
+}
+/* The drawer repeats the brand link; there it sits on the drawer, not on a bar. */
+.app__drawer .app__brand {
+  position: static;
+  box-shadow: none;
+}
+.app__drawer .app__brand::before {
+  content: none;
+}
+/* No blur support, or the user asked for less transparency: a solid bar. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app__brand::before,
+  .app__top::before {
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .app__brand::before,
+  .app__top::before {
+    background: var(--surface);
+  }
+}
+@media (forced-colors: active) {
+  .app__brand::before,
+  .app__top::before {
+    background: Canvas;
+  }
+}
+/* Scrolled: a soft shadow lifts the bar off the content; no hard line. */
 html[data-scrolled] .app__brand,
 html[data-scrolled] .app__top {
   box-shadow: var(--header-shadow-scrolled);
@@ -1518,8 +1556,7 @@ html[data-scrolled] .app__top {
   margin: 0 auto 0 0;
   padding: var(--space-4);
   border: 0;
-  background: var(--bg-app-solid);
-  background-image: var(--bg-app);
+  background: var(--sidebar-bg);
   color: var(--text);
   box-shadow: var(--shadow-4);
   overflow-y: auto;
@@ -1754,10 +1791,8 @@ html[data-scrolled] .app__top {
     flex-direction: column;
     gap: var(--space-4);
     height: calc(100dvh - var(--topbar-h));
-    padding: var(--space-1) var(--space-2) var(--space-4);
-    border-right: 1px solid var(--border);
-  }
-  .app__brand {
+    padding: var(--space-2) var(--space-2) var(--space-4);
+    background: var(--sidebar-bg);
     border-right: 1px solid var(--border);
   }
   .app__main {
@@ -1822,7 +1857,7 @@ html[data-scrolled] .app__top {
     clip-path: none;
   }
   .app__side {
-    padding: var(--space-1) var(--space-4) var(--space-4);
+    padding: var(--space-2) var(--space-4) var(--space-4);
     overflow-y: auto;
   }
   .app__side .sidenav__item {

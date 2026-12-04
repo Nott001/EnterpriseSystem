@@ -21,6 +21,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The header is one frosted bar.** The logo cell and the top bar share one translucent, blurred background, with
+  no line under the header and no divider beside the logo. A soft shadow appears once the page scrolls. Browsers
+  without blur, and users who ask for reduced transparency, get a solid bar.
+- **The sidebar and the phone menu have their own tint**, a cool blue-grey in light mode and a deeper shade in dark
+  mode, so the navigation no longer blends into the page. Muted labels keep 4.5:1 contrast on it.
 - **The sign-in page shows the logo on phones and tablets too**, at the top of the card; from 1100px the brand
   panel shows it.
 - **POS "profiles" are now called "layouts"** everywhere users see them: the menu, the layout list and builder,

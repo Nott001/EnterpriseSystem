@@ -193,6 +193,22 @@ describe('components.css', () => {
     expect(ruleIn(1280, '.user-menu__name')).toMatch(/clip-path:\s*none/);
   });
 
+  it('the header is one frosted bar: brand and top bar match, with no bottom rule or seam between them', () => {
+    const header = components.match(/\.app__brand,\s*\.app__top\s*{([^}]*)}/)?.[1] ?? '';
+    expect(header).not.toMatch(/border/);
+    const frost = components.match(/\.app__brand::before,\s*\.app__top::before\s*{([^}]*)}/)?.[1] ?? '';
+    expect(frost).toMatch(/background:\s*var\(--header-bg\)/);
+    expect(frost).toMatch(/backdrop-filter:/);
+    expect(components).not.toMatch(/\.app__brand\s*{[^}]*border-right/);
+    expect(tokens).toMatch(/--header-bg:/);
+  });
+
+  it('the sidebar and the phone drawer have their own tint, set apart from the page', () => {
+    expect(tokens).toMatch(/--sidebar-bg:\s*#ebf0fa/);
+    expect(ruleIn(720, '.app__side')).toMatch(/background:\s*var\(--sidebar-bg\)/);
+    expect(components).toMatch(/\.app__drawer\s*{[^}]*background:\s*var\(--sidebar-bg\)/);
+  });
+
   it('dashboard grid: one column, two from 720px', () => {
     expect(components).toMatch(/\.dash-grid\s*{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/);
     expect(ruleIn(720, '.dash-grid')).toMatch(/repeat\(2, minmax\(0, 1fr\)\)/);
