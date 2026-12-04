@@ -12,6 +12,7 @@ use Modules\Payroll\Contracts\PayrollReader;
 use Modules\Payroll\Contracts\PayRunSummary;
 use Modules\Payroll\Contracts\PayslipSummary;
 use Modules\Payroll\Contracts\PayTotals;
+use Modules\Payroll\Domain\Runs\SegregationOfDuties;
 
 final class DatabasePayrollReader implements PayrollReader
 {
@@ -31,6 +32,21 @@ final class DatabasePayrollReader implements PayrollReader
     public function runsInStatus(string $status): array
     {
         return array_values(self::runs()->where('r.status', $status)->orderBy('p.pay_date')->orderBy('r.id')->get()->map(fn ($r) => self::runOf($r))->all());
+    }
+
+    public function runsAwaitingDecisionBy(string $userUlid): array
+    {
+        $rows = self::runs()->where('r.status', 'submitted')->orderBy('p.pay_date')->orderBy('r.id')->get();
+        /** @var array<int, list<string>> $editors run id => users who edited an entry */
+        $editors = [];
+        foreach (DB::table('pay_entries')->whereIn('run_id', $rows->pluck('id'))->get(['run_id', 'edited_by']) as $e) {
+            $list = is_string($e->edited_by) ? json_decode($e->edited_by, true) : null;
+            $editors[(int) $e->run_id] = [...$editors[(int) $e->run_id] ?? [], ...(is_array($list) ? array_values(array_filter($list, is_string(...))) : [])];
+        }
+
+        return array_values($rows
+            ->filter(fn ($r) => SegregationOfDuties::allows($userUlid, (string) $r->created_by, $r->submitted_by === null ? null : (string) $r->submitted_by, $editors[(int) $r->id] ?? []))
+            ->map(fn ($r) => self::runOf($r))->all());
     }
 
     public function runForDate(string $payrollGroup, string $date): ?PayRunSummary

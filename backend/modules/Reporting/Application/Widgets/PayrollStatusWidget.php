@@ -42,7 +42,7 @@ final readonly class PayrollStatusWidget implements DashboardWidget
         return [
             'runs' => $runs,
             // Only an approver is waiting on anything (spec 10 §5).
-            'awaiting_my_approval' => $this->user->can('payroll.approve') ? count($this->payroll->runsInStatus('submitted')) : null,
+            'awaiting_my_approval' => $this->user->can('payroll.approve') ? count($this->payroll->runsAwaitingDecisionBy($userUlid)) : null,
         ];
     }
 }

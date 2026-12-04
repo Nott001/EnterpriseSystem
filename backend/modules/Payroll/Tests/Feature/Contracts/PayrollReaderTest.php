@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Modules\Payroll\Contracts\PayrollReader;
 use Modules\Payroll\Tests\Feature\Support\PayrollApi;
 use Tests\Support\SignsIn;
@@ -53,4 +54,17 @@ it('finds runs by status and by date, and reports entry hours (Spec 11, ADR 035 
         ->and($reader->runForDate('SEMI_MONTHLY', '2026-11-20'))->toBeNull()
         ->and($reader->runForDate('MONTHLY', '2026-11-15'))->toBeNull()
         ->and($reader->entries($run['id'])[0]->basicHoursX100)->toBeGreaterThan(0);
+});
+
+it('lists submitted runs a user may decide, leaving out ones they created, submitted or edited (ADR 034 item 5, ADR 042)', function (): void {
+    $preparer = $this->signInAs(['ACCOUNTING']);
+    $run = $this->submittedRun();
+    $other = $this->makeUser(['ACCOUNTING']);
+    $editor = $this->makeUser(['ACCOUNTING']);
+    DB::table('pay_entries')->update(['edited_by' => json_encode([$editor->ulid])]);
+    $reader = app(PayrollReader::class);
+
+    expect(array_map(fn ($r) => $r->ulid, $reader->runsAwaitingDecisionBy($other->ulid)))->toBe([$run['id']])
+        ->and($reader->runsAwaitingDecisionBy($preparer->ulid))->toBe([])
+        ->and($reader->runsAwaitingDecisionBy($editor->ulid))->toBe([]);
 });

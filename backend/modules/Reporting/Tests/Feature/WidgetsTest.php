@@ -79,6 +79,17 @@ it('lists pending actions by permission: runs to approve, a due access review, l
         ->and(widgets($this)['payroll_status']['awaiting_my_approval'])->toBeNull();
 });
 
+it('does not count a run as waiting for the approval of whoever prepared, submitted or edited it (ADR 042)', function (): void {
+    $preparer = $this->signInAs(['ACCOUNTING']);
+    $this->submittedRun();
+    $this->flushSession();
+
+    $this->signInExisting($preparer);
+    $w = widgets($this);
+    expect($w['payroll_status']['awaiting_my_approval'])->toBe(0)
+        ->and(collect($w['pending_actions']['items'])->pluck('kind')->all())->not->toContain('pay_runs_to_approve');
+});
+
 it('reports headcount from the projection', function (): void {
     DB::table('rpt_headcount_daily')->insert([
         ['date' => '2026-11-01', 'department_ulid' => '01KB0DEP000000000000000001', 'status' => 'regular', 'headcount' => 5, 'hires' => 1, 'separations' => 0],

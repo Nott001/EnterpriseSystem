@@ -18,6 +18,12 @@ interface PayrollReader
     /** @return list<PayRunSummary> Runs in this status (draft, computed, submitted, approved, released), oldest pay date first. */
     public function runsInStatus(string $status): array;
 
+    /**
+     * @return list<PayRunSummary> Submitted runs this user may approve or reject: not ones they created, submitted or
+     *                             edited an entry in (segregation of duties, ADR 034 item 5). Oldest pay date first.
+     */
+    public function runsAwaitingDecisionBy(string $userUlid): array;
+
     /** The run of the group's period that contains $date (YYYY-MM-DD), in any status, or null when there is none. */
     public function runForDate(string $payrollGroup, string $date): ?PayRunSummary;
 

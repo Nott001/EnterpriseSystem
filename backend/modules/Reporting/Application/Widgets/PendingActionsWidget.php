@@ -45,7 +45,7 @@ final readonly class PendingActionsWidget implements DashboardWidget
     public function data(string $userUlid): array
     {
         $items = [];
-        if ($this->user->can('payroll.approve') && ($n = count($this->payroll->runsInStatus('submitted'))) > 0) {
+        if ($this->user->can('payroll.approve') && ($n = count($this->payroll->runsAwaitingDecisionBy($userUlid))) > 0) {
             $items[] = ['kind' => 'pay_runs_to_approve', 'count' => $n, 'href' => '/payroll'];
         }
         if ($this->user->can('audit.read') && $this->reviews->due()) {
