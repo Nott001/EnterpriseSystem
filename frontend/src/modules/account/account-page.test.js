@@ -8,6 +8,9 @@ vi.mock('./mfa-enrollment.js', () => ({
 
 const { createAccountPage } = await import('./account-page.js');
 
+/** GET /me/profile with its ETag (ADR 043). */
+const PROFILE = { 'GET /me/profile': { body: { data: {} }, headers: { ETag: '"e1"' } } };
+
 const SESSIONS = [
   {
     id: 'a'.repeat(64),
@@ -66,13 +69,89 @@ describe('account page', () => {
     expect(tabs).toEqual(['Profile', 'Security', 'Sessions', 'Activity']);
   });
 
-  it('shows the profile read-only', async () => {
-    const { container } = await renderAccount();
+  it('shows username and email read-only and the display name in a form (ADR 043)', async () => {
+    const { container } = await renderAccount({ handlers: PROFILE });
     const profile = panel(container, 'Profile');
     expect(profile.textContent).toContain('ana.cruz');
-    expect(profile.textContent).toContain('Ana Cruz');
     expect(profile.textContent).toContain('ana@example.test');
-    expect(profile.querySelector('input')).toBeNull();
+    expect(profile.textContent).toContain('Ask an administrator to change your username or email.');
+    const form = /** @type {HTMLFormElement} */ (profile.querySelector('form[data-form="profile"]'));
+    expect(byLabel(form, 'Display name').value).toBe('Ana Cruz');
+    expect(profile.querySelector('input[name="username"], input[name="email"]')).toBeNull();
+  });
+
+  it('renames the user with If-Match, then reloads the session and the page head', async () => {
+    const { container, calls, session } = await renderAccount({
+      handlers: {
+        ...PROFILE,
+        'PATCH /me/profile': { body: { data: { display_name: 'Ana Reyes' } }, headers: { ETag: '"e2"' } },
+      },
+    });
+    const load = vi.spyOn(session, 'load');
+    const form = /** @type {HTMLFormElement} */ (
+      panel(container, 'Profile').querySelector('form[data-form="profile"]')
+    );
+    typeInto(byLabel(form, 'Display name'), '  Ana Reyes ');
+    submit(form);
+    await flush();
+    const patch = calls.find((c) => c.method === 'PATCH' && c.path === '/me/profile');
+    expect(patch?.body).toEqual({ display_name: 'Ana Reyes' });
+    expect(patch?.headers['If-Match']).toBe('"e1"');
+    expect(load).toHaveBeenCalled();
+    expect(container.querySelector('.account-head__name')?.textContent).toBe('Ana Reyes');
+  });
+
+  it('asks for a display name without calling the API', async () => {
+    const { container, calls } = await renderAccount({ handlers: PROFILE });
+    const form = /** @type {HTMLFormElement} */ (
+      panel(container, 'Profile').querySelector('form[data-form="profile"]')
+    );
+    typeInto(byLabel(form, 'Display name'), '   ');
+    submit(form);
+    await flush();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    expect(form.textContent).toContain('Enter your display name.');
+  });
+
+  it('uploads a profile picture and shows it; removes it again', async () => {
+    const withAvatar = { has_avatar: true, updated_at: '2026-12-04T10:00:00Z' };
+    const { container, calls } = await renderAccount({
+      handlers: {
+        ...PROFILE,
+        'POST /me/avatar': { body: { data: withAvatar } },
+        'DELETE /me/avatar': { body: { data: { has_avatar: false } } },
+      },
+    });
+    const profile = panel(container, 'Profile');
+    expect(profile.querySelector('[data-avatar-preview] img')).toBeNull();
+    const input = /** @type {HTMLInputElement} */ (byLabel(profile, 'Choose a picture'));
+    expect(input.accept).toBe('image/jpeg,image/png,image/webp');
+    Object.defineProperty(input, 'files', { value: [new File(['x'], 'me.png', { type: 'image/png' })] });
+    input.dispatchEvent(new Event('change'));
+    await flush();
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/me/avatar')).toBe(true);
+    const img = /** @type {HTMLImageElement} */ (profile.querySelector('[data-avatar-preview] img'));
+    expect(img.getAttribute('src')).toBe('/api/v1/me/avatar?size=256&v=2026-12-04T10%3A00%3A00Z');
+    expect(img.alt).toBe('');
+
+    buttonNamed(profile, 'Remove picture').click();
+    await flush();
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/me/avatar')).toBe(true);
+    expect(profile.querySelector('[data-avatar-preview] img')).toBeNull();
+    expect(buttonNamed(profile, 'Remove picture')).toBeNull();
+  });
+
+  it('keeps the profile read-only while viewing as another user, without asking for it', async () => {
+    const backend = fakeBackend({});
+    const session = { ...fakeSession({ permissions: ['self.profile'] }), me: () => ({ viewing_as: { admin: {} } }) };
+    const container = document.createElement('div');
+    document.body.append(container);
+    await createAccountPage(() => ({ api: backend.api, session, navigate: vi.fn() })).render(container, {});
+    await flush();
+    const profile = panel(container, 'Profile');
+    expect(profile.textContent).toContain('Ana Cruz');
+    expect(profile.querySelector('form, input')).toBeNull();
+    expect(backend.calls).toEqual([]);
   });
 
   it('changes the password with the AUTH-02 hint', async () => {

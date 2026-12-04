@@ -34,6 +34,8 @@ final readonly class EnforceViewAs
     public const READS_REFUSED = [
         'api/v1/me/sessions',
         'api/v1/me/security-activity',
+        'api/v1/me/profile',
+        'api/v1/me/avatar',
         'api/v1/employees/{employee}/photo',
         'api/v1/payroll/payslips/{payslip}',
         'api/v1/reports/exports/{export}/download',

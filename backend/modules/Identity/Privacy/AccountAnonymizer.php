@@ -6,6 +6,8 @@ namespace Modules\Identity\Privacy;
 
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Application\Account\AvatarStorage;
+use Modules\Identity\Application\Account\MyProfile;
 use Modules\Shared\Application\Privacy\AnonymizationPlan;
 use Modules\Shared\Application\Privacy\AnonymizationPlanEntry;
 use Modules\Shared\Application\Privacy\AnonymizationResult;
@@ -19,7 +21,7 @@ use Modules\Shared\Domain\Clock;
 /** Identity's erasure plan: disable and revoke while the account is retained, then anonymize it. */
 final readonly class AccountAnonymizer implements Anonymizer
 {
-    public function __construct(private Clock $clock) {}
+    public function __construct(private Clock $clock, private AvatarStorage $avatars) {}
 
     public function module(): string
     {
@@ -83,9 +85,13 @@ final readonly class AccountAnonymizer implements Anonymizer
             }
 
             $name = AnonymizedName::for((string) ($user['employee_ulid'] ?? $user['ulid']));
+            if (is_string($user['avatar_key'] ?? null)) {
+                $this->avatars->delete($user['avatar_key'], MyProfile::SIZES);
+            }
             DB::table('iam_users')->where('id', $user['id'])->update([
                 'username' => 'anon-'.substr($name, 11),
                 'display_name' => $name,
+                'avatar_key' => null,
                 'email_enc' => null,
                 'email_bidx' => null,
                 'password_hash' => password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),

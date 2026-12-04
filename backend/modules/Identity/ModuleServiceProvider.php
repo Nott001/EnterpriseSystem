@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Audit\Contracts\ClassificationRegistry;
 use Modules\Audit\Contracts\FieldClassification;
 use Modules\Identity\Application\Account\AdvancesLoginStage;
+use Modules\Identity\Application\Account\AvatarStorage;
 use Modules\Identity\Application\Account\SessionLoginStageAdvancer;
 use Modules\Identity\Application\Auth\PasswordResetService;
 use Modules\Identity\Application\Auth\SupervisorCheck;
@@ -39,6 +40,7 @@ use Modules\Identity\Infrastructure\DatabaseUserDirectory;
 use Modules\Identity\Infrastructure\InMemoryUserAccountExtensionSlot;
 use Modules\Identity\Infrastructure\NullEmployeeLookup;
 use Modules\Identity\Infrastructure\Passwords\FileBreachedPasswordList;
+use Modules\Identity\Infrastructure\S3AvatarStorage;
 use Modules\Identity\Privacy\AccountAnonymizer;
 use Modules\Identity\Privacy\AccountRetentionHandler;
 use Modules\Identity\Privacy\LoginAttemptRetentionHandler;
@@ -73,6 +75,7 @@ final class ModuleServiceProvider extends BaseModuleServiceProvider
         SupervisorCredentials::class => SupervisorCheck::class,
         AccountSecurity::class => DatabaseAccountSecurity::class,
         AccessReviewSource::class => DatabaseAccessReviewSource::class,
+        AvatarStorage::class => S3AvatarStorage::class,
     ];
 
     public function register(): void

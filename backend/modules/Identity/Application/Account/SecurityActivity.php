@@ -20,6 +20,7 @@ final readonly class SecurityActivity
         'mfa.enrolled', 'mfa.disabled', 'mfa.recovery_codes_regenerated',
         'user.created', 'user.updated', 'user.roles_changed', 'user.disabled', 'user.enabled', 'user.unlocked',
         'user.mfa_reset', 'user.password_reset_forced', 'user.password_reset_one_time', 'user.sessions_revoked',
+        'user.profile_updated', 'user.avatar_changed', 'user.avatar_removed',
         'session.revoked',
     ];
 

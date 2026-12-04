@@ -41,6 +41,9 @@ it('is read-only: writes are refused, leaving is allowed and audited', function 
 
     $this->postJson('/api/v1/pos/shifts', ['opening_float_centavos' => 100])->assertForbidden()->assertJsonPath('code', 'VIEW_AS_READ_ONLY');
     $this->getJson('/api/v1/me/sessions')->assertForbidden()->assertJsonPath('code', 'VIEW_AS_HIDDEN');
+    $this->getJson('/api/v1/me/profile')->assertForbidden()->assertJsonPath('code', 'VIEW_AS_HIDDEN');
+    $this->getJson('/api/v1/me/avatar')->assertForbidden()->assertJsonPath('code', 'VIEW_AS_HIDDEN');
+    $this->patchJson('/api/v1/me/profile', ['display_name' => 'X'])->assertForbidden()->assertJsonPath('code', 'VIEW_AS_READ_ONLY');
 
     $this->deleteJson('/api/v1/auth/view-as')->assertNoContent();
     expect($this->getJson('/api/v1/auth/me')->json('data.user.display_name'))->toBe('Ada Admin')

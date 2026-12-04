@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property string|null $email_enc
  * @property string|null $email_bidx
  * @property string $display_name
+ * @property string|null $avatar_key
  * @property string $password_hash
  * @property string $status
  * @property bool $must_change_password

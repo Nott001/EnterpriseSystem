@@ -34,6 +34,7 @@ final readonly class UserPersonalData implements PersonalDataProvider
             'id' => $user['ulid'],
             'username' => $user['username'],
             'display_name' => $user['display_name'],
+            'profile_picture' => $user['avatar_key'] === null ? null : 'present',
             'email' => $this->email($user['email_enc']),
             'status' => $user['status'],
             'employee_ulid' => $user['employee_ulid'],
@@ -71,6 +72,7 @@ final readonly class UserPersonalData implements PersonalDataProvider
         return [
             new InventoryEntry('iam_users', 'username', 'internal', 'Signing in', 'Employment contract', 'identity.accounts', ['users.read']),
             new InventoryEntry('iam_users', 'display_name', 'pi', 'Naming the account holder', 'Employment contract', 'identity.accounts', ['users.read']),
+            new InventoryEntry('iam_users', 'avatar_key', 'pi', 'Profile picture the account holder chose to show', 'Consent', 'identity.accounts', ['self.profile']),
             new InventoryEntry('iam_users', 'email', 'pi', 'Password reset and security notices', 'Employment contract', 'identity.accounts', ['users.read']),
             new InventoryEntry('iam_users', 'password_hash', 'confidential', 'Authentication', 'Employment contract', 'identity.accounts', []),
             new InventoryEntry('iam_users', 'mfa_secret', 'confidential', 'Two-factor authentication', 'Employment contract', 'identity.accounts', []),

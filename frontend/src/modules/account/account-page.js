@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * /account — My Account (spec 05 §3, design system section 16 with the ADR 023 changes).
- * Tabs: Profile (read-only), Security (password, two-step verification, recovery codes),
+ * Tabs: Profile (display name and picture, ADR 043; username and email stay read-only), Security (password, two-step verification, recovery codes),
  * Sessions (this device and the others) and Activity (newest 20 security events).
  * Step-up re-auth for "Turn off" and "Regenerate recovery codes" happens inside the API
  * client; these handlers just call the API.
@@ -67,7 +67,7 @@ export function createAccountPage(getDeps = identityDeps) {
         <div class="stack">
           <div class="card">
             <div class="card__body account-head">
-              <span class="avatar avatar--lg" aria-hidden="true">${initials(user.display_name)}</span>
+              <span class="avatar avatar--lg" aria-hidden="true" data-head-avatar>${avatarContent(user, 256)}</span>
               <div class="account-head__text">
                 <p class="account-head__name">${user.display_name ?? ''}</p>
                 <p class="account-head__meta">${roleTags(user.roles)} ${statusTag(user.status)}</p>
@@ -94,7 +94,18 @@ export function createAccountPage(getDeps = identityDeps) {
         </div>`;
       /** @param {string} label */
       const panel = (label) => /** @type {HTMLElement} */ (fragment.querySelector(`[data-tab="${label}"]`));
-      renderProfile(panel('Profile'), user);
+      if (viewingAs) {
+        renderProfileReadOnly(panel('Profile'), user);
+      } else {
+        // The page head follows profile changes.
+        const onChanged = (/** @type {Record<string, any>} */ next) => {
+          const head = container.querySelector('.account-head');
+          const name = head?.querySelector('.account-head__name');
+          if (name) name.textContent = next.display_name ?? '';
+          head?.querySelector('[data-head-avatar]')?.replaceChildren(avatarContent(next, 256));
+        };
+        cleanups.push(renderProfile(panel('Profile'), user, deps, onChanged));
+      }
       if (viewingAs) {
         container.replaceChildren(fragment);
         return;
@@ -113,13 +124,24 @@ export function createAccountPage(getDeps = identityDeps) {
 }
 
 /**
+ * The picture shown in an avatar: the profile picture when there is one (ADR 043), else initials.
+ * `updated_at` in the URL makes the browser fetch a changed picture.
+ * @param {Record<string, any>} user
+ * @param {96 | 256} size
+ */
+function avatarContent(user, size) {
+  if (!user.has_avatar) return document.createTextNode(initials(user.display_name));
+  const v = encodeURIComponent(String(user.updated_at ?? ''));
+  return html`<img class="avatar__img" src="/api/v1/me/avatar?size=${String(size)}&v=${v}" alt="" />`;
+}
+
+/**
  * @param {HTMLElement} panel
  * @param {Record<string, any>} user
  */
-function renderProfile(panel, user) {
+function renderProfileReadOnly(panel, user) {
   panel.replaceChildren(
     html`<h2 class="form-section__title">Profile</h2>
-      <p class="form-section__desc">Ask an administrator if your name or email needs to change.</p>
       <dl class="detail-list">
         <dt>Username</dt>
         <dd class="num">${user.username ?? ''}</dd>
@@ -129,6 +151,178 @@ function renderProfile(panel, user) {
         <dd>${user.email || 'Not set'}</dd>
       </dl>`,
   );
+}
+
+/**
+ * Profile tab (ADR 043): the picture and display name are the user's to change; username and
+ * email stay with administrators. The display name is sent with If-Match from GET /me/profile.
+ * @param {HTMLElement} panel
+ * @param {Record<string, any>} initial
+ * @param {IdentityDeps} deps
+ * @param {(user: Record<string, any>) => void} onChanged
+ * @returns {() => void} cleanup
+ */
+function renderProfile(panel, initial, deps, onChanged) {
+  let user = { ...initial };
+  /** @type {string | null} */
+  let etag = null;
+  panel.replaceChildren(
+    html`<div class="split">
+      <section aria-labelledby="account-picture-title">
+        <h2 class="form-section__title" id="account-picture-title">Profile picture</h2>
+        <p class="form-section__desc">JPEG, PNG or WebP, up to 5 MB. Shown on your account and in the top bar.</p>
+        ${formAlert()}
+        <div class="profile-picture">
+          <span class="avatar avatar--xl" aria-hidden="true" data-avatar-preview></span>
+          <div class="btn-row">
+            <label class="btn btn--secondary file-button">
+              <svg class="i" aria-hidden="true" focusable="false"><use href="/icons.svg#i-upload"></use></svg>
+              <span data-choose-text>Choose a picture</span>
+              <input
+                class="file-button__input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                data-avatar-input
+              />
+            </label>
+            <span data-remove-slot></span>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="account-profile-title">
+        <h2 class="form-section__title" id="account-profile-title">Your details</h2>
+        <p class="form-section__desc">Ask an administrator to change your username or email.</p>
+        <dl class="detail-list profile-details">
+          <dt>Username</dt>
+          <dd class="num">${user.username ?? ''}</dd>
+          <dt>Email</dt>
+          <dd>${user.email || 'Not set'}</dd>
+        </dl>
+        <form class="stack form-narrow" data-form="profile" novalidate>
+          ${formAlert()}
+          <app-form-field label="Display name" required>
+            <input class="input" type="text" name="display_name" autocomplete="name" maxlength="100" />
+          </app-form-field>
+          <div class="btn-row"><button type="submit" class="btn btn--primary">Save name</button></div>
+        </form>
+      </section>
+    </div>`,
+  );
+
+  const preview = /** @type {HTMLElement} */ (panel.querySelector('[data-avatar-preview]'));
+  const input = /** @type {HTMLInputElement} */ (panel.querySelector('[data-avatar-input]'));
+  const pictureAlert = /** @type {HTMLElement} */ (panel.querySelector('section [data-form-alert]'));
+  const removeSlot = /** @type {HTMLElement} */ (panel.querySelector('[data-remove-slot]'));
+  const form = /** @type {HTMLFormElement} */ (panel.querySelector('form[data-form="profile"]'));
+  const nameAlert = /** @type {HTMLElement} */ (form.querySelector('[data-form-alert]'));
+  const nameInput = /** @type {HTMLInputElement} */ (form.querySelector('input[name="display_name"]'));
+  nameInput.value = user.display_name ?? '';
+
+  /** @param {Record<string, any>} next @param {string | null} [nextEtag] */
+  const apply = async (next, nextEtag) => {
+    user = { ...user, ...next };
+    if (nextEtag) etag = nextEtag;
+    showPicture();
+    onChanged(user);
+    // The top bar shows the name and picture from the session.
+    await deps.session.load?.();
+  };
+
+  const showPicture = () => {
+    preview.replaceChildren(avatarContent(user, 256));
+    removeSlot.replaceChildren(
+      user.has_avatar ? html`<button type="button" class="btn btn--ghost" data-remove>Remove picture</button>` : '',
+    );
+    removeSlot.querySelector('[data-remove]')?.addEventListener('click', remove);
+  };
+
+  /** @param {boolean} on */
+  const busy = (on) => {
+    input.disabled = on;
+    /** @type {HTMLElement} */ (panel.querySelector('[data-choose-text]')).textContent = on
+      ? 'Uploading…'
+      : 'Choose a picture';
+  };
+
+  const upload = async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    showAlert(pictureAlert, '');
+    if (file.size > 5 * 1024 * 1024) {
+      showAlert(pictureAlert, 'The picture must be 5 MB or smaller.');
+      input.value = '';
+      return;
+    }
+    const body = new FormData();
+    body.append('image', file);
+    busy(true);
+    try {
+      const result = await deps.api.post('/me/avatar', body);
+      await apply(result.data ?? {}, result.etag);
+      announce('Profile picture updated.');
+      toast.show({ message: 'Profile picture updated.', tone: 'success' });
+    } catch (error) {
+      showAlert(pictureAlert, errorText(error));
+    } finally {
+      busy(false);
+      input.value = '';
+    }
+  };
+
+  const remove = async () => {
+    showAlert(pictureAlert, '');
+    try {
+      const result = await deps.api.del('/me/avatar');
+      await apply(result.data ?? {}, result.etag);
+      input.focus();
+      toast.show({ message: 'Profile picture removed.', tone: 'success' });
+    } catch (error) {
+      showAlert(pictureAlert, errorText(error));
+    }
+  };
+
+  input.addEventListener('change', upload);
+  showPicture();
+
+  const loaded = deps.api.get('/me/profile').then(
+    (result) => {
+      etag = result.etag;
+    },
+    () => {},
+  );
+
+  const binding = bindForm(form, {
+    guard: false,
+    onSubmit: async (values) => {
+      showAlert(nameAlert, '');
+      const name = String(values.display_name ?? '').trim();
+      if (!name) {
+        binding.setErrors({ display_name: 'Enter your display name.' });
+        return;
+      }
+      await loaded;
+      try {
+        const result = await deps.api.patch('/me/profile', { display_name: name }, { ifMatch: etag ?? undefined });
+        await apply(result.data ?? {}, result.etag);
+      } catch (error) {
+        if (isFieldError(error)) throw error;
+        showAlert(
+          nameAlert,
+          error instanceof Object && /** @type {any} */ (error).status === 412
+            ? 'Your profile changed in another tab. Reload the page and try again.'
+            : errorText(error),
+        );
+        return;
+      }
+      nameInput.value = user.display_name ?? '';
+      toast.show({ message: 'Name saved.', tone: 'success' });
+    },
+  });
+
+  return () => {
+    binding.destroy();
+    input.removeEventListener('change', upload);
+  };
 }
 
 /**

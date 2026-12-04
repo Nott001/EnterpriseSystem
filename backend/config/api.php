@@ -32,5 +32,7 @@ return [
         'POST api/v1/catalog/profiles/{profile}/logo',
         // Privacy (spec 12, ADR 037 item 6): DSAR attachments.
         'POST api/v1/privacy/dsars/{dsar}/attachments',
+        // Identity (ADR 043): the account holder's profile picture.
+        'POST api/v1/me/avatar',
     ],
 ];

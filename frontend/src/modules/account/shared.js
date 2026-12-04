@@ -288,6 +288,9 @@ const ACTIVITY = {
   'user.password_reset_forced': 'Password change required by an administrator',
   'user.password_reset_one_time': 'Password reset to a one-time password by an administrator',
   'user.sessions_revoked': 'All sessions signed out by an administrator',
+  'user.profile_updated': 'Display name changed',
+  'user.avatar_changed': 'Profile picture changed',
+  'user.avatar_removed': 'Profile picture removed',
   'session.revoked': 'Signed out of another device',
 };
 

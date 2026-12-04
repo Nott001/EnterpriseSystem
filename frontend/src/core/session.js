@@ -35,6 +35,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @property {string} username
  * @property {string} display_name
  * @property {string | null} email
+ * @property {boolean} [has_avatar] A profile picture is on file (ADR 043); GET /me/avatar serves it.
  * @property {string} status
  * @property {UserRole[]} roles
  * @property {boolean} mfa_enrolled
@@ -62,6 +63,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @property {unknown} terminal
  * @property {import('./regional.js').Regional} regional Date and money display (spec 06).
  * @property {string} environment LOCAL, STAGING, PRODUCTION… (environment badge, spec 06).
+ * @property {{ admin: { id: string, display_name: string }, expires_at: string } | null} viewing_as Set while an admin views as this user (ADR 040).
  */
 
 /** @typedef {'load' | 'logout' | 'clear' | 'touch'} SessionChange */
@@ -118,6 +120,8 @@ function toMe(data) {
     terminal: data.terminal ?? null,
     regional: { ...DEFAULT_REGIONAL, ...(data.regional && typeof data.regional === 'object' ? data.regional : {}) },
     environment: typeof data.environment === 'string' ? data.environment : '',
+    // "View as" (ADR 040 item 6): the banner, the read-only account page and the header read this.
+    viewing_as: data.viewing_as && typeof data.viewing_as === 'object' ? data.viewing_as : null,
   };
 }
 

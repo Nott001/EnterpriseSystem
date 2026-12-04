@@ -65,9 +65,19 @@ export function mountSessionControls(shell, { session, navigate, registry = navR
     const complete = signedIn && !session.mfaPending();
     shell.setNav(complete ? registry.groups(session) : []);
     const user = session.user();
+    // ADR 043: the picture comes from /me/avatar, which is the signed-in admin's own while viewing as someone.
+    const viewingAs = Boolean(session.me()?.viewing_as);
+    const avatar =
+      complete && user?.has_avatar && !viewingAs
+        ? `/api/v1/me/avatar?size=96&v=${encodeURIComponent(String(user.updated_at ?? ''))}`
+        : null;
     shell.setUser(
       signedIn
-        ? { name: user?.display_name || user?.username || 'Account', account: complete && session.can('self.profile') }
+        ? {
+            name: user?.display_name || user?.username || 'Account',
+            account: complete && session.can('self.profile'),
+            avatar,
+          }
         : null,
     );
     shell.setEnvironment(session.me()?.environment ?? '');

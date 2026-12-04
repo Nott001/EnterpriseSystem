@@ -83,6 +83,26 @@ describe('session controls', () => {
     expect(shell.setExpiry).toHaveBeenCalledWith(expect.any(Function));
   });
 
+  it('passes the profile picture URL, but not while viewing as another user (ADR 043)', async () => {
+    const shell = fakeShell();
+    const session = createSession();
+    const body = me();
+    body.user = { ...body.user, has_avatar: true, updated_at: '2026-12-04T10:00:00Z' };
+    const api = { get: vi.fn(async () => ({ data: body })), post: vi.fn() };
+    session.attach(api);
+    mountSessionControls(shell, { session, navigate: vi.fn(), registry: registry() });
+    await session.load();
+    expect(shell.setUser).toHaveBeenLastCalledWith({
+      name: 'Ana Cruz',
+      account: true,
+      avatar: '/api/v1/me/avatar?size=96&v=2026-12-04T10%3A00%3A00Z',
+    });
+
+    api.get.mockResolvedValue({ data: { ...body, viewing_as: { admin: { id: 'A', display_name: 'Admin' } } } });
+    await session.load();
+    expect(shell.setUser.mock.lastCall?.[0].avatar).toBeNull();
+  });
+
   it('nav shows only permitted entries, grouped and ordered', async () => {
     const shell = fakeShell();
     const session = createSession();
@@ -110,7 +130,7 @@ describe('session controls', () => {
       'Dashboard',
       'Administration',
     ]);
-    expect(shell.setUser).toHaveBeenLastCalledWith({ name: 'Ana Cruz', account: true });
+    expect(shell.setUser).toHaveBeenLastCalledWith({ name: 'Ana Cruz', account: true, avatar: null });
     expect(shell.setEnvironment).toHaveBeenLastCalledWith('LOCAL');
     const expiry = shell.setExpiry.mock.lastCall?.[0];
     expect(expiry()).toBe(session.expiresAt());
@@ -132,7 +152,7 @@ describe('session controls', () => {
     mountSessionControls(shell, { session, navigate: vi.fn(), registry: registry() });
     await session.load();
     expect(shell.setNav).toHaveBeenLastCalledWith([]);
-    expect(shell.setUser).toHaveBeenLastCalledWith({ name: 'Ana Cruz', account: false });
+    expect(shell.setUser).toHaveBeenLastCalledWith({ name: 'Ana Cruz', account: false, avatar: null });
   });
 
   it('re-renders the nav when a module registers an entry later', async () => {

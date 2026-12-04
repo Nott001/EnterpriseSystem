@@ -60,6 +60,15 @@ describe('session', () => {
     expect(s.user()?.display_name).toBe('Ana Cruz');
   });
 
+  it('keeps viewing_as from /auth/me, so the view-as banner and read-only pages see it (ADR 040)', async () => {
+    const s = createSession();
+    const viewing = { admin: { id: 'A1', display_name: 'Admin' }, expires_at: '2026-11-30T01:00:00Z' };
+    s.attach(fakeApi(() => ({ status: 200, data: { ...meBody(), viewing_as: viewing } })));
+    expect((await s.load())?.viewing_as).toEqual(viewing);
+    s.attach(fakeApi(() => ({ status: 200, data: meBody() })));
+    expect((await s.load())?.viewing_as).toBeNull();
+  });
+
   it('can is true only for listed permissions; hasPermission is an alias', async () => {
     const s = createSession();
     s.attach(fakeApi(() => ({ data: meBody() })));

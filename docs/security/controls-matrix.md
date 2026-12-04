@@ -144,7 +144,7 @@ OWASP: ASVS V8 (authorization); Top10 A01; API1, API3, API5 · ISO 27001: A.5.15
 **Segregation of duties:** pay run preparer ≠ approver; a supervisor can't authorize voids/refunds on their own sales; a user can't change their own roles; granting privileged roles needs Super Admin plus a reason
 
 - Test: `backend/modules/Identity/Tests/Feature/Auth/SupervisorCheckTest.php` (5 tests)
-- Test: `backend/modules/Payroll/Tests/Feature/Runs/RunsPart2Test.php` (11 tests)
+- Test: `backend/modules/Payroll/Tests/Feature/Runs/RunsPart2Test.php` (12 tests)
 
 ### AC-06
 
@@ -197,6 +197,7 @@ File uploads: allow-list by **content sniffing** (JPEG/PNG/WebP), ≤ 5 MB, re-e
 
 - Test: `backend/modules/Catalog/Tests/Feature/Products/CatalogImagesTest.php` (3 tests)
 - Test: `backend/modules/Employees/Tests/Feature/Employees/EmployeePhotoTest.php` (6 tests)
+- Test: `backend/modules/Identity/Tests/Feature/Account/MyProfileTest.php` (6 tests)
 - Test: `backend/modules/Privacy/Tests/Feature/Dsars/DsarRegisterTest.php` (14 tests)
 - Test: `backend/modules/Shared/Tests/Unit/GdImageReencoderTest.php` (7 tests)
 

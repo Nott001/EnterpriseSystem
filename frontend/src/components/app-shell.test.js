@@ -301,6 +301,23 @@ describe('<app-shell>', () => {
       expect(items[0].getAttribute('href')).toBe('/account');
     });
 
+    it('shows the profile picture in the avatar when given one, and initials again without it (ADR 043)', () => {
+      const shell = mount();
+      shell.setUser({ name: 'Ana Cruz', account: true, avatar: '/api/v1/me/avatar?size=96&v=1' });
+      const avatar = parts(shell).button.querySelector('.avatar');
+      const img = avatar.querySelector('img');
+      expect(img.getAttribute('src')).toBe('/api/v1/me/avatar?size=96&v=1');
+      expect(img.getAttribute('alt')).toBe('');
+      img.dispatchEvent(new Event('error'));
+      expect(avatar.querySelector('img')).toBeNull();
+      expect(avatar.textContent.trim()).toBe('AC');
+
+      shell.setUser({ name: 'Ana Cruz', account: true, avatar: '/api/v1/me/avatar?size=96&v=2' });
+      shell.setUser({ name: 'Ana Cruz', account: true });
+      expect(avatar.querySelector('img')).toBeNull();
+      expect(avatar.textContent.trim()).toBe('AC');
+    });
+
     it('offers only Sign out during a restricted sign-in step', () => {
       const shell = mount();
       shell.setUser({ name: 'Ana Cruz', account: false });

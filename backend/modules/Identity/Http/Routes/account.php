@@ -15,5 +15,11 @@ Route::prefix('me')->middleware('permission:self.profile')->name('identity.me.')
     Route::post('mfa/recovery-codes', [AccountController::class, 'regenerateRecoveryCodes'])->middleware('reauth')->name('mfa.recovery_codes');
     Route::get('sessions', [AccountController::class, 'sessions'])->name('sessions.index');
     Route::delete('sessions/{id}', [AccountController::class, 'revokeSession'])->name('sessions.destroy');
+    // Own display name and profile picture (ADR 043).
+    Route::get('profile', [AccountController::class, 'profile'])->name('profile.show');
+    Route::patch('profile', [AccountController::class, 'updateProfile'])->name('profile.update');
+    Route::get('avatar', [AccountController::class, 'avatar'])->name('avatar.show');
+    Route::post('avatar', [AccountController::class, 'uploadAvatar'])->middleware('throttle:uploads')->name('avatar.store');
+    Route::delete('avatar', [AccountController::class, 'removeAvatar'])->name('avatar.destroy');
     Route::get('security-activity', [AccountController::class, 'securityActivity'])->name('security_activity');
 });

@@ -38,7 +38,7 @@ import { session as defaultSession } from '../core/session.js';
  * A nav group as `navRegistry.groups()` returns it (the shell reads only these fields).
  * @typedef {{ group: string, items: Array<Pick<NavEntry, 'label' | 'icon' | 'route'> & { permission?: string | null }> }} NavGroupInput
  */
-/** @typedef {{ name: string, account: boolean }} ShellUser */
+/** @typedef {{ name: string, account: boolean, avatar?: string | null }} ShellUser `avatar`: the profile picture URL (ADR 043). */
 
 /** @typedef {'light' | 'dark' | 'system'} ThemeChoice */
 
@@ -197,7 +197,19 @@ export class AppShell extends HTMLElement {
     if (!user) this.#closeMenu(false);
     wrap.hidden = !user;
     if (user) {
-      /** @type {HTMLElement} */ (wrap.querySelector('.avatar')).textContent = initials(user.name);
+      const avatar = /** @type {HTMLElement} */ (wrap.querySelector('.avatar'));
+      const letters = initials(user.name);
+      if (user.avatar) {
+        // A picture that fails to load (removed, or refused while viewing as someone) falls back to initials.
+        const img = document.createElement('img');
+        img.className = 'avatar__img';
+        img.alt = '';
+        img.addEventListener('error', () => avatar.replaceChildren(letters), { once: true });
+        img.src = user.avatar;
+        avatar.replaceChildren(img);
+      } else {
+        avatar.textContent = letters;
+      }
       /** @type {HTMLElement} */ (wrap.querySelector('.user-menu__name')).textContent = user.name;
       /** @type {HTMLElement} */ (wrap.querySelector('[data-menu-account]')).hidden = !user.account;
     }

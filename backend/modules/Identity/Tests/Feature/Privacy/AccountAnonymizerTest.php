@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Modules\Employees\Tests\Feature\Support\EmployeeFixtures;
 use Modules\Identity\Infrastructure\Persistence\UserRepository;
 use Modules\Identity\Privacy\AccountAnonymizer;
@@ -96,4 +97,21 @@ it('returns held and leaves the account untouched', function (): void {
     expect($plan->held())->toBeTrue()
         ->and($this->anonymizer->apply($this->subject, $plan)->total())->toBe(0)
         ->and(DB::table('iam_users')->where('id', $this->user->id)->first())->toEqual($before);
+});
+
+it('deletes the profile picture and clears its key when it erases the account (ADR 043)', function (): void {
+    Storage::fake('s3');
+    $key = 'media/avatars/'.str_repeat('c', 32);
+    Storage::disk('s3')->put("{$key}-96.webp", 'x');
+    Storage::disk('s3')->put("{$key}-256.webp", 'x');
+    DB::table('iam_users')->where('id', $this->user->id)->update(['avatar_key' => $key]);
+    DB::table('hr_employees')->where('id', $this->employee->id)->update([
+        'status' => 'separated', 'date_hired' => '2000-01-01', 'date_separated' => '2010-01-01',
+    ]);
+
+    $plan = $this->anonymizer->plan($this->subject, HeldSubjects::none(), $this->rules);
+    $this->anonymizer->apply($this->subject, $plan);
+
+    expect(DB::table('iam_users')->where('id', $this->user->id)->value('avatar_key'))->toBeNull()
+        ->and(Storage::disk('s3')->allFiles())->toBe([]);
 });

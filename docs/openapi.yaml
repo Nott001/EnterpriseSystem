@@ -652,6 +652,183 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalError'
+  /me/profile:
+    get:
+      operationId: getMyProfile
+      tags:
+      - Identity
+      summary: Read my profile with its ETag.
+      description: ADR 043. The user resource, with the ETag that PATCH /me/profile needs. Refused while viewing as another user.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: false
+      responses:
+        '200':
+          description: The user. ETag header and meta.etag.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      operationId: updateMyProfile
+      tags:
+      - Identity
+      summary: Change my display name.
+      description: ADR 043. Only the display name; username and email stay with administrators. Needs If-Match.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: true
+      parameters:
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                display_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+              - display_name
+      responses:
+        '200':
+          description: The user, with the new ETag.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /me/avatar:
+    get:
+      operationId: getMyAvatar
+      tags:
+      - Identity
+      summary: Download my profile picture (private).
+      description: ADR 043. WebP. Refused while viewing as another user.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: false
+      parameters:
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - '96'
+          - '256'
+          default: '96'
+      responses:
+        '200':
+          description: The WebP image.
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      operationId: uploadMyAvatar
+      tags:
+      - Identity
+      summary: Upload my profile picture.
+      description: 'ADR 043. multipart/form-data: image (JPEG, PNG or WebP, at most 5 MB). Re-encoded to 96 and 256 px WebP without metadata; the original is not kept.'
+      x-permission: self.profile
+      x-rate-limit: uploads
+      x-audited: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - image
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      operationId: removeMyAvatar
+      tags:
+      - Identity
+      summary: Remove my profile picture.
+      description: ADR 043.
+      x-permission: self.profile
+      x-rate-limit: api
+      x-audited: true
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /me/security-activity:
     get:
       operationId: listMySecurityActivity

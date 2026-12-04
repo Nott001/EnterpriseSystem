@@ -29,6 +29,8 @@ final readonly class UserPresenter
             'username' => $user->username,
             'display_name' => $user->display_name,
             'email' => $user->email(),
+            // ADR 043: the picture is served by GET /me/avatar; updated_at busts the browser cache after a change.
+            'has_avatar' => $user->avatar_key !== null,
             'status' => $user->status,
             'roles' => array_map(
                 fn ($r) => ['code' => $r->code, 'name' => (string) ($names[$r->code] ?? $r->code)],

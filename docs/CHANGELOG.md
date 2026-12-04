@@ -19,6 +19,14 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The pay run page hides Approve, Reject and Release from whoever prepared, submitted or edited the run.** The
   server already refused them; a single pay run response now says so in `may_decide`.
 
+### Added — your own profile (ADR 043)
+
+- **Change your display name** on My account → Profile.
+- **Upload a profile picture** (JPEG, PNG or WebP, up to 5 MB), or remove it. It shows on your account page and in
+  the top bar. The picture is re-encoded without its metadata and stored privately. It is separate from the HR
+  employee photo.
+- Username and email are still changed by an administrator.
+
 ### Changed
 
 - **The header is one frosted bar.** The logo cell and the top bar share one translucent, blurred background, with
@@ -45,6 +53,11 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **"View as" shows its banner again.** The app dropped the view-as flag when it loaded the session, so the "Viewing
+  as … (read-only)" bar and the read-only account page never appeared. The server still refused every change.
+- **"Waiting for your approval" counts only runs you may approve.** The dashboard's Payroll card and the "Pay runs
+  waiting for your approval" pending action counted every submitted run, including runs the viewer prepared,
+  submitted or edited, which they may not approve (ADR 042). Those runs are now left out.
 - **The sidebar follows the page you are on.** It marked only the page shown when the menu was built, so the first
   section stayed highlighted after moving elsewhere. It now moves with every navigation and marks the section of a
   sub-page (a user's page marks Users).
