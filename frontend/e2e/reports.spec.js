@@ -1,10 +1,10 @@
 // @ts-check
 /**
  * Spec 11 reports, exports and access reviews, in every project (synthetic data only). Each project makes its own
- * Supervisor (assigned to one of two new terminals) and Auditor through the Super Admin.
+ * Cashier (assigned to one of two new terminals) and Administrator through the Super Admin. The Store Supervisor
+ * and Auditor roles are gone (ADR 042); the terminal scope of AC-04 is covered by the backend tests.
  *
- * - Scope (AC-04): the Supervisor may read their terminal's sales; asking for the other terminal is 403
- *   TERMINAL_OUT_OF_SCOPE.
+ * - Scope: a Cashier reads no sales or payroll reports.
  * - Exports (AC-06): a CSV needs a reason and a step-up, is queued, becomes ready and downloads; another user gets
  *   404 for it. A print export opens a watermarked print view that fits A4 landscape.
  * - Access review (AC-07): start, decide every account (another reviewer decides the reviewer's own), sign off; the
@@ -122,7 +122,7 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
   const user = async (prefix, roles) => {
     const username = `e2e.${prefix}.${tag.toLowerCase()}`.slice(0, 32);
     // POS operators must be linked to an employee (ADR 040 item 3).
-    const employeeId = roles.includes('SUPERVISOR') ? await createEmployee(root, `${tag}${prefix}`) : null;
+    const employeeId = roles.includes('CASHIER') ? await createEmployee(root, `${tag}${prefix}`) : null;
     const created = await call(root, 'post', '/users', {
       data: {
         username,
@@ -160,18 +160,18 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
     ).body.data.id;
   const mine = await terminal('A');
   const other = await terminal('B');
-  const supervisor = await user('rsv', ['SUPERVISOR']);
-  const auditor = await user('rau', ['AUDITOR']);
+  const supervisor = await user('rsv', ['CASHIER']);
+  const auditor = await user('rau', ['ADMIN']);
   await call(root, 'put', `/catalog/terminals/${mine}/users`, { data: { user_ids: [supervisor.id] } });
   await root.dispose();
   world = { supervisor, auditor, mine, other };
 });
 
-test('a Supervisor reads only their own terminals', async ({ playwright }, testInfo) => {
+test('a Cashier reads no sales or payroll reports', async ({ playwright }, testInfo) => {
   const api = await apiAs(playwright, testInfo, world.supervisor.state);
-  await call(api, 'get', `/reports/sales/daily?filter[terminal]=${world.mine}&filter[preset]=this_month`);
-  const refused = await call(api, 'get', `/reports/sales/daily?filter[terminal]=${world.other}`, { status: 403 });
-  expect(refused.body.code).toBe('TERMINAL_OUT_OF_SCOPE');
+  await call(api, 'get', `/reports/sales/daily?filter[terminal]=${world.mine}&filter[preset]=this_month`, {
+    status: 403,
+  });
   await call(api, 'get', '/reports/payroll/ytd', { status: 403 });
   await api.dispose();
 });

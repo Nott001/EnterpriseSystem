@@ -69,12 +69,12 @@ it('gives consent again on the next upload after a withdrawal', function (): voi
         ->and(DB::table('prv_consents')->where('employee_ulid', $this->employee->ulid)->count())->toBe(2);
 });
 
-it('lists consents for the DPO only', function (): void {
+it('lists consents for privacy.manage only', function (): void {
     uploadWithConsent($this)->assertOk();
     $this->getJson('/api/v1/privacy/consents')->assertForbidden();
 
     $this->flushSession();
-    $this->signInAs(['DPO']);
+    $this->signInAs(['ADMIN']);
     $list = $this->getJson('/api/v1/privacy/consents')->assertOk();
     expect($list->json('data.0'))->toMatchArray(['employee_id' => $this->employee->ulid, 'purpose' => 'photo', 'active' => true])
         ->and($list->json('meta.page.total'))->toBe(1);

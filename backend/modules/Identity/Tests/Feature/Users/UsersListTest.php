@@ -12,8 +12,8 @@ it('needs users.read', function (array $roles, int $status): void {
     $this->getJson('/api/v1/users')->assertStatus($status);
 })->with([
     'HR' => [['HR'], 403],
-    'Auditor' => [['AUDITOR'], 200],
-    'IT Admin' => [['IT_ADMIN'], 200],
+    'Auditor' => [['ADMIN'], 200],
+    'IT Admin' => [['ADMIN'], 200],
 ]);
 
 it('answers 401 when signed out', function (): void {
@@ -21,7 +21,7 @@ it('answers 401 when signed out', function (): void {
 });
 
 it('lists users as user resources with pagination meta and links', function (): void {
-    $this->signInAs(['AUDITOR'], ['username' => 'aaa.auditor']);
+    $this->signInAs(['ADMIN'], ['username' => 'aaa.auditor']);
     foreach (range(1, 4) as $n) {
         $this->makeUser(['EMPLOYEE'], ['username' => "staff.{$n}"]);
     }
@@ -37,7 +37,7 @@ it('lists users as user resources with pagination meta and links', function (): 
 });
 
 it('filters by status and role and searches username and display name', function (): void {
-    $this->signInAs(['AUDITOR'], ['username' => 'the.auditor', 'display_name' => 'Audit Person']);
+    $this->signInAs(['ADMIN'], ['username' => 'the.auditor', 'display_name' => 'Audit Person']);
     $this->makeUser(['CASHIER'], ['username' => 'ana.cruz', 'display_name' => 'Ana Cruz']);
     $this->makeUser(['CASHIER'], ['username' => 'ben.reyes', 'display_name' => 'Benjamin Santos', 'status' => 'disabled']);
     $this->makeUser(['HR'], ['username' => 'carla.diaz', 'display_name' => 'Carla Santos']);
@@ -53,7 +53,7 @@ it('filters by status and role and searches username and display name', function
 });
 
 it('treats LIKE wildcards in q literally', function (): void {
-    $this->signInAs(['AUDITOR'], ['username' => 'the.auditor']);
+    $this->signInAs(['ADMIN'], ['username' => 'the.auditor']);
     $this->makeUser(['CASHIER'], ['username' => 'ana_cruz']);
     $this->makeUser(['CASHIER'], ['username' => 'anaxcruz']);
 
@@ -61,7 +61,7 @@ it('treats LIKE wildcards in q literally', function (): void {
 });
 
 it('rejects unknown filters, sorts and statuses', function (string $query): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
 
     $this->getJson('/api/v1/users?'.$query)->assertStatus(400)->assertJsonPath('code', 'INVALID_QUERY_PARAMETER');
 })->with(['filter[email]=x', 'sort=password_hash', 'page[size]=101', 'filter[status]=deleted']);

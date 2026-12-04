@@ -2,7 +2,7 @@
 /**
  * Spec 09 POS register, in every project (synthetic data only). Each project builds its own world with the
  * Super Admin's session: a published VAT-inclusive profile (three products, a Senior discount, cash and card),
- * two terminals, two cashiers and a supervisor made through the API, each onboarded once.
+ * two terminals, two cashiers and an administrator (who authorizes, ADR 042) made through the API, each onboarded once.
  *
  * - Acceptance (keyboard only): open a shift → add 3 items by search and tiles → apply Senior → split the
  *   payment → print the receipt → close the shift with a denomination count and re-auth.
@@ -257,7 +257,7 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
   for (const [key, role, display] of [
     ['cashier', 'CASHIER', 'E2E Cashier'],
     ['other', 'CASHIER', 'E2E Cashier Two'],
-    ['supervisor', 'SUPERVISOR', 'E2E Supervisor'],
+    ['supervisor', 'ADMIN', 'E2E Administrator'],
   ]) {
     // POS accounts must be linked to an employee (ADR 040 item 3).
     const employeeId = await createEmployee(root, `${tag}${key}`);

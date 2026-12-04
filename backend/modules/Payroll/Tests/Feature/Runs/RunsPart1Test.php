@@ -10,7 +10,7 @@ use Tests\Support\SignsIn;
 uses(SignsIn::class, PayrollApi::class);
 
 beforeEach(function (): void {
-    $this->officer = $this->signInAs(['PAYROLL_OFFICER']);
+    $this->officer = $this->signInAs(['ACCOUNTING']);
 });
 
 it('creates a run with one entry per employee in the group, snapshots and defaults (ADR 034 item 14)', function (): void {
@@ -205,9 +205,9 @@ it('lists runs newest first, filtered, for officers and approvers only', functio
     $this->getJson('/api/v1/payroll/runs?filter[status]=released')->assertOk()->assertJsonPath('meta.page.total', 0);
     $this->getJson('/api/v1/payroll/runs?filter[status]=bogus')->assertStatus(400);
 
-    $this->switchTo($this->makeUser(['PAYROLL_APPROVER']));
+    $this->switchTo($this->makeUser(['TEST_PAYROLL_APPROVER']));
     $this->getJson('/api/v1/payroll/runs')->assertOk();
     $this->createRun('2026-09-A')->assertForbidden();
-    $this->switchTo($this->makeUser(['AUDITOR']));
+    $this->switchTo($this->makeUser(['ADMIN']));
     $this->getJson('/api/v1/payroll/runs')->assertForbidden();
 });

@@ -149,10 +149,10 @@ it('archives only profiles no terminal uses, refuses edits while archived, and u
     expect($this->getJson('/api/v1/catalog/profiles?filter[status]=archived')->json('data'))->toBe([]);
 });
 
-it('lets an auditor read but not change the catalog', function (): void {
+it('lets a read-only role read but not change the catalog', function (): void {
     $profile = $this->profile();
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
 
     $this->getJson("/api/v1/catalog/profiles/{$profile['id']}")->assertOk();
     $this->getJson('/api/v1/catalog/products')->assertOk();

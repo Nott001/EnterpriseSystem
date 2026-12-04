@@ -16,7 +16,7 @@ beforeEach(function (): void {
     $this->admin = $this->signInAs(['ADMIN']);
     $this->cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
     $this->other = $this->makeUser(['CASHIER'], ['display_name' => 'Cash Two']);
-    $this->supervisor = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Sup One']);
+    $this->supervisor = $this->makeUser(['TEST_SUPERVISOR'], ['display_name' => 'Sup One']);
     $this->world = $this->sellingProfile();
     $this->pid = $this->world['profile']['id'];
     $this->t01 = $this->posTerminal([$this->cashier, $this->supervisor], $this->pid, ['code' => 'T01']);

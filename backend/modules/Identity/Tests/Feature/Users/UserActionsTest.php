@@ -20,7 +20,7 @@ beforeEach(function (): void {
 });
 
 it('disables a user only with a reason, ends their sessions and audits it', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
     SessionRows::signedIn($user);
     app(PasswordResetRepository::class)->create($user->id, str_repeat('b', 64), app(Clock::class)->now()->modify('+1 hour'));
@@ -44,14 +44,14 @@ it('signs a disabled user out of an existing session', function (): void {
 });
 
 it('refuses to disable oneself', function (): void {
-    $actor = $this->signInAs(['IT_ADMIN']);
+    $actor = $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users/'.$actor->ulid.'/disable', ['reason' => 'Bye'])
         ->assertStatus(422)->assertJsonPath('code', 'USER_SELF_MODIFICATION');
 });
 
 it('enables a disabled user', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['status' => 'disabled']);
 
     $this->postJson('/api/v1/users/'.$user->ulid.'/enable')->assertOk()->assertJsonPath('data.status', 'active');
@@ -59,7 +59,7 @@ it('enables a disabled user', function (): void {
 });
 
 it('unlocks a locked user', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
     DB::table('iam_users')->where('id', $user->id)->update([
         'failed_attempts' => 5,
@@ -75,7 +75,7 @@ it('unlocks a locked user', function (): void {
 });
 
 it('forces a password reset: sets the flag and sends the reset link', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['email' => 'cashier@example.test']);
 
     $this->postJson('/api/v1/users/'.$user->ulid.'/force-password-reset')
@@ -86,7 +86,7 @@ it('forces a password reset: sets the flag and sends the reset link', function (
 });
 
 it('forces a password change without a link when the user has no email', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->postJson('/api/v1/users/'.$user->ulid.'/force-password-reset')
@@ -95,7 +95,7 @@ it('forces a password change without a link when the user has no email', functio
 });
 
 it('revokes all of a user\'s sessions', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
     SessionRows::signedIn($user);
     SessionRows::signedIn($user, '192.0.2.30', 'Edge');
@@ -107,7 +107,7 @@ it('revokes all of a user\'s sessions', function (): void {
 });
 
 it('resets MFA only with re-authentication and a reason', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['HR']);
     Mfa::enrol($user);
     app(MfaRepository::class)->replaceRecoveryCodes($user->id, ['AAAAA-BBBBB']);
@@ -128,8 +128,8 @@ it('resets MFA only with re-authentication and a reason', function (): void {
         ->and(Fixtures::auditCount('user.mfa_reset', $user->ulid))->toBe(1);
 });
 
-it('keeps an IT Admin away from privileged accounts for takeover-capable actions', function (string $action, array $body): void {
-    $this->signInAs(['IT_ADMIN']);
+it('keeps an Administrator away from privileged accounts for takeover-capable actions', function (string $action, array $body): void {
+    $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
     $admin = $this->makeUser(['ADMIN'], ['email' => 'admin@example.test']);
     $this->makeUser(['SUPER_ADMIN']);
@@ -142,8 +142,8 @@ it('keeps an IT Admin away from privileged accounts for takeover-capable actions
     'force password reset' => ['force-password-reset', []],
 ]);
 
-it('lets an IT Admin unlock a privileged account and end its sessions', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+it('lets an Administrator unlock a privileged account and end its sessions', function (): void {
+    $this->signInAs(['ADMIN']);
     $admin = $this->makeUser(['ADMIN']);
 
     $this->postJson('/api/v1/users/'.$admin->ulid.'/unlock')->assertOk();
@@ -151,7 +151,7 @@ it('lets an IT Admin unlock a privileged account and end its sessions', function
 });
 
 it('needs users.manage for every action', function (string $action): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $this->satisfyReauth();
     $user = $this->makeUser(['CASHIER']);
 
@@ -159,13 +159,13 @@ it('needs users.manage for every action', function (string $action): void {
 })->with(['disable', 'enable', 'unlock', 'reset-mfa', 'force-password-reset', 'revoke-sessions']);
 
 it('answers 404 for an unknown user', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users/01JD5Z8Q3N4M6P7R8S9T0V1W2X/unlock')->assertNotFound();
 });
 
 it('sends the user ETag on every action and bumps it when the user changes', function (string $action, array $body, int $version): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
     $user = $this->makeUser(['CASHIER'], ['email' => 'cashier@example.test']);
     Mfa::enrol($user);
@@ -183,7 +183,7 @@ it('sends the user ETag on every action and bumps it when the user changes', fun
 ]);
 
 it('sends the ETag on create and on enable', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $disabled = $this->makeUser(['CASHIER'], ['status' => 'disabled']);
 
     $this->postJson('/api/v1/users/'.$disabled->ulid.'/enable')->assertOk()->assertHeader('ETag', '"'.$disabled->ulid.':2"');

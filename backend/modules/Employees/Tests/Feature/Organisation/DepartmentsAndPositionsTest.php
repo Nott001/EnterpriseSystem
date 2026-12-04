@@ -85,7 +85,7 @@ it('refuses moving a position held by employees to another department', function
 
 it('lets directory readers list but only employees.manage change', function (): void {
     EmployeeFixtures::department('OPS');
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->getJson('/api/v1/departments')->assertOk();
     $this->getJson('/api/v1/positions')->assertOk();

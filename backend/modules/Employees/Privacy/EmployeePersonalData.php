@@ -115,14 +115,14 @@ final readonly class EmployeePersonalData implements PersonalDataProvider
     private static function roles(string $field, FieldClassification $class): array
     {
         if ($field === 'photo' || $field === 'photo_consent_at') {
-            return ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'AUDITOR'];
+            return ['SUPER_ADMIN', 'ADMIN', 'HR', 'ACCOUNTING'];
         }
         if (in_array($field, EmployeeFields::SENSITIVE, true)) {
             return in_array($field, EmployeeFields::PAY_IDS, true)
-                ? ['SUPER_ADMIN', 'HR', 'PAYROLL_OFFICER']
+                ? ['SUPER_ADMIN', 'HR', 'ACCOUNTING']
                 : ['SUPER_ADMIN', 'HR'];
         }
 
-        return ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'AUDITOR'];
+        return ['SUPER_ADMIN', 'ADMIN', 'HR', 'ACCOUNTING'];
     }
 }

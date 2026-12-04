@@ -15,7 +15,7 @@ beforeEach(function (): void {
     $this->admin = $this->signInAs(['ADMIN']);
     $this->cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
     $this->other = $this->makeUser(['CASHIER'], ['display_name' => 'Cash Two']);
-    $this->supervisor = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Sup One']);
+    $this->supervisor = $this->makeUser(['TEST_SUPERVISOR'], ['display_name' => 'Sup One']);
     $this->t01 = $this->posTerminal([$this->cashier, $this->other, $this->supervisor], null, ['code' => 'T01']);
     $this->t02 = $this->posTerminal([$this->cashier], null, ['code' => 'T02']);
 });
@@ -34,8 +34,13 @@ it('lists terminals, selects one automatically when only one is assigned, and re
     $this->postJson('/api/v1/pos/shifts', ['opening_float_centavos' => 0])->assertStatus(409)->assertJsonPath('code', 'TERMINAL_NOT_SELECTED');
     $this->postJson('/api/v1/pos/context/terminal', ['terminal_id' => $this->t02['id']])->assertOk()->assertJsonPath('data.terminal.code', 'T02');
 
+    // Administrators authorize at terminals (pos.authorize, ADR 042): they reach the context, with no terminal assigned.
     $this->flushSession();
     $this->signInExisting($this->admin);
+    $this->getJson('/api/v1/pos/context')->assertOk()->assertJsonCount(0, 'data.terminals');
+
+    $this->flushSession();
+    $this->signInAs(['HR']);
     $this->getJson('/api/v1/pos/context')->assertForbidden();
 });
 

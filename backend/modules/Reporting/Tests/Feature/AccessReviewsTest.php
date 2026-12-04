@@ -13,8 +13,8 @@ pest()->group('control:AC-07');
 // Spec 11 §3.4 and §6 (audit.read), AC-05 and AC-07, ADR 035 items 17 and 18.
 
 beforeEach(function (): void {
-    $this->reviewer = $this->makeUser(['AUDITOR'], ['display_name' => 'Aud One']);
-    $this->other = $this->makeUser(['AUDITOR'], ['display_name' => 'Aud Two']);
+    $this->reviewer = $this->makeUser(['ADMIN'], ['display_name' => 'Aud One']);
+    $this->other = $this->makeUser(['ADMIN'], ['display_name' => 'Aud Two']);
     $this->leaver = $this->makeUser(['CASHIER'], ['display_name' => 'Leaver']);
     $employee = EmployeeFixtures::employee();
     DB::table('hr_employees')->where('ulid', $employee->ulid)->update(['status' => 'separated', 'date_separated' => '2026-11-01']);
@@ -91,7 +91,7 @@ it('signs off with re-authentication once every user is decided, then never chan
 
 it('is closed to roles without audit.read', function (): void {
     $this->flushSession();
-    $this->signInAs(['ADMIN']);
+    $this->signInAs(['HR']);
     $this->getJson('/api/v1/reports/access-reviews')->assertForbidden();
     $this->postJson('/api/v1/reports/access-reviews')->assertForbidden();
 });

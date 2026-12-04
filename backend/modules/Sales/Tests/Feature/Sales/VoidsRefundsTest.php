@@ -17,8 +17,8 @@ beforeEach(function (): void {
     $this->app->instance(Clock::class, $this->clock);
     $this->admin = $this->signInAs(['ADMIN']);
     $this->cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
-    $this->supervisor = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Sup One', 'username' => 'sup.one']);
-    $this->stranger = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Sup Away']);
+    $this->supervisor = $this->makeUser(['ADMIN'], ['display_name' => 'Sup One', 'username' => 'sup.one']);
+    $this->stranger = $this->makeUser(['TEST_SUPERVISOR'], ['display_name' => 'Sup Away']);
     $this->world = $this->sellingProfile();
     $this->pid = $this->world['profile']['id'];
     $this->t01 = $this->posTerminal([$this->cashier, $this->supervisor], $this->pid, ['code' => 'T01']);

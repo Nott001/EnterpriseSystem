@@ -36,7 +36,7 @@ final class ReportingDemoSeeder extends Seeder
                 continue;
             }
             $decisions[] = $username === 'demo.auditor'
-                ? ['user_id' => $item['user_id'], 'decision' => 'change', 'comment' => 'Auditor access ends after the year-end audit.']
+                ? ['user_id' => $item['user_id'], 'decision' => 'change', 'comment' => 'Administrator access for the year-end audit ends with it.']
                 : ['user_id' => $item['user_id'], 'decision' => 'keep', 'comment' => null];
         }
         if ($decisions !== []) {

@@ -95,7 +95,7 @@ it('needs re-auth to publish', function (): void {
 
 it('needs settings.manage to publish', function (): void {
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $this->satisfyReauth();
     $this->postJson('/api/v1/privacy/notices', ['body_md' => 'x'])->assertForbidden();
 });

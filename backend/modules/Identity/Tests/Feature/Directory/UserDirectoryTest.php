@@ -10,7 +10,7 @@ uses(SignsIn::class);
 
 it('lists active users holding any of the permissions, sorted by name', function (): void {
     $cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Zed Cashier']);
-    $supervisor = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Ana Supervisor']);
+    $supervisor = $this->makeUser(['ADMIN'], ['display_name' => 'Ana Supervisor']);
     $this->makeUser(['HR'], ['display_name' => 'Hal HR']);
     $this->makeUser(['CASHIER'], ['display_name' => 'Dee Disabled', 'status' => UserRecord::STATUS_DISABLED]);
 

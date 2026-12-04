@@ -18,7 +18,7 @@ function roleHr(): RoleInfo
 
 function roleApprover(): RoleInfo
 {
-    return new RoleInfo('PAYROLL_APPROVER', true, true);
+    return new RoleInfo('ACCOUNTING', true, true);
 }
 
 function grantCode(callable $fn): ?string

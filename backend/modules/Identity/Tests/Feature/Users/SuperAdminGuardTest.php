@@ -18,7 +18,7 @@ beforeEach(fn () => RecordingPasswordResetLinks::install());
 
 it('refuses to remove the role from the only active Super Admin', function (): void {
     $only = $this->makeUser(['SUPER_ADMIN']);
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
 
     $this->putJson('/api/v1/users/'.$only->ulid.'/roles', ['roles' => ['EMPLOYEE'], 'reason' => 'Rotation'])
@@ -28,7 +28,7 @@ it('refuses to remove the role from the only active Super Admin', function (): v
 
 it('refuses to disable the only active Super Admin', function (): void {
     $only = $this->makeUser(['SUPER_ADMIN']);
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users/'.$only->ulid.'/disable', ['reason' => 'Left'])
         ->assertStatus(422)->assertJsonPath('code', 'SUPER_ADMIN_LIMIT');

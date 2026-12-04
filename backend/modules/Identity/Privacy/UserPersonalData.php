@@ -77,7 +77,7 @@ final readonly class UserPersonalData implements PersonalDataProvider
             new InventoryEntry('iam_users', 'employee_ulid', 'internal', 'Links the account to an employee', 'Employment contract', 'identity.accounts', ['users.read']),
             new InventoryEntry('sessions', 'ip_address', 'internal', 'Session security', 'Legitimate interest', 'identity.accounts', ['self.profile']),
             new InventoryEntry('sessions', 'user_agent', 'internal', 'Session security', 'Legitimate interest', 'identity.accounts', ['self.profile']),
-            new InventoryEntry('iam_login_attempts', 'ip', 'internal', 'Detecting credential attacks', 'Legal obligation', 'identity.login_attempts', ['IT_ADMIN']),
+            new InventoryEntry('iam_login_attempts', 'ip', 'internal', 'Detecting credential attacks', 'Legal obligation', 'identity.login_attempts', ['ADMIN']),
             new InventoryEntry('iam_recovery_codes', 'code_hash', 'confidential', 'Account recovery', 'Employment contract', 'identity.accounts', []),
         ];
     }

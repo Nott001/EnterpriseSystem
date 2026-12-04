@@ -11,7 +11,7 @@ uses(SignsIn::class, DrivesAuth::class);
 beforeEach(fn () => $this->setUpAuth());
 
 it('returns the user, the union of their role permissions and the session expiry times', function (): void {
-    $user = $this->makeUser(['SUPERVISOR', 'EMPLOYEE'], ['username' => 'sup.one']);
+    $user = $this->makeUser(['CASHIER', 'EMPLOYEE'], ['username' => 'sup.one']);
     $this->login('sup.one', self::TEST_PASSWORD)->assertOk();
     $this->clock->advance('+2 minutes');
 
@@ -20,11 +20,11 @@ it('returns the user, the union of their role permissions and the session expiry
     $expected = DB::table('iam_role_permissions as rp')
         ->join('iam_roles as r', 'r.id', '=', 'rp.role_id')
         ->join('iam_permissions as p', 'p.id', '=', 'rp.permission_id')
-        ->whereIn('r.code', ['SUPERVISOR', 'EMPLOYEE'])->distinct()->orderBy('p.code')->pluck('p.code')->all();
+        ->whereIn('r.code', ['CASHIER', 'EMPLOYEE'])->distinct()->orderBy('p.code')->pluck('p.code')->all();
     expect($response->json('data.user.id'))->toBe($user->ulid)
         ->and($response->json('data.user.type'))->toBe('user')
         ->and($response->json('data.user.username'))->toBe('sup.one')
-        ->and(array_column($response->json('data.user.roles'), 'code'))->toBe(['EMPLOYEE', 'SUPERVISOR'])
+        ->and(array_column($response->json('data.user.roles'), 'code'))->toBe(['CASHIER', 'EMPLOYEE'])
         ->and($response->json('data.permissions'))->toBe($expected)
         ->and($response->json('data.session'))->toBe([
             'stage' => 'complete',

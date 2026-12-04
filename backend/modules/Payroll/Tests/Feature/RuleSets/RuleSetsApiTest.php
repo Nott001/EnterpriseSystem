@@ -26,7 +26,7 @@ function ruleSetId(string $code, int $version = 1): string
     return (string) DB::table('pay_rule_sets')->where('code', $code)->where('version', $version)->value('ulid');
 }
 
-it('lists the seeded rule sets for managers and the Auditor', function (string $role): void {
+it('lists the seeded rule sets to every payroll reader', function (string $role): void {
     $this->signInAs([$role]);
 
     $this->getJson('/api/v1/payroll/rule-sets')->assertOk()
@@ -39,7 +39,7 @@ it('lists the seeded rule sets for managers and the Auditor', function (string $
     $shown = $this->getJson('/api/v1/payroll/rule-sets/'.ruleSetId('PH_2025'))->assertOk()
         ->assertJsonPath('data.editable', false)->assertHeader('ETag')->json('data');
     expect($shown['definition'])->toEqual(StandardRuleSets::definition('PH_2025'));
-})->with(['PAYROLL_APPROVER', 'AUDITOR', 'PAYROLL_OFFICER']);
+})->with(['ACCOUNTING', 'ADMIN', 'TEST_PAYROLL_OFFICER']);
 
 it('refuses rule-set reads without a payroll permission', function (): void {
     $this->signInAs(['HR']);
@@ -49,10 +49,10 @@ it('refuses rule-set reads without a payroll permission', function (): void {
 it('refuses rule-set writes without payroll.rules.manage', function (string $role): void {
     $this->signInAs([$role]);
     $this->postJson('/api/v1/payroll/rule-sets', ['from_id' => ruleSetId('PH_2025')])->assertForbidden();
-})->with(['AUDITOR', 'PAYROLL_OFFICER']);
+})->with(['ADMIN', 'TEST_PAYROLL_OFFICER']);
 
 it('clones to the next version of the same code, or to version 1 of a new code (ADR 034 item 13)', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
 
     $this->postJson('/api/v1/payroll/rule-sets', ['from_id' => ruleSetId('PH_2025')])->assertCreated()
         ->assertJsonPath('data.code', 'PH_2025')->assertJsonPath('data.version', 2)->assertJsonPath('data.status', 'draft')
@@ -67,7 +67,7 @@ it('clones to the next version of the same code, or to version 1 of a new code (
 });
 
 it('creates a new draft from a definition, which needs a new code', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $definition = StandardRuleSets::definition('LEGACY_2019');
 
     $this->postJson('/api/v1/payroll/rule-sets', ['code' => 'CUSTOM', 'name' => 'Custom', 'definition' => $definition])->assertCreated()
@@ -81,7 +81,7 @@ it('creates a new draft from a definition, which needs a new code', function ():
 });
 
 it('rejects a definition that skips the 32% band or whose bases do not chain (acceptance 2)', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $definition = StandardRuleSets::definition('LEGACY_2019'); // TRAIN 2018: 0, 20, 25, 30, 32 and 35 %
     $skipped = $definition;
     array_splice($skipped['tax']['table'], 4, 1); // drops the 32 % band, leaving a gap before the 35 % band
@@ -97,7 +97,7 @@ it('rejects a definition that skips the 32% band or whose bases do not chain (ac
 });
 
 it('edits drafts only, with If-Match', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $draft = $this->postJson('/api/v1/payroll/rule-sets', ['from_id' => ruleSetId('PH_2025')])->json('data');
     $definition = $draft['definition'];
     $definition['pagibig']['cap'] = 15000;
@@ -115,7 +115,7 @@ it('edits drafts only, with If-Match', function (): void {
 });
 
 it('activates with re-auth and retires the previous version of the code (ADR 034 item 12)', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $draft = $this->postJson('/api/v1/payroll/rule-sets', ['from_id' => ruleSetId('PH_2025')])->json('data');
 
     $this->postJson("/api/v1/payroll/rule-sets/{$draft['id']}/activate", ['effective_from' => '2027-01-01'])->assertStatus(401)

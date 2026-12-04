@@ -20,7 +20,7 @@ beforeEach(function (): void {
     $this->app->instance(Clock::class, $this->clock);
     $this->admin = $this->signInAs(['ADMIN']);
     $cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
-    $this->supervisor = $this->makeUser(['SUPERVISOR']);
+    $this->supervisor = $this->makeUser(['TEST_SUPERVISOR']);
     $world = $this->sellingProfile();
     $this->terminal = $this->posTerminal([$cashier, $this->supervisor], $world['profile']['id'], ['code' => 'T01']);
     $this->atTerminal($cashier, $this->terminal['id']);

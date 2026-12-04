@@ -9,10 +9,10 @@ use Tests\Support\SignsIn;
 uses(SignsIn::class, PayrollApi::class);
 
 it('reads released runs, entries, lines, payslips, YTD and remittance totals (spec 10 §8)', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $run = $this->submittedRun();
     $draft = $this->createRun('2026-12-A')->json('data');
-    $this->approveAndRelease($run['id'], $this->makeUser(['PAYROLL_APPROVER']));
+    $this->approveAndRelease($run['id'], $this->makeUser(['ACCOUNTING']));
     $reader = app(PayrollReader::class);
 
     $summary = $reader->run($run['id']);
@@ -41,7 +41,7 @@ it('reads released runs, entries, lines, payslips, YTD and remittance totals (sp
 });
 
 it('finds runs by status and by date, and reports entry hours (Spec 11, ADR 035 items 9 and 19)', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $run = $this->submittedRun();
     $draft = $this->createRun('2026-12-A')->json('data');
     $reader = app(PayrollReader::class);

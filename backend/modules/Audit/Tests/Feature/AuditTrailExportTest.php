@@ -15,7 +15,7 @@ pest()->group('control:VAL-06');
 // ADR 035 item 15: the audit trail as rows for the export pipeline, same columns as the old CSV.
 
 it('counts and streams audit rows for the viewer filters', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     app(AuditLogger::class)->record('employee.updated', new AuditSubject('employee', '01KB0EMP000000000000000001'), [], [], '=HYPERLINK("x")');
     $export = app(AuditTrailExport::class);
     $rows = [];

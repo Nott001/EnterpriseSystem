@@ -19,7 +19,7 @@ final class CoreSettings
     public const GROUPS = ['company', 'regional', 'security', 'privacy', 'pos', 'payroll'];
 
     /** Roles an administrator may add to the MFA requirement; the seeded MFA roles are always required. */
-    public const OPTIONAL_MFA_ROLES = ['SUPERVISOR', 'CASHIER', 'EMPLOYEE'];
+    public const OPTIONAL_MFA_ROLES = ['CASHIER', 'EMPLOYEE'];
 
     public const DATE_FORMATS = ['YYYY-MM-DD', 'MM/DD/YYYY', 'DD/MM/YYYY', 'MMM D, YYYY'];
 

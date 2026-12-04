@@ -6,10 +6,10 @@ use Tests\Support\SignsIn;
 
 uses(SignsIn::class);
 
-// ADR 030 item 10: the pos settings group, its defaults and bounds; Auditors read it, only settings.manage writes.
+// ADR 030 item 10: the pos settings group, its defaults and bounds; settings.read reads it, only settings.manage writes.
 
 it('serves the pos group with its defaults to settings readers', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $this->getJson('/api/v1/settings/pos')->assertOk()
         ->assertJsonPath('data.values.variance_threshold_centavos', 10_000)->assertJsonPath('data.values.refund_window_days', 7)
         ->assertJsonPath('data.values.bir_accredited', false)->assertJsonPath('data.values.ptu_number', '');

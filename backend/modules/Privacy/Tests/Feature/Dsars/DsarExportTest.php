@@ -114,7 +114,7 @@ it('lets only the requesting user download the bundle', function (): void {
     $exportId = $this->postJson("/api/v1/privacy/dsars/{$this->dsar}/export")->assertCreated()->json('data.export_id');
 
     $this->flushSession();
-    $this->signInAs(['DPO']);
+    $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
     $this->get("/api/v1/reports/exports/{$exportId}/download")->assertNotFound();
 });

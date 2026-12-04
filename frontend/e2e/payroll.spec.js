@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * Spec 10 payroll, in every project (synthetic data only). Each project builds its own world with the Super Admin's
- * session: a semi-monthly employee hired on the 1st of the project's own month in 2024, a Payroll Officer, a
- * Payroll Approver and an Employee account linked to that employee, each onboarded once.
+ * session: a semi-monthly employee hired on the 1st of the project's own month in 2024, two Accounting users (the
+ * "officer" and the "approver", ADR 042) and an Employee account linked to that employee, each onboarded once.
  *
  * The nine projects share one database and a period takes one run, so each project uses its own month: cut-off 1
  * for the UI workflow and cut-off 2 for the API checks. Employees other specs add are hired in 2026, outside
@@ -11,8 +11,8 @@
  *
  * - Acceptance (workflow): the officer creates a run, computes it, edits hours (the run goes back to Draft),
  *   computes again and submits; the approver approves and releases; the employee sees the payslip.
- * - Acceptance (SoD): the officer can't approve (403 FORBIDDEN); whoever submitted can't approve their own run
- *   (403 PAYRUN_SOD_VIOLATION).
+ * - Acceptance (SoD): whoever submitted can't approve their own run (403 PAYRUN_SOD_VIOLATION); another Accounting
+ *   user can.
  * - Acceptance (locking): a released run refuses entry changes and compute (409 PAYRUN_INVALID_STATE).
  * - Every new page passes the baseline (axe, 44 px targets, no sideways scroll).
  */
@@ -254,8 +254,8 @@ test.beforeAll(async ({ browser, playwright }, testInfo) => {
     });
     return onboard(browser, testInfo, username, String(created.body.meta.one_time_password));
   };
-  const officer = await user('pyo', ['PAYROLL_OFFICER']);
-  const approver = await user('pya', ['PAYROLL_APPROVER']);
+  const officer = await user('pyo', ['ACCOUNTING']);
+  const approver = await user('pya', ['ACCOUNTING']);
   const staff = await user('pye', ['EMPLOYEE'], {
     employee_id: employee.id,
     reason: 'Payslip access for the linked employee (synthetic).',
@@ -384,11 +384,6 @@ test('roles and separation of duties hold, and a released run is locked', async 
   await call(root, 'post', `/payroll/runs/${run.id}/compute`, { data: {} });
   await call(root, 'post', `/payroll/runs/${run.id}/submit`, { data: {} });
 
-  // The officer has no approve permission at all.
-  const denied = await send(officer, 'post', `/payroll/runs/${run.id}/approve`, { data: {} });
-  expect(denied.status, denied.text).toBe(403);
-  expect(denied.body.code).toBe('FORBIDDEN');
-
   // The Super Admin may approve runs, but not one they submitted.
   const own = await call(root, 'post', `/payroll/runs/${run.id}/approve`, {
     data: {},
@@ -396,6 +391,10 @@ test('roles and separation of duties hold, and a released run is locked', async 
     password: rootPassword,
   });
   expect(own.body.code).toBe('PAYRUN_SOD_VIOLATION');
+
+  // Accounting prepares and approves (ADR 042): someone who did not submit the run may approve it.
+  const approved = await call(officer, 'post', `/payroll/runs/${run.id}/approve`, { data: {}, password: PASSWORD });
+  expect(approved.body.data.status).toBe('approved');
 
   await officer.dispose();
   await root.dispose();

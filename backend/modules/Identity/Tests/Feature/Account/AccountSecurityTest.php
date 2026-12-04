@@ -28,9 +28,8 @@ it('summarises MFA, the previous sign-in and the active sessions', function (): 
 
 it('returns null for an unknown user and lists the seeded MFA roles as locked', function (): void {
     expect(app(AccountSecurity::class)->summary('01JD5Z8Q3N4M6P7R8S9T0V1W2X'))->toBeNull()
-        ->and(app(AccountSecurity::class)->lockedMfaRoles())->toEqualCanonicalizing(
-            ['SUPER_ADMIN', 'ADMIN', 'HR', 'PAYROLL_OFFICER', 'PAYROLL_APPROVER', 'IT_ADMIN', 'AUDITOR', 'DPO'],
-        );
+        ->and(array_values(array_filter(app(AccountSecurity::class)->lockedMfaRoles(), fn (string $r) => ! str_starts_with($r, 'TEST_'))))
+        ->toEqualCanonicalizing(['SUPER_ADMIN', 'ADMIN', 'HR', 'ACCOUNTING']);
 });
 
 it('lets the audit module find names and usernames through the adapter', function (): void {

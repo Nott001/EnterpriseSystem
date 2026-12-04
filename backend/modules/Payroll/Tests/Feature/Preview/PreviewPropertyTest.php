@@ -47,7 +47,7 @@ function randomPayInputs(): array
 }
 
 it('matches the stored compute result for 500 seeded random inputs (acceptance 8)', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     // 500 previews from one session in well under a minute; the limiter itself is covered by RateLimitTest.
     config(['rate-limits.api.per_minute' => 1000]);
     $checked = 0;
@@ -120,7 +120,7 @@ it('matches the stored compute result for 500 seeded random inputs (acceptance 8
 });
 
 it('previews with an entry: the run rule set and its cut-off 2 context', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $ana = $this->employee();
     $run = $this->createRun('2026-11-A')->json('data');
     $entry = $this->entryOf($run['id'], $ana->ulid);
@@ -132,7 +132,7 @@ it('previews with an entry: the run rule set and its cut-off 2 context', functio
 });
 
 it('validates preview requests and needs payroll.prepare or payroll.rules.manage', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $ruleSet = (string) DB::table('pay_rule_sets')->where('code', 'PH_2025')->value('ulid');
     $this->postJson('/api/v1/payroll/preview', ['rule_set_id' => $ruleSet, 'inputs' => ['basic_rate_centavos' => 10_000, 'basic_hours_x100' => 8_000]])
         ->assertOk()->assertJsonPath('data.totals.gross_centavos', 800_000);
@@ -142,6 +142,6 @@ it('validates preview requests and needs payroll.prepare or payroll.rules.manage
         'prior_cutoff' => ['gross_centavos' => 800_000, 'basic_centavos' => 800_000, 'sss_centavos' => 40_000, 'philhealth_centavos' => 20_000, 'pagibig_centavos' => 10_000]])
         ->assertOk();
 
-    $this->switchTo($this->makeUser(['AUDITOR']));
+    $this->switchTo($this->makeUser(['ADMIN']));
     $this->postJson('/api/v1/payroll/preview', ['rule_set_id' => $ruleSet, 'inputs' => []])->assertForbidden();
 });

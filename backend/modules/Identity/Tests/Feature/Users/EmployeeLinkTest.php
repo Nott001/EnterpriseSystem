@@ -21,7 +21,7 @@ beforeEach(function (): void {
 
 it('links a new account to an employee and returns employee_id', function (): void {
     FakeEmployeeLookup::install();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['employee_id' => EMPLOYEE_A, 'reason' => 'New cashier account']))
         ->assertCreated()
@@ -35,7 +35,7 @@ it('links a new account to an employee and returns employee_id', function (): vo
 
 it('refuses an unknown employee with a field error', function (): void {
     FakeEmployeeLookup::install();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['employee_id' => EMPLOYEE_UNKNOWN, 'reason' => 'New cashier account']))
         ->assertStatus(422)
@@ -45,7 +45,7 @@ it('refuses an unknown employee with a field error', function (): void {
 
 it('refuses a second account for the same employee', function (): void {
     FakeEmployeeLookup::install();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['employee_id' => EMPLOYEE_A, 'reason' => 'New cashier account']))->assertCreated();
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['username' => 'other.user', 'email' => 'other@example.test', 'employee_id' => EMPLOYEE_A, 'reason' => 'Second account']))
@@ -56,7 +56,7 @@ it('refuses a second account for the same employee', function (): void {
 
 it('refuses a link while no employee lookup is available', function (): void {
     FakeEmployeeLookup::install(available: false);
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['employee_id' => EMPLOYEE_A, 'reason' => 'New cashier account']))
         ->assertStatus(422)
@@ -65,7 +65,7 @@ it('refuses a link while no employee lookup is available', function (): void {
 
 it('changes and clears the link on update, audited', function (): void {
     FakeEmployeeLookup::install();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':1"')
@@ -87,7 +87,7 @@ it('changes and clears the link on update, audited', function (): void {
 
 it('refuses linking on update to an employee who has another account', function (): void {
     FakeEmployeeLookup::install();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $linked = $this->makeUser(['CASHIER']);
     DB::table('iam_users')->where('id', $linked->id)->update(['employee_ulid' => EMPLOYEE_A]);
     $user = $this->makeUser(['CASHIER']);
@@ -100,7 +100,7 @@ it('refuses linking on update to an employee who has another account', function 
 
 it('needs a reason to set or change the link (ADR 034 item 2)', function (): void {
     FakeEmployeeLookup::install();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['employee_id' => EMPLOYEE_A]))

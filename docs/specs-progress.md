@@ -99,3 +99,13 @@ Status of each spec in `project-prompt-specs/`. A spec starts only when the owne
   an image upload at product creation.
 - **Open items:** confirm the DPO email in the notice; link real POS accounts on the preview to employees; a
   screen-reader pass of the new banner and charts.
+
+## Fewer roles (not a spec; owner request, 2026-12-04)
+
+- **Decisions:** ADR 042.
+- **Branch:** `feat/role-consolidation`.
+- **Scope:** six roles. Accounting replaces Payroll Officer and Payroll Approver. Administrator takes over IT Admin,
+  Auditor and DPO, and authorizes at terminals. Store Supervisor is removed. A migration moves existing accounts.
+- **Open items:** after the deploy, a Super Admin makes the former supervisors who should still authorize voids and
+  refunds administrators (the migration made them cashiers). Payroll needs two Accounting users, or a Super Admin as
+  the second person.

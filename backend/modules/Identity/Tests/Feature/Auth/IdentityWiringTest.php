@@ -31,7 +31,7 @@ it('sends the reset mail only after the response, so a known email answers as fa
 });
 
 it('lets an administrator send a real reset link when creating a user', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
 
     $this->postJson('/api/v1/users', [
@@ -73,7 +73,7 @@ it('walks a forced password change through to MFA enrolment and then to a full s
 it('asks for MFA enrolment at the next sign-in after an administrator resets MFA', function (): void {
     $target = $this->makeUser(['HR'], ['username' => 'hr.two']);
     $this->enrollMfa($target);
-    $admin = $this->makeUser(['SUPER_ADMIN', 'IT_ADMIN']);
+    $admin = $this->makeUser(['SUPER_ADMIN', 'ADMIN']);
     $this->signInExisting($admin);
     $this->satisfyReauth();
 

@@ -5,7 +5,8 @@
  * - HR adds a department and a position, registers an employee, reveals the TIN after step-up,
  *   edits without touching sensitive fields, sees the history, meets a stale edit (412 prompt,
  *   criterion 8), exports a CSV with a reason, and archives the employee.
- * - An IT Admin's list shows the employee number and name only (criterion 4).
+ * - An Administrator's list reads records but has no "Add employee" (the IT Admin role merged into
+ *   Administrator, ADR 042; no seeded role is limited to the directory any more).
  * Every page meets the baseline: axe, 44 px targets and no sideways scroll (criterion 9).
  */
 import { expect, test } from '@playwright/test';
@@ -158,23 +159,21 @@ test('HR registers, reveals, edits, exports and archives an employee', async ({
   await expect(main.locator('[data-status]')).toContainText('Separated');
 });
 
-test("an IT Admin's employee list shows the number and name only", async ({ page, playwright }, testInfo) => {
+test("an Administrator's employee list reads records but cannot add employees", async ({
+  page,
+  playwright,
+}, testInfo) => {
   test.setTimeout(240_000);
   const root = await rootContext(playwright, testInfo);
   const username = runUsername('it', testInfo);
-  const oneTime = await createUser(root, { username, displayName: 'E2E IT Admin', roles: ['IT_ADMIN'] });
+  const oneTime = await createUser(root, { username, displayName: 'E2E Administrator', roles: ['ADMIN'] });
   await root.dispose();
   await firstSignIn(page, username, oneTime, IT_PASSWORD);
 
   await open(page, '/people/employees');
   const main = page.locator('main#main');
   await expect(main.locator('h1')).toHaveText('Employees');
-  const table = main.locator('app-data-table table');
-  if (await table.isVisible()) {
-    await expect(table.locator('thead th')).toHaveText(['Employee no.', 'Name']);
-  }
-  await expect(main.getByRole('button', { name: 'Export CSV' })).toHaveCount(0);
+  await expect(main.locator('select[name="department"]')).toHaveCount(1);
   await expect(main.getByRole('link', { name: 'Add employee' })).toHaveCount(0);
-  await expect(main.locator('select[name="department"]')).toHaveCount(0);
   await expectPageBaseline(page);
 });

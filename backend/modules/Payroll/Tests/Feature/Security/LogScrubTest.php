@@ -18,12 +18,12 @@ it('keeps payroll amounts out of application logs, through the workflow and its 
         $logged[] = $e->message.' '.json_encode($e->context, JSON_PARTIAL_OUTPUT_ON_ERROR);
     });
 
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $run = $this->submittedRun();
     $entry = $this->entryOf($run['id'], $this->payrollAna->ulid);
     $this->patchEntry($run['id'], $entry, ['basic_hours_x100' => 1])->assertStatus(409);
     $this->postJson('/api/v1/payroll/preview', ['rule_set_id' => $run['rule_set']['id'], 'inputs' => ['basic_rate_centavos' => 987_654_321]])->assertStatus(422);
-    $this->approveAndRelease($run['id'], $this->makeUser(['PAYROLL_APPROVER']));
+    $this->approveAndRelease($run['id'], $this->makeUser(['ACCOUNTING']));
 
     $figures = DB::table('pay_entries')->get(['gross_centavos', 'net_centavos', 'tax_centavos', 'basic_rate_centavos'])
         ->flatMap(fn ($e) => array_values((array) $e))->filter(fn ($v) => (int) $v > 999)->map(fn ($v) => (string) $v)

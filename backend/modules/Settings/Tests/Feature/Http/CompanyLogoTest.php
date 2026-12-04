@@ -126,7 +126,7 @@ it('needs re-auth to upload', function (): void {
 
 it('needs settings.manage to upload', function (): void {
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $this->satisfyReauth();
     uploadLogo($this, UploadedFile::fake()->createWithContent('a.png', gdImage('png')))->assertForbidden();
 });

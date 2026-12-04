@@ -18,9 +18,9 @@ uses(SignsIn::class, PayrollApi::class);
 // Spec 11 §2: rpt_payroll_entries from PayRunReleased, rpt_headcount_daily from employee changes (ADR 035 items 7 and 9).
 
 it('projects each released entry once, with hours and the run\'s snapshots', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $run = $this->submittedRun();
-    $this->approveAndRelease($run['id'], $this->makeUser(['PAYROLL_APPROVER']));
+    $this->approveAndRelease($run['id'], $this->makeUser(['ACCOUNTING']));
     app(ProjectPayRun::class)->handle(new PayRunReleased(new Ulid(strtoupper((string) Str::ulid())), new DateTimeImmutable, $run['id'], '2026-11-A', 'SEMI_MONTHLY', '2026-11-13', 1, 0, 0));
 
     $rows = DB::table('rpt_payroll_entries')->get();

@@ -11,9 +11,9 @@ uses(SignsIn::class, PayrollApi::class);
 // Spec 11 §3.2 and §6 (reports.payroll), ADR 035 items 9 and 11.
 
 beforeEach(function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $this->run = $this->submittedRun();
-    $this->approveAndRelease($this->run['id'], $this->makeUser(['PAYROLL_APPROVER']));
+    $this->approveAndRelease($this->run['id'], $this->makeUser(['ACCOUNTING']));
     $this->released = app(PayrollReader::class)->run($this->run['id']);
     $this->month = substr((string) $this->released?->payDate, 0, 7);
     $this->year = substr((string) $this->released?->payDate, 0, 4);
@@ -21,7 +21,7 @@ beforeEach(function (): void {
 });
 
 it('gives the register with hours and totals equal to the run\'s', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     $body = $this->getJson("/api/v1/reports/payroll/register?run_id={$this->run['id']}")->assertOk()->json();
     expect($body['data'])->toHaveCount(1)
         ->and($body['data'][0]['employee_id'])->toBe($this->payrollAna->ulid)
@@ -50,7 +50,7 @@ it('totals the remittances as the payroll module does, with government IDs maske
 });
 
 it('gives the year-to-date summary and an employee\'s history', function (): void {
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $ytd = $this->getJson("/api/v1/reports/payroll/ytd?year={$this->year}")->assertOk()->json();
     $row = $ytd['data'][0];
     expect($row['non_taxable_contributions_centavos'])->toBe($row['sss_centavos'] + $row['philhealth_centavos'] + $row['pagibig_centavos'])
@@ -69,7 +69,7 @@ it('opens to payroll report holders only', function (): void {
 });
 
 it('lists the released runs of a year for choosing a register, with their totals', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     $body = $this->getJson("/api/v1/reports/payroll/runs?year={$this->year}")->assertOk()->json();
 
     expect($body['data'])->toBe([[

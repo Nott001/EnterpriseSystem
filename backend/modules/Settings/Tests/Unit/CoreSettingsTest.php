@@ -41,8 +41,9 @@ it('lets only the optional roles be added to MFA', function (): void {
     $d = coreSchema()->definition('security', 'mfa_extra_roles');
 
     expect($d->default)->toBe([])
-        ->and($d->accepts(['SUPERVISOR', 'CASHIER', 'EMPLOYEE']))->toBeTrue()
-        ->and($d->accepts(['AUDITOR']))->toBeFalse();
+        ->and($d->accepts(['CASHIER', 'EMPLOYEE']))->toBeTrue()
+        ->and($d->accepts(['SUPERVISOR']))->toBeFalse()
+        ->and($d->accepts(['ADMIN']))->toBeFalse();
 });
 
 it('validates the TIN, email and regional choices', function (): void {

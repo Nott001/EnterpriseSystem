@@ -119,6 +119,15 @@ describe('run page rules', () => {
     expect(actionsFor('computed', approver)).toEqual([]);
   });
 
+  it('hides approve, reject and release from someone who prepared or edited the run (ADR 042)', () => {
+    const accounting = payrollSession(['payroll.prepare', 'payroll.approve']);
+    expect(actionsFor('submitted', accounting, false)).toEqual([]);
+    expect(actionsFor('approved', accounting, false)).toEqual([]);
+    expect(actionsFor('released', accounting, false)).toEqual(['print']);
+    expect(actionsFor('computed', accounting, false)).toEqual(['compute', 'sync', 'submit']);
+    expect(actionsFor('submitted', accounting, true)).toEqual(['approve', 'reject']);
+  });
+
   it('moves around the grid with arrows, Home and End, staying inside it', () => {
     expect(moveIn('ArrowDown', [0, 1], [3, 14])).toEqual([1, 1]);
     expect(moveIn('ArrowUp', [0, 1], [3, 14])).toEqual([0, 1]);

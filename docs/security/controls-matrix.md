@@ -120,7 +120,7 @@ OWASP: ASVS V8 (authorization); Top10 A01; API1, API3, API5 · ISO 27001: A.5.15
 
 **RBAC with fine-grained permissions** (matrix in spec 05); least privilege; roles are assigned, never edited ad hoc in code
 
-- Test: `backend/modules/Identity/Tests/Feature/Schema/IdentitySeederTest.php` (6 tests)
+- Test: `backend/modules/Identity/Tests/Feature/Schema/IdentitySeederTest.php` (5 tests)
 - Test: `backend/modules/Identity/Tests/Unit/RoleGrantRulesTest.php` (5 tests)
 - Test: `backend/tests/Feature/Authorization/AuthorizationMatrixTest.php` (3 tests)
 

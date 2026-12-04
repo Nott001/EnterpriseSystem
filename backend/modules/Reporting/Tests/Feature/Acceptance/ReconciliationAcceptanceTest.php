@@ -49,7 +49,7 @@ it('reconciles every report with the source modules on the 90-day dataset', func
     }
 
     $this->flushSession();
-    $this->signInAs(['AUDITOR']); // reports.payroll
+    $this->signInAs(['ADMIN']); // reports.payroll
     foreach ($this->demoRuns as $runId) {
         $run = $payroll->run($runId);
         $register = $this->getJson("/api/v1/reports/payroll/register?run_id={$runId}")->assertOk()->json('meta.totals');

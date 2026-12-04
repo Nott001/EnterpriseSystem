@@ -7,6 +7,7 @@ namespace Modules\Payroll\Http;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Contracts\UserDirectory;
 use Modules\Payroll\Application\Runs\EntryLines;
+use Modules\Payroll\Application\Runs\RunWorkflow;
 use Modules\Payroll\Infrastructure\Persistence\EntryLineRecord;
 use Modules\Payroll\Infrastructure\Persistence\EntryRecord;
 use Modules\Payroll\Infrastructure\Persistence\PayslipRecord;
@@ -21,7 +22,7 @@ final class PayrollPresenter
 {
     use HandlesETags;
 
-    public function __construct(private readonly UserDirectory $users, private readonly SettingsReader $settings) {}
+    public function __construct(private readonly UserDirectory $users, private readonly SettingsReader $settings, private readonly RunWorkflow $workflow) {}
 
     public function etagOf(string $ulid, int $version): string
     {
@@ -109,15 +110,18 @@ final class PayrollPresenter
             /** @var RuleSetRecord $ruleSet */
             $ruleSet = $ruleSets->get($r->rule_set_id);
 
-            return $this->run($r, $period, $ruleSet, $names);
+            return $this->run($r, $period, $ruleSet, $names, withDecision: false);
         }, $runs);
     }
 
     /**
+     * One run. Single-run responses also say whether the viewer may approve, reject or release it (`may_decide`);
+     * the list leaves it out rather than read every run's entries.
+     *
      * @param  array<string, string>  $names
      * @return array<string, mixed>
      */
-    public function run(RunRecord $r, ?PeriodRecord $period = null, ?RuleSetRecord $ruleSet = null, array $names = []): array
+    public function run(RunRecord $r, ?PeriodRecord $period = null, ?RuleSetRecord $ruleSet = null, array $names = [], bool $withDecision = true): array
     {
         $period ??= PeriodRecord::query()->findOrFail($r->period_id);
         $ruleSet ??= RuleSetRecord::query()->findOrFail($r->rule_set_id);
@@ -140,7 +144,7 @@ final class PayrollPresenter
             'rejected_reason' => $r->rejected_reason,
             'released_by' => $who($r->released_by), 'released_at' => $when($r->released_at),
             'etag' => $this->etag($r->ulid, (int) $r->version),
-        ];
+        ] + ($withDecision ? ['may_decide' => $this->workflow->mayDecide($r)] : []);
     }
 
     /**

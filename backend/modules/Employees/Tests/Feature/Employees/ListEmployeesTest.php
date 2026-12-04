@@ -42,7 +42,7 @@ it('searches by prefix on surname, first name and employee number', function ():
 });
 
 it('finds an exact government ID for callers who may reveal it, and refuses the filter to others', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     expect(listed('?filter[gov_id]=222-333-444'))->toBe(['EMP-2026-0002'])
         ->and(listed('?filter[gov_id]=1111111111'))->toBe(['EMP-2026-0002'])
         ->and(listed('?filter[gov_id]=999999999'))->toBe([]);

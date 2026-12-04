@@ -10,7 +10,7 @@ uses(SignsIn::class);
 pest()->group('control:DATA-08');
 
 it('lists active users as acknowledged or pending for a notice version', function (): void {
-    $dpo = $this->signInAs(['DPO']);
+    $dpo = $this->signInAs(['ADMIN']);
     $signed = $this->makeUser(['CASHIER'], ['display_name' => 'Signed Sam']);
     $pending = $this->makeUser(['CASHIER'], ['display_name' => 'Pending Pat']);
     $gone = $this->makeUser(['CASHIER'], ['display_name' => 'Gone Gil', 'status' => 'disabled']);
@@ -25,10 +25,10 @@ it('lists active users as acknowledged or pending for a notice version', functio
 });
 
 it('needs a notice version and the privacy permission', function (): void {
-    $this->signInAs(['DPO']);
+    $this->signInAs(['ADMIN']);
     $this->getJson('/api/v1/privacy/acknowledgments')->assertStatus(400);
 
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $this->getJson('/api/v1/privacy/acknowledgments?filter[notice_version]=1')->assertForbidden();
 });

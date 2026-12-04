@@ -22,7 +22,7 @@ beforeEach(function (): void {
 });
 
 it('sets a one-time password, shows it once, ends sessions and trusted devices, and audits without it', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
     $user = $this->makeUser(['CASHIER'], ['email' => 'cashier@example.test']);
     SessionRows::signedIn($user);
@@ -47,16 +47,16 @@ it('sets a one-time password, shows it once, ends sessions and trusted devices, 
 });
 
 it('needs a recent re-authentication', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->postJson('/api/v1/users/'.$user->ulid.'/one-time-password')->assertStatus(401)->assertJsonPath('code', 'REAUTH_REQUIRED');
 });
 
 it('refuses your own account and, without users.grant_privileged, a privileged account', function (): void {
-    $admin = $this->signInAs(['IT_ADMIN']);
+    $admin = $this->signInAs(['ADMIN']);
     $this->satisfyReauth();
-    $auditor = $this->makeUser(['AUDITOR']);
+    $auditor = $this->makeUser(['ADMIN']);
 
     $this->postJson('/api/v1/users/'.$admin->ulid.'/one-time-password')->assertStatus(422)->assertJsonPath('code', 'USER_SELF_MODIFICATION');
     $this->postJson('/api/v1/users/'.$auditor->ulid.'/one-time-password')->assertStatus(422)->assertJsonPath('code', 'ROLE_GRANT_FORBIDDEN');

@@ -22,7 +22,7 @@ it('publishes the POS events and serves sales, refunds and shifts to other modul
     Event::fake([ShiftOpened::class, SaleCompleted::class, SaleVoided::class, RefundIssued::class, ShiftClosed::class]);
     $this->admin = $this->signInAs(['ADMIN']);
     $cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
-    $supervisor = $this->makeUser(['SUPERVISOR']);
+    $supervisor = $this->makeUser(['TEST_SUPERVISOR']);
     $world = $this->sellingProfile();
     $terminal = $this->posTerminal([$cashier, $supervisor], $world['profile']['id'], ['code' => 'T01']);
     $from = gmdate('Y-m-d\TH:i:s\Z', time() - 60);

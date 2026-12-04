@@ -91,7 +91,7 @@ it('validates the verify range', function (array $body, string $field): void {
 ]);
 
 it('needs re-auth to verify', function (string $route): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson($route, ['from' => '2026-11-20T00:00:00Z', 'to' => '2026-11-21T00:00:00Z'])
         ->assertUnauthorized()->assertJsonPath('code', 'REAUTH_REQUIRED');

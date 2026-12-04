@@ -157,7 +157,7 @@ it('answers 404 for an unknown or malformed row id', function (): void {
 });
 
 it('gives 403 to a user without audit.read', function (string $route, string $method): void {
-    $this->signInAs(['ADMIN']);
+    $this->signInAs(['HR']);
     $this->satisfyReauth();
 
     $this->json($method, $route, [])->assertForbidden();

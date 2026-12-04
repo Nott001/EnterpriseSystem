@@ -17,7 +17,7 @@ pest()->group('control:DATA-04', 'control:VAL-05', 'control:VAL-08');
 beforeEach(function (): void {
     Storage::fake('s3');
     app()->instance(Clock::class, new FrozenClock(new DateTimeImmutable('2026-12-04T10:00:00Z')));
-    $this->dpo = $this->signInAs(['DPO']);
+    $this->dpo = $this->signInAs(['ADMIN']);
     $department = EmployeeFixtures::department('OPS', 'Operations');
     $position = EmployeeFixtures::position($department, 'CLERK', 'Clerk');
     $this->employee = EmployeeFixtures::employee(['first_name' => 'Dana', 'surname' => 'Delta'], $department, $position);
@@ -178,8 +178,8 @@ it('re-encodes an image attachment and rejects anything else', function (): void
         ->assertUnprocessable();
 });
 
-it('keeps the register from auditors and cashiers', function (string $role): void {
+it('keeps the register from read-only roles and cashiers', function (string $role): void {
     $this->signInAs([$role]);
 
     $this->getJson('/api/v1/privacy/dsars')->assertForbidden();
-})->with(['AUDITOR', 'CASHIER']);
+})->with(['TEST_AUDITOR', 'CASHIER']);

@@ -42,7 +42,7 @@ Use one row per requirement in the chapter, for example:
 | Req ID | Requirement (short) | Status | Evidence | Owner | Notes |
 |---|---|---|---|---|---|
 | V6.2.1 | Password policy per NIST 800-63B | Implemented | AUTH-02 tests, `Identity` password policy | {{SECURITY_OWNER}} | 12–128 chars, breached list |
-| V6.3.1 | MFA for privileged roles | Implemented | AUTH-05 tests, role seeder | {{SECURITY_OWNER}} | Super Admin, Admin, IT, HR, Payroll, Auditor, DPO |
+| V6.3.1 | MFA for privileged roles | Implemented | AUTH-05 tests, role seeder | {{SECURITY_OWNER}} | Super Admin, Administrator, HR, Accounting (ADR 042) |
 
 Spec 14 fills the table for every applicable requirement, records N/A rationale, and links the evidence. A
 requirement with no evidence is a finding, not a pass.

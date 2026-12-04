@@ -17,8 +17,8 @@ uses(SignsIn::class, PayrollApi::class);
 pest()->group('control:AC-05');
 
 beforeEach(function (): void {
-    $this->officer = $this->signInAs(['PAYROLL_OFFICER']);
-    $this->approver = $this->makeUser(['PAYROLL_APPROVER']);
+    $this->officer = $this->signInAs(['ACCOUNTING']);
+    $this->approver = $this->makeUser(['ACCOUNTING']);
     $this->keyA = (string) Str::uuid();
     $this->keyB = (string) Str::uuid();
 });
@@ -103,10 +103,11 @@ it('is idempotent: a retry with the same key replays and posts the ledger once (
 it('keeps the preparer and editors from approving, rejecting or releasing (ADR 034 item 5)', function (): void {
     $run = $this->submittedRun();
     $this->satisfyReauth();
-    $officerApprover = $this->makeUser(['PAYROLL_OFFICER', 'PAYROLL_APPROVER']);
+    $officerApprover = $this->makeUser(['ACCOUNTING']);
 
-    // The officer has no payroll.approve at all.
-    $this->postJson("/api/v1/payroll/runs/{$run['id']}/approve", [], ['Idempotency-Key' => $this->keyA])->assertForbidden();
+    // The officer holds payroll.approve (Accounting, ADR 042) but prepared and submitted this run.
+    $this->postJson("/api/v1/payroll/runs/{$run['id']}/approve", [], ['Idempotency-Key' => $this->keyA])->assertForbidden()
+        ->assertJsonPath('code', 'PAYRUN_SOD_VIOLATION');
 
     // An approver who edited an entry in this run.
     $this->switchTo($officerApprover);
@@ -115,6 +116,18 @@ it('keeps the preparer and editors from approving, rejecting or releasing (ADR 0
     $this->postJson("/api/v1/payroll/runs/{$run['id']}/approve", [], ['Idempotency-Key' => $this->keyB])->assertForbidden()
         ->assertJsonPath('code', 'PAYRUN_SOD_VIOLATION');
     $this->postJson("/api/v1/payroll/runs/{$run['id']}/reject", ['reason' => 'Mine'])->assertForbidden()->assertJsonPath('code', 'PAYRUN_SOD_VIOLATION');
+});
+
+it('tells the viewer whether they may approve, reject or release the run (ADR 042)', function (): void {
+    $run = $this->submittedRun();
+    expect($run['may_decide'])->toBeFalse();
+    $this->getJson("/api/v1/payroll/runs/{$run['id']}")->assertOk()->assertJsonPath('data.may_decide', false);
+
+    $this->switchTo($this->approver);
+    $this->getJson("/api/v1/payroll/runs/{$run['id']}")->assertOk()->assertJsonPath('data.may_decide', true);
+
+    DB::table('pay_entries')->update(['edited_by' => json_encode([$this->approver->ulid])]);
+    $this->getJson("/api/v1/payroll/runs/{$run['id']}")->assertOk()->assertJsonPath('data.may_decide', false);
 });
 
 it('lets an approver approve a run that holds their own entry', function (): void {

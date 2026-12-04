@@ -9213,7 +9213,8 @@ paths:
           - error
       responses:
         '200':
-          description: Get a pay run with a page of entries.
+          description: Get a pay run with a page of entries. `data.may_decide` says whether the caller may approve,
+            reject or release it under segregation of duties (ADR 042); single-run responses carry it, the list does not.
           content:
             application/json:
               schema:

@@ -17,7 +17,7 @@ uses(SignsIn::class, PosWorld::class);
 it('closes a scripted day with the right expected cash, variance and Z-reading', function (): void {
     $this->signInAs(['ADMIN']);
     $cashier = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One']);
-    $supervisor = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Sup One']);
+    $supervisor = $this->makeUser(['TEST_SUPERVISOR'], ['display_name' => 'Sup One']);
     $world = $this->sellingProfile();
     $pid = $world['profile']['id'];
     $terminal = $this->posTerminal([$cashier, $supervisor], $pid, ['code' => 'T01']);

@@ -77,7 +77,7 @@ it('limits a supervisor to the assigned terminals in every sales report', functi
 });
 
 it('gives a supervisor with no terminals empty reports', function (): void {
-    $this->signInExisting($this->makeUser(['SUPERVISOR']));
+    $this->signInExisting($this->makeUser(['TEST_SUPERVISOR']));
     foreach (array_keys(SalesReports::REPORTS) as $report) {
         $body = $this->getJson("/api/v1/reports/sales/{$report}?".NOV)->assertOk()->json();
         expect(array_sum(array_map(fn ($v) => is_int($v) ? $v : 0, $body['meta']['totals'])))->toBe(0, $report);

@@ -41,15 +41,15 @@ it('exports the directory with guarded cells, and a ticked sensitive column only
         ->assertStatus(422)->assertJsonPath('code', 'EXPORT_UNKNOWN_COLUMNS');
 
     $this->flushSession();
-    $this->signInAs(['PAYROLL_APPROVER']); // no reports.employees
+    $this->signInAs(['ACCOUNTING']); // no reports.employees
     $this->satisfyReauth();
     $this->postJson('/api/v1/reports/exports', ['report' => 'employees.directory', 'format' => 'csv', 'reason' => 'x'])->assertForbidden();
 });
 
 it('puts plain government IDs in a remittance export only for a holder who ticks them', function (): void {
-    $officer = $this->signInAs(['PAYROLL_OFFICER']); // employees.read_pay_ids
+    $officer = $this->signInAs(['ACCOUNTING']); // employees.read_pay_ids
     $run = $this->submittedRun();
-    $this->approveAndRelease($run['id'], $this->makeUser(['PAYROLL_APPROVER']));
+    $this->approveAndRelease($run['id'], $this->makeUser(['ACCOUNTING']));
     $this->flushSession();
     $this->signInExisting($officer);
     $month = substr((string) DB::table('pay_periods')->where('code', '2026-11-A')->value('pay_date'), 0, 7);
@@ -63,7 +63,7 @@ it('puts plain government IDs in a remittance export only for a holder who ticks
         ->and($masked[1][array_search('tin_masked', $masked[0], true)])->toBe('•••• '.substr(str_replace('-', '', $tin), -4));
 
     $this->flushSession();
-    $this->signInAs(['AUDITOR']); // reports.payroll, but no read_sensitive or read_pay_ids
+    $this->signInAs(['ADMIN']); // reports.payroll, but no read_sensitive or read_pay_ids
     $this->satisfyReauth();
     $this->postJson('/api/v1/reports/exports', ['report' => 'payroll.remittances', 'format' => 'csv', 'reason' => 'x', 'params' => ['month' => $month], 'columns' => ['sss']])
         ->assertForbidden();

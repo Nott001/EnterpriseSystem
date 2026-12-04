@@ -161,14 +161,24 @@ final readonly class RunWorkflow
         return $run;
     }
 
-    private function assertOutsider(RunRecord $run, string $verb): void
+    /**
+     * Whether the signed-in user may approve, reject or release the run under ADR 034 item 5. Permissions are checked
+     * separately; this lets the page hide actions the server would refuse (ADR 042: Accounting both prepares and approves).
+     */
+    public function mayDecide(RunRecord $run): bool
     {
         $editors = [];
         foreach (EntryRecord::query()->where('run_id', $run->id)->pluck('edited_by') as $json) {
             $list = is_string($json) ? json_decode($json, true) : $json;
             array_push($editors, ...(is_array($list) ? array_values(array_filter($list, is_string(...))) : []));
         }
-        if (! SegregationOfDuties::allows($this->actor(), $run->created_by, $run->submitted_by, array_values(array_unique($editors)))) {
+
+        return SegregationOfDuties::allows($this->actor(), $run->created_by, $run->submitted_by, array_values(array_unique($editors)));
+    }
+
+    private function assertOutsider(RunRecord $run, string $verb): void
+    {
+        if (! $this->mayDecide($run)) {
             throw PayrollErrors::sod("You prepared, submitted or edited this run, so someone else must {$verb} it.");
         }
     }

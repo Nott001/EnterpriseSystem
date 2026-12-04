@@ -9,7 +9,7 @@ use Tests\Support\SignsIn;
 uses(SignsIn::class, PayrollApi::class);
 
 beforeEach(function (): void {
-    $this->officer = $this->signInAs(['PAYROLL_OFFICER']);
+    $this->officer = $this->signInAs(['ACCOUNTING']);
 });
 
 it('creates loans and savings deposits, audited, and lists them', function (): void {
@@ -53,7 +53,7 @@ it('edits the principal until the first posting, then only amortization and stat
         ->assertJsonPath('data.balance_centavos', 40_000)->json('data');
     $this->patchJson('/api/v1/payroll/loans/'.$loan['id'], ['balance_centavos' => 1], ['If-Match' => $loan['etag']])->assertStatus(422);
 
-    $this->approveAndRelease($run['id'], $this->makeUser(['PAYROLL_APPROVER']));
+    $this->approveAndRelease($run['id'], $this->makeUser(['ACCOUNTING']));
     $this->switchTo($this->officer);
     $loan = $this->getJson('/api/v1/payroll/loans/'.$loan['id'])->assertOk()->assertJsonPath('data.principal_editable', false)
         ->assertJsonPath('data.balance_centavos', 20_000)
@@ -71,4 +71,4 @@ it('edits the principal until the first posting, then only amortization and stat
 it('needs payroll.prepare for loans', function (string $role): void {
     $this->switchTo($this->makeUser([$role]));
     $this->getJson('/api/v1/payroll/loans')->assertForbidden();
-})->with(['PAYROLL_APPROVER', 'AUDITOR', 'HR']);
+})->with(['TEST_PAYROLL_APPROVER', 'ADMIN', 'HR']);

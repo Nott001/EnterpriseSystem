@@ -31,7 +31,7 @@ it('lists employees with directory fields, totals and linked-account flags, neve
 });
 
 it('reports headcount by department with a daily series', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     $this->getJson('/api/v1/reports/employees/headcount?filter[preset]=today')->assertOk()
         ->assertJsonPath('meta.range.from', '2026-11-20')
         ->assertJsonPath('meta.totals.headcount_end', 2)

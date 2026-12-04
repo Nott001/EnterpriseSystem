@@ -178,7 +178,7 @@ it('declares sales columns that the report rows actually carry', function (): vo
 it('exports the audit trail with guarded cells that survive commas, quotes and line breaks', function (): void {
     app(AuditLogger::class)->record('user.created', reason: '=1+1');
     app(AuditLogger::class)->record('user.disabled', reason: "Left, \"for good\"\nper HR");
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     $rows = exportCsv($this, exportOf($this, 'audit.logs', ['filter' => ['module' => 'user']]));
     $reason = array_search('reason', $rows[0], true);
 
@@ -188,7 +188,7 @@ it('exports the audit trail with guarded cells that survive commas, quotes and l
         ->assertStatus(422)->assertJsonValidationErrors(['ip']);
 
     $this->flushSession();
-    $this->signInAs(['ADMIN']);
+    $this->signInAs(['HR']);
     $this->satisfyReauth();
     $this->postJson('/api/v1/reports/exports', ['report' => 'audit.logs', 'format' => 'csv', 'reason' => 'x'])->assertForbidden();
 });

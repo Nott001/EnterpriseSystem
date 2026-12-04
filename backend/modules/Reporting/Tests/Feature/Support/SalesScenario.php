@@ -43,7 +43,7 @@ trait SalesScenario
         $this->signInAs(['ADMIN']);
         $this->cashier1 = $this->makeUser(['CASHIER'], ['display_name' => 'Cash One', 'username' => 'cash.one']);
         $this->cashier2 = $this->makeUser(['CASHIER'], ['display_name' => 'Cash Two', 'username' => 'cash.two']);
-        $this->supervisor = $this->makeUser(['SUPERVISOR'], ['display_name' => 'Sup One', 'username' => 'sup.one']);
+        $this->supervisor = $this->makeUser(['TEST_SUPERVISOR'], ['display_name' => 'Sup One', 'username' => 'sup.one']);
         $this->world = $this->sellingProfile();
         $this->t1 = $this->posTerminal([$this->cashier1, $this->supervisor], $this->world['profile']['id'], ['code' => 'T01']);
         $this->t2 = $this->posTerminal([$this->cashier2], $this->world['profile']['id'], ['code' => 'T02']);

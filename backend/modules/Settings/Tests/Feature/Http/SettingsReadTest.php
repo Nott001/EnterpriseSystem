@@ -9,7 +9,7 @@ use Tests\Support\SignsIn;
 uses(SignsIn::class);
 
 it('describes the core groups, the pos group and the payroll group with their bounds', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
 
     $response = $this->getJson('/api/v1/settings/schema')->assertOk();
 
@@ -25,7 +25,7 @@ it('describes the core groups, the pos group and the payroll group with their bo
         'key' => 'idle_minutes', 'type' => 'int', 'min' => 5, 'max' => 30, 'allowed' => null, 'default' => 15, 'read_only' => false,
     ]);
     expect(collect($security['keys'])->firstWhere('key', 'mfa_extra_roles'))->toMatchArray([
-        'type' => 'json', 'allowed' => ['SUPERVISOR', 'CASHIER', 'EMPLOYEE'], 'default' => [],
+        'type' => 'json', 'allowed' => ['CASHIER', 'EMPLOYEE'], 'default' => [],
     ]);
     $company = collect($response->json('data.groups'))->firstWhere('group', 'company');
     expect(collect($company['keys'])->firstWhere('key', 'logo_key')['read_only'])->toBeTrue();
@@ -33,7 +33,7 @@ it('describes the core groups, the pos group and the payroll group with their bo
 });
 
 it('reads a group with defaults, stored values and an ETag', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     DB::table('sys_settings')->insert([
         'group' => 'security', 'key' => 'idle_minutes', 'value' => '20', 'version' => 3, 'updated_at' => '2026-11-30 00:00:00.000000',
     ]);

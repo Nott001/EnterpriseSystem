@@ -14,7 +14,7 @@ use Tests\Support\SignsIn;
 uses(SignsIn::class);
 
 it('shows a user with an ETag', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['username' => 'ana.cruz']);
 
     $this->getJson('/api/v1/users/'.$user->ulid)
@@ -54,7 +54,7 @@ it('shows only the extensions the viewer may see', function (): void {
             }
         });
     }
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->getJson('/api/v1/users/'.$user->ulid)
@@ -64,21 +64,21 @@ it('shows only the extensions the viewer may see', function (): void {
 });
 
 it('answers 404 for an unknown user', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
 
     $this->getJson('/api/v1/users/01JD5Z8Q3N4M6P7R8S9T0V1W2X')->assertNotFound();
     $this->getJson('/api/v1/users/not-a-ulid')->assertNotFound();
 });
 
 it('needs If-Match to update', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->patchJson('/api/v1/users/'.$user->ulid, ['display_name' => 'New Name'])->assertStatus(428);
 });
 
 it('rejects a stale ETag', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':0"')
@@ -86,7 +86,7 @@ it('rejects a stale ETag', function (): void {
 });
 
 it('updates the display name and email and returns a new ETag', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['display_name' => 'Old Name', 'email' => 'old@example.test']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':1"')
@@ -103,7 +103,7 @@ it('updates the display name and email and returns a new ETag', function (): voi
 });
 
 it('can clear the email', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['email' => 'old@example.test']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':1"')
@@ -112,7 +112,7 @@ it('can clear the email', function (): void {
 });
 
 it('rejects an email used by another account', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->makeUser(['CASHIER'], ['email' => 'taken@example.test']);
     $user = $this->makeUser(['CASHIER'], ['email' => 'mine@example.test']);
 
@@ -122,7 +122,7 @@ it('rejects an email used by another account', function (): void {
 });
 
 it('allows only display_name and email', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':1"')
@@ -130,8 +130,8 @@ it('allows only display_name and email', function (): void {
         ->assertStatus(422)->assertJsonValidationErrors(['username', 'status']);
 });
 
-it('keeps an IT Admin away from accounts that hold a privileged role', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+it('keeps an Administrator away from accounts that hold a privileged role', function (): void {
+    $this->signInAs(['ADMIN']);
     $admin = $this->makeUser(['ADMIN'], ['email' => 'admin@example.test']);
 
     $this->withHeader('If-Match', '"'.$admin->ulid.':1"')
@@ -140,7 +140,7 @@ it('keeps an IT Admin away from accounts that hold a privileged role', function 
 });
 
 it('needs users.manage to update', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $user = $this->makeUser(['CASHIER']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':1"')
@@ -148,7 +148,7 @@ it('needs users.manage to update', function (): void {
 });
 
 it('invalidates pending reset links when the email changes, but not for a display-name edit', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['email' => 'old@example.test']);
     $resets = app(PasswordResetRepository::class);
     $resets->create($user->id, str_repeat('a', 64), app(Clock::class)->now()->modify('+1 hour'));
@@ -166,7 +166,7 @@ it('invalidates pending reset links when the email changes, but not for a displa
 // new address, so the old address is told about the change.
 it('tells the old address, after the response, that the email was changed', function (): void {
     Mail::fake();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $user = $this->makeUser(['CASHIER'], ['email' => 'old@example.test']);
 
     $this->withHeader('If-Match', '"'.$user->ulid.':1"')
@@ -177,7 +177,7 @@ it('tells the old address, after the response, that the email was changed', func
 
 it('sends no email-change notice when the email stays the same or there was none', function (): void {
     Mail::fake();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $same = $this->makeUser(['CASHIER'], ['email' => 'same@example.test']);
     $none = $this->makeUser(['CASHIER'], ['email' => null]);
 

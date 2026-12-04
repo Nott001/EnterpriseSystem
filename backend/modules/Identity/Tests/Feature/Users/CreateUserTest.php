@@ -20,7 +20,7 @@ beforeEach(function (): void {
 });
 
 it('creates a user and sends a reset link by default', function (): void {
-    $actor = $this->signInAs(['IT_ADMIN']);
+    $actor = $this->signInAs(['ADMIN']);
     $body = Fixtures::newUserBody();
     unset($body['initial_password']);
 
@@ -40,7 +40,7 @@ it('creates a user and sends a reset link by default', function (): void {
 });
 
 it('normalises the username and email it stores', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['username' => ' Ana.Cruz ', 'email' => ' ANA@Example.TEST ']))
         ->assertCreated()
@@ -53,7 +53,7 @@ it('returns a generated one-time password once and never audits or logs it', fun
     Event::listen(MessageLogged::class, function (MessageLogged $e) use (&$logged): void {
         $logged[] = $e->message.json_encode($e->context);
     });
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $response = $this->postJson('/api/v1/users', Fixtures::newUserBody(['initial_password' => 'generated']))->assertCreated();
 
@@ -69,7 +69,7 @@ it('returns a generated one-time password once and never audits or logs it', fun
 });
 
 it('requires the generated password when there is no email', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['email' => null]))
         ->assertStatus(422)->assertJsonValidationErrors(['initial_password']);
@@ -79,7 +79,7 @@ it('requires the generated password when there is no email', function (): void {
 });
 
 it('rejects a username taken in another case', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->makeUser(['EMPLOYEE'], ['username' => 'ana.cruz']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['username' => 'Ana.Cruz', 'email' => 'other@example.test']))
@@ -89,7 +89,7 @@ it('rejects a username taken in another case', function (): void {
 });
 
 it('rejects an email taken in another case', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
     $this->makeUser(['EMPLOYEE'], ['username' => 'someone', 'email' => 'ana@example.test']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['email' => 'ANA@example.test ']))
@@ -99,7 +99,7 @@ it('rejects an email taken in another case', function (): void {
 });
 
 it('validates the fields', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['username' => 'Bad Name']))
         ->assertStatus(422)->assertJsonValidationErrors(['username']);
@@ -109,10 +109,10 @@ it('validates the fields', function (): void {
         ->assertStatus(422)->assertJsonValidationErrors(['roles']);
 });
 
-it('forbids an IT Admin to grant a privileged role', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+it('forbids an Administrator to grant a privileged role', function (): void {
+    $this->signInAs(['ADMIN']);
 
-    $this->postJson('/api/v1/users', Fixtures::newUserBody(['roles' => ['PAYROLL_APPROVER'], 'reason' => 'Needed']))
+    $this->postJson('/api/v1/users', Fixtures::newUserBody(['roles' => ['ACCOUNTING'], 'reason' => 'Needed']))
         ->assertStatus(422)->assertJsonPath('code', 'ROLE_GRANT_FORBIDDEN');
     expect(app(UserRepository::class)->findByUsername('ana.cruz'))->toBeNull();
 });
@@ -120,17 +120,17 @@ it('forbids an IT Admin to grant a privileged role', function (): void {
 it('lets a Super Admin grant a privileged role only with a reason, and stores the reason', function (): void {
     $this->signInAs(['SUPER_ADMIN']);
 
-    $this->postJson('/api/v1/users', Fixtures::newUserBody(['roles' => ['PAYROLL_APPROVER']]))
+    $this->postJson('/api/v1/users', Fixtures::newUserBody(['roles' => ['ACCOUNTING']]))
         ->assertStatus(422)->assertJsonValidationErrors(['reason']);
 
-    $this->postJson('/api/v1/users', Fixtures::newUserBody(['roles' => ['PAYROLL_APPROVER', 'EMPLOYEE'], 'reason' => 'Ticket 42']))->assertCreated();
+    $this->postJson('/api/v1/users', Fixtures::newUserBody(['roles' => ['ACCOUNTING', 'EMPLOYEE'], 'reason' => 'Ticket 42']))->assertCreated();
 
     $user = app(UserRepository::class)->findByUsername('ana.cruz');
     expect(DB::table('iam_user_roles')->where('user_id', $user->id)->pluck('reason')->unique()->all())->toBe(['Ticket 42']);
 });
 
 it('audits user.created with the email redacted', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['ADMIN']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody(['reason' => 'New hire']))->assertCreated();
 
@@ -142,7 +142,7 @@ it('audits user.created with the email redacted', function (): void {
 });
 
 it('needs users.manage', function (): void {
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
 
     $this->postJson('/api/v1/users', Fixtures::newUserBody())->assertForbidden();
 });

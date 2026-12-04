@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * Spec 06 audit viewer, in every project. An Auditor made here (after the notice) opens Settings
- * read-only, then the audit log: filters by settings.updated, opens the before/after drawer, and
+ * Spec 06 audit viewer, in every project. An Administrator made here (after the notice; the Auditor role
+ * merged into Administrator, ADR 042) opens Settings, then the audit log: filters by settings.updated, opens the before/after drawer, and
  * verifies the chain. Keyboard only for the filters and the drawer (acceptance criterion 8).
  */
 import { expect, test } from '@playwright/test';
@@ -15,9 +15,9 @@ import {
   runUsername,
 } from './helpers.js';
 
-const AUDITOR_PASSWORD = 'granite river past silver dunes';
+const ADMIN_PASSWORD = 'granite river past silver dunes';
 
-test('an Auditor reads settings, filters the audit log, opens an entry and verifies the chain', async ({
+test('an Administrator reads settings, filters the audit log, opens an entry and verifies the chain', async ({
   page,
   playwright,
   browserName,
@@ -29,18 +29,16 @@ test('an Auditor reads settings, filters the audit log, opens an entry and verif
     storageState: ROOT_STATE,
   });
   const username = runUsername('aud', testInfo);
-  const oneTime = await createUser(root, { username, displayName: 'E2E Auditor', roles: ['AUDITOR'] });
+  const oneTime = await createUser(root, { username, displayName: 'E2E Administrator', roles: ['ADMIN'] });
   await root.dispose();
-  await firstSignIn(page, username, oneTime, AUDITOR_PASSWORD);
+  await firstSignIn(page, username, oneTime, ADMIN_PASSWORD);
 
-  // 1. Settings, read-only.
+  // 1. Settings: an Administrator can edit them.
   await open(page, '/admin/settings/company');
   const main = page.locator('main#main');
   const legal = main.getByRole('textbox', { name: /^Legal name/ });
-  // View-only fields are readonly: readable at full contrast and reachable by Tab, but not editable.
-  await expect(legal).not.toBeEditable();
-  await expect(legal).toBeEnabled();
-  await expect(main.getByRole('button', { name: /^Save / })).toHaveCount(0);
+  await expect(legal).toBeEditable();
+  await expect(main.getByRole('button', { name: /^Save / }).first()).toBeVisible();
   await expectPageBaseline(page);
 
   // 2. The audit log, filtered with the keyboard only.
@@ -91,6 +89,6 @@ test('an Auditor reads settings, filters the audit log, opens an entry and verif
   const dialog = page.getByRole('dialog', { name: 'Verify the audit chain' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Verify' }).click();
-  await reauthIfAsked(page, AUDITOR_PASSWORD, dialog.getByText('The chain is intact.'));
+  await reauthIfAsked(page, ADMIN_PASSWORD, dialog.getByText('The chain is intact.'));
   await expectPageBaseline(page);
 });

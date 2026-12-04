@@ -14,28 +14,29 @@ use RuntimeException;
 /**
  * Demo accounts for the staging demo (ADR 038): the people who sell, supervise, run payroll and look on. Each gets a
  * random password that is never shown and must be changed; an administrator resets it to sign in as one. All names
- * are invented and the addresses use the reserved example.com domain. Runs once: existing usernames are kept.
+ * are invented and the addresses use the reserved example.com domain. Existing accounts keep their password; their
+ * roles are set to the ones below again, so a role change (ADR 042) reaches the demo accounts on a re-run.
  */
 final class IdentityDemoSeeder extends Seeder
 {
     /** username => [display name, roles] */
     public const USERS = [
         'demo.hr' => ['Hana Reyes (demo)', ['HR']],
-        'demo.payroll' => ['Paolo Santos (demo)', ['PAYROLL_OFFICER']],
-        'demo.approver' => ['Alma Cruz (demo)', ['PAYROLL_APPROVER']],
-        'demo.supervisor' => ['Sonny Dizon (demo)', ['SUPERVISOR']],
+        'demo.payroll' => ['Paolo Santos (demo)', ['ACCOUNTING']],
+        'demo.approver' => ['Alma Cruz (demo)', ['ACCOUNTING']],
+        'demo.supervisor' => ['Sonny Dizon (demo)', ['ADMIN']],
         'demo.cashier1' => ['Carla Lim (demo)', ['CASHIER']],
         'demo.cashier2' => ['Ben Torres (demo)', ['CASHIER']],
         'demo.cashier3' => ['Joy Ramos (demo)', ['CASHIER']],
-        'demo.auditor' => ['Andy Uy (demo)', ['AUDITOR']],
-        // ADR 039: the café and mini-mart, privacy, IT and a second administrator.
-        'demo.supervisor2' => ['Rina Bautista (demo)', ['SUPERVISOR']],
+        'demo.auditor' => ['Andy Uy (demo)', ['ADMIN']],
+        // ADR 039: the café and mini-mart, privacy, IT and a second administrator (all administrators since ADR 042).
+        'demo.supervisor2' => ['Rina Bautista (demo)', ['ADMIN']],
         'demo.cashier4' => ['Leo Navarro (demo)', ['CASHIER']],
         'demo.cashier5' => ['Mika Santos (demo)', ['CASHIER']],
-        'demo.dpo' => ['Dana Ocampo (demo)', ['DPO']],
-        'demo.itadmin' => ['Ivan Tan (demo)', ['IT_ADMIN']],
+        'demo.dpo' => ['Dana Ocampo (demo)', ['ADMIN']],
+        'demo.itadmin' => ['Ivan Tan (demo)', ['ADMIN']],
         'demo.admin' => ['Ada Villanueva (demo)', ['ADMIN']],
-        'demo.payroll2' => ['Pia Mercado (demo)', ['PAYROLL_OFFICER']],
+        'demo.payroll2' => ['Pia Mercado (demo)', ['ACCOUNTING']],
     ];
 
     public function __construct(
@@ -50,7 +51,10 @@ final class IdentityDemoSeeder extends Seeder
             throw new RuntimeException('Demo data runs only in local, staging and testing.');
         }
         foreach (self::USERS as $username => [$name, $roles]) {
-            if ($this->users->findByUsername($username) !== null) {
+            $existing = $this->users->findByUsername($username);
+            if ($existing !== null) {
+                $this->roles->setRoles($existing->id, $roles, null, 'Demo data');
+
                 continue;
             }
             $user = $this->users->create($username, $name, $username.'@example.com', $this->hasher->make(bin2hex(random_bytes(24))));

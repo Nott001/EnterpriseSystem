@@ -14,8 +14,8 @@ beforeEach(function (): void {
     $this->employee = EmployeeFixtures::employee();
 });
 
-it('shows a Payroll Officer masked IDs and pay defaults, with only the pay IDs revealable', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+it('shows Accounting masked IDs and pay defaults, with only the pay IDs revealable', function (): void {
+    $this->signInAs(['ACCOUNTING']);
 
     $response = $this->getJson('/api/v1/employees/'.$this->employee->ulid)->assertOk()
         ->assertJsonPath('data.sensitive.sss', ['set' => true, 'hint' => '•••• 9012'])
@@ -28,7 +28,7 @@ it('shows a Payroll Officer masked IDs and pay defaults, with only the pay IDs r
 });
 
 it('needs re-auth to reveal, then returns formatted values and audits the field names only', function (): void {
-    $officer = $this->signInAs(['PAYROLL_OFFICER']);
+    $officer = $this->signInAs(['ACCOUNTING']);
     $this->postJson('/api/v1/employees/'.$this->employee->ulid.'/reveal', ['fields' => ['tin']])
         ->assertStatus(401)->assertJsonPath('code', 'REAUTH_REQUIRED');
 
@@ -43,8 +43,8 @@ it('needs re-auth to reveal, then returns formatted values and audits the field 
         ->and(json_decode((string) $row->changes, true))->toEqual(['before' => [], 'after' => ['fields' => ['tin', 'sss']]]);
 });
 
-it('does not let a Payroll Officer reveal a birthdate', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+it('does not let Accounting reveal a birthdate', function (): void {
+    $this->signInAs(['ACCOUNTING']);
     $this->satisfyReauth();
 
     $this->postJson('/api/v1/employees/'.$this->employee->ulid.'/reveal', ['fields' => ['tin', 'birthdate']])
@@ -81,8 +81,8 @@ it('gives an Administrator the record without anything revealable', function ():
     $this->getJson('/api/v1/employees/'.$this->employee->ulid)->assertOk()->assertJsonPath('data.revealable', []);
 });
 
-it('gives an IT Admin only id, employee_no and display_name in the list, whatever ?fields= asks', function (): void {
-    $this->signInAs(['IT_ADMIN']);
+it('gives a directory-only role id, employee_no and display_name in the list, whatever ?fields= asks', function (): void {
+    $this->signInAs(['TEST_IT_ADMIN']);
 
     $item = $this->getJson('/api/v1/employees?fields=tin,basic_rate_centavos,department')->assertOk()->json('data.0');
     expect(array_keys($item))->toBe(['id', 'employee_no', 'display_name'])

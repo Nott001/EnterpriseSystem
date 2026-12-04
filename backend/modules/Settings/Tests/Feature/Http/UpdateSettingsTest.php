@@ -158,7 +158,7 @@ it('needs re-auth to save', function (): void {
 
 it('needs settings.manage to save', function (): void {
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
     $this->satisfyReauth();
     patchSettings($this, 'security', ['idle_minutes' => 10])->assertForbidden();
 });

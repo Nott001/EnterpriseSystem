@@ -5,6 +5,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — fewer roles (ADR 042)
+
+- **Six roles instead of eleven:** Super Admin, Administrator, HR Officer, Accounting, Cashier and Employee.
+- **Accounting** replaces Payroll Officer and Payroll Approver. It prepares, approves and releases pay runs. Nobody
+  approves a run they prepared or edited, so payroll still needs two people.
+- **Administrator** also does what the IT Admin, Auditor and Data Protection Officer roles did: user management,
+  the audit trail, privacy operations and payroll reports. Administrators now authorize voids, refunds and cash
+  variances at the terminals they are assigned to.
+- **Store Supervisor is removed.** Existing supervisors become cashiers; a Super Admin makes the ones who should
+  keep authorizing administrators.
+- A migration moves existing accounts to the new roles and drops the old ones. It cannot be rolled back.
+- **The pay run page hides Approve, Reject and Release from whoever prepared, submitted or edited the run.** The
+  server already refused them; a single pay run response now says so in `may_decide`.
+
 ### Changed
 
 - **The sign-in page shows the logo on phones and tablets too**, at the top of the card; from 1100px the brand

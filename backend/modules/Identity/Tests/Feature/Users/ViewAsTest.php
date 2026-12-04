@@ -61,7 +61,7 @@ it('refuses yourself, admins and roles that may manage users, and callers withou
     $this->postJson("/api/v1/users/{$this->admin->ulid}/view-as")->assertStatus(422)->assertJsonPath('code', 'VIEW_AS_SELF');
     $other = $this->makeUser(['ADMIN']);
     $this->postJson("/api/v1/users/{$other->ulid}/view-as")->assertForbidden()->assertJsonPath('code', 'VIEW_AS_NOT_ALLOWED');
-    $it = $this->makeUser(['IT_ADMIN']);
+    $it = $this->makeUser(['ADMIN']);
     $this->postJson("/api/v1/users/{$it->ulid}/view-as")->assertForbidden();
 
     $this->flushSession();

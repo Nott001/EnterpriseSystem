@@ -40,7 +40,7 @@ trait DemoDataset
         $this->demoClock = new FrozenClock(new \DateTimeImmutable('2026-08-31T23:00:00Z')); // 1 Sep, 07:00 in Manila
         $this->app->instance(Clock::class, $this->demoClock);
         $admin = $this->signInAs(['ADMIN']);
-        $supervisor = $this->makeUser(['SUPERVISOR'], ['username' => 'demo.supervisor', 'display_name' => 'Demo Supervisor']);
+        $supervisor = $this->makeUser(['TEST_SUPERVISOR'], ['username' => 'demo.supervisor', 'display_name' => 'Demo Supervisor']);
 
         $food = $this->sellingProfile();
         $drinks = $this->profile(['name' => 'Drinks', 'tax_mode' => 'vat_inclusive', 'vat_ppm' => 120_000, 'payment_methods' => ['CASH', 'EWALLET_EXTERNAL']]);
@@ -97,11 +97,11 @@ trait DemoDataset
         }
 
         $this->flushSession();
-        $officer = $this->signInAs(['PAYROLL_OFFICER']);
+        $officer = $this->signInAs(['ACCOUNTING']);
         for ($i = 0; $i < 30; $i++) {
             $this->employee(['date_hired' => '2025-06-02']);
         }
-        $approver = $this->makeUser(['PAYROLL_APPROVER']);
+        $approver = $this->makeUser(['ACCOUNTING']);
         foreach (['2026-08-A', '2026-08-B', '2026-09-A', '2026-09-B', '2026-10-A', '2026-10-B'] as $code) {
             $this->flushSession();
             $this->signInExisting($officer);

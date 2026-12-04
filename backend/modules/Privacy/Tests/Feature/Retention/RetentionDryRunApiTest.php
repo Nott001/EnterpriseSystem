@@ -33,9 +33,9 @@ it('previews counts without disposing anything', function (): void {
         ->and(DB::table('prv_disposal_log')->where('dry_run', true)->count())->toBeGreaterThan(0);
 });
 
-it('forbids an auditor from running the preview', function (): void {
+it('forbids a read-only role from running the preview', function (): void {
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
 
     $this->postJson('/api/v1/privacy/retention/dry-run')->assertForbidden();
 });

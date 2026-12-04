@@ -98,8 +98,8 @@ it('requires a recent re-authentication', function (): void {
     ])->assertStatus(401)->assertJsonPath('code', 'REAUTH_REQUIRED');
 });
 
-it('forbids an auditor', function (): void {
-    $this->signInAs(['AUDITOR']);
+it('forbids a read-only role', function (): void {
+    $this->signInAs(['TEST_AUDITOR']);
 
     $this->getJson('/api/v1/privacy/retention-rules')->assertForbidden();
 });

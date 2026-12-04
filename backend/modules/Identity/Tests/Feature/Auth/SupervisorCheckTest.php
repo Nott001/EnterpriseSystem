@@ -14,7 +14,7 @@ pest()->group('control:AC-05');
 
 beforeEach(function (): void {
     $this->setUpAuth();
-    $this->supervisor = $this->makeUser(['SUPERVISOR'], ['username' => 'sup.reyes']);
+    $this->supervisor = $this->makeUser(['ADMIN'], ['username' => 'sup.reyes']);
     $this->check = app(SupervisorCredentials::class);
 });
 
@@ -37,7 +37,7 @@ it('needs a TOTP code when the supervisor has MFA, once per time step (ADR 030 i
 });
 
 it('returns null for a wrong password, an unknown user or a disabled account, and audits the failure', function (): void {
-    $disabled = $this->makeUser(['SUPERVISOR'], ['username' => 'sup.off', 'status' => 'disabled']);
+    $disabled = $this->makeUser(['ADMIN'], ['username' => 'sup.off', 'status' => 'disabled']);
 
     expect($this->check->verify('sup.reyes', 'wrong password here', null, null))->toBeNull()
         ->and($this->check->verify('nobody.here', self::TEST_PASSWORD, null, null))->toBeNull()

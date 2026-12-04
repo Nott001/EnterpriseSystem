@@ -63,18 +63,18 @@ it('charts this month: net per day, product share and payment methods (ADR 040 i
 });
 
 it('lists pending actions by permission: runs to approve, a due access review, long open shifts', function (): void {
-    $this->signInAs(['PAYROLL_OFFICER']);
+    $this->signInAs(['ACCOUNTING']);
     $this->submittedRun();
     $this->flushSession();
 
-    $this->signInAs(['PAYROLL_APPROVER']);
+    $this->signInAs(['ACCOUNTING']);
     $w = widgets($this);
     expect($w['pending_actions']['items'])->toBe([['kind' => 'pay_runs_to_approve', 'count' => 1, 'href' => '/payroll']])
         ->and($w['payroll_status']['awaiting_my_approval'])->toBe(1)
         ->and($w['payroll_status']['runs'])->toBeArray();
 
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['ADMIN']);
     expect(widgets($this)['pending_actions']['items'])->toBe([['kind' => 'access_review_due', 'count' => 1, 'href' => '/reports/access-reviews']])
         ->and(widgets($this)['payroll_status']['awaiting_my_approval'])->toBeNull();
 });

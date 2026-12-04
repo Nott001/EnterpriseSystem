@@ -19,8 +19,8 @@ beforeEach(function (): void {
     config(['app.version' => '6.0.0-test']);
 });
 
-it('an Auditor gets security, system and the Spec 11 widgets', function (): void {
-    $auditor = $this->signInAs(['AUDITOR']);
+it('an Administrator gets security, system and the Spec 11 widgets', function (): void {
+    $auditor = $this->signInAs(['ADMIN']);
 
     $response = $this->getJson('/api/v1/dashboard')->assertOk();
 
@@ -49,8 +49,8 @@ it('a Cashier gets 403, and so does an Employee', function (string $role): void 
     $this->getJson('/api/v1/dashboard')->assertForbidden()->assertJsonPath('code', 'FORBIDDEN');
 })->with(['CASHIER', 'EMPLOYEE']);
 
-it('the DPO gets their account security and pending actions (Spec 12, ADR 037 item 24)', function (): void {
-    $this->signInAs(['DPO']);
+it('a privacy-only role gets its account security and pending actions (Spec 12, ADR 037 item 24)', function (): void {
+    $this->signInAs(['TEST_DPO']);
 
     expect(array_column($this->getJson('/api/v1/dashboard')->assertOk()->json('data'), 'key'))->toBe(['security', 'pending_actions']);
 });

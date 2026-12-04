@@ -11,8 +11,8 @@ uses(SignsIn::class, PayrollApi::class);
 pest()->group('control:AC-03');
 
 beforeEach(function (): void {
-    $this->officer = $this->signInAs(['PAYROLL_OFFICER']);
-    $this->approver = $this->makeUser(['PAYROLL_APPROVER']);
+    $this->officer = $this->signInAs(['ACCOUNTING']);
+    $this->approver = $this->makeUser(['ACCOUNTING']);
 });
 
 it('shows a released payslip with lines, totals, YTD and the rule set', function (): void {
@@ -72,7 +72,7 @@ it('lists nothing for an account with no linked employee, and only released pays
 it('shows payslips to payroll report readers', function (): void {
     $run = $this->submittedRun();
     $this->approveAndRelease($run['id'], $this->approver);
-    $this->switchTo($this->makeUser(['AUDITOR']));
+    $this->switchTo($this->makeUser(['ADMIN']));
 
     $this->getJson('/api/v1/payroll/payslips/'.DB::table('pay_payslips')->value('ulid'))->assertOk();
 });

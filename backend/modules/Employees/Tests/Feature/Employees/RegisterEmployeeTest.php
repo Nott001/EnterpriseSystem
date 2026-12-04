@@ -167,4 +167,4 @@ it('allows only employees.manage to register', function (string $role): void {
     $this->signInAs([$role]);
 
     $this->postJson('/api/v1/employees', registerBody(), idempotency())->assertForbidden();
-})->with(['PAYROLL_OFFICER', 'IT_ADMIN', 'AUDITOR']);
+})->with(['ACCOUNTING', 'ADMIN', 'ADMIN']);

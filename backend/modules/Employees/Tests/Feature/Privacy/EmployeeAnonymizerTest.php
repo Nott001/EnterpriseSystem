@@ -97,14 +97,14 @@ it('returns held and changes nothing under an active legal hold', function (): v
         ->and(DB::table('hr_employees')->where('id', $this->employee->id)->first())->toEqual($before);
 });
 
-it('hides a blocked employee from HR but not from a DPO', function (): void {
+it('hides a blocked employee from HR but not from an Administrator (privacy.manage)', function (): void {
     DB::table('hr_employees')->where('id', $this->employee->id)->update(['blocked_at' => '2026-12-01 00:00:00.000000']);
 
     $this->signInAs(['HR']);
     $this->getJson('/api/v1/employees/'.$this->employee->ulid)->assertNotFound();
 
     $this->flushSession();
-    $this->signInAs(['DPO']);
+    $this->signInAs(['ADMIN']);
     $this->getJson('/api/v1/employees/'.$this->employee->ulid)->assertOk()->assertJsonPath('data.id', $this->employee->ulid);
 
     $directory = app(DatabaseEmployeeDirectory::class);

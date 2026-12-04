@@ -66,13 +66,15 @@ export function isEditable(status) {
 }
 
 /**
- * Which actions a person sees for a run in this state.
+ * Which actions a person sees for a run in this state. `mayDecide` is the server's `may_decide`: false when this
+ * person prepared, submitted or edited the run, so someone else must approve, reject or release it (ADR 042).
  * @param {string} status
  * @param {{ can: (code: string) => boolean }} session
+ * @param {boolean} [mayDecide]
  */
-export function actionsFor(status, session) {
+export function actionsFor(status, session, mayDecide = true) {
   const prepare = session.can(PREPARE);
-  const approve = session.can(APPROVE);
+  const approve = session.can(APPROVE) && mayDecide;
   /** @type {string[]} */
   const out = [];
   if (prepare && isEditable(status)) out.push('compute', 'sync');
@@ -243,7 +245,7 @@ export function createRunPage(getDeps = payrollDeps) {
               }
             </dl>`,
         );
-        const list = actionsFor(run.status, deps.session);
+        const list = actionsFor(run.status, deps.session, run.may_decide !== false);
         actions.replaceChildren(
           html`${list.map((a) =>
             a === 'print'

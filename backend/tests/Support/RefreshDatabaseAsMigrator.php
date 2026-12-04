@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
-use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 
@@ -28,9 +27,9 @@ trait RefreshDatabaseAsMigrator
         return [
             '--database' => 'migrator',
             '--drop-views' => false,
-            // Seeders run as app_migrator (reference data such as roles and permissions).
+            // Seeders run as app_migrator (reference data such as roles and permissions), plus test-only roles.
             '--seed' => true,
-            '--seeder' => DatabaseSeeder::class,
+            '--seeder' => TestRolesSeeder::class,
         ];
     }
 

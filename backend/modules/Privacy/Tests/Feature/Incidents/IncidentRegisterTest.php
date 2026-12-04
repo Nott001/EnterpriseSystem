@@ -17,7 +17,7 @@ pest()->group('control:DATA-06', 'control:LOG-05');
 beforeEach(function (): void {
     $this->clock = new FrozenClock(new DateTimeImmutable('2026-12-01T03:00:00Z'));
     app()->instance(Clock::class, $this->clock);
-    $this->dpo = $this->signInAs(['DPO'], ['email' => 'dpo@example.test']);
+    $this->dpo = $this->signInAs(['ADMIN'], ['email' => 'dpo@example.test']);
 });
 
 function newIncident(object $test, array $overrides = []): array
@@ -118,17 +118,17 @@ it('rejects a card number in free text', function (): void {
     ])->assertUnprocessable()->assertJsonValidationErrors('title', 'errors');
 });
 
-it('lets the auditor read but not write', function (): void {
+it('lets a read-only role read but not write', function (): void {
     $incident = newIncident($this);
     $this->flushSession();
-    $this->signInAs(['AUDITOR']);
+    $this->signInAs(['TEST_AUDITOR']);
 
     $this->getJson('/api/v1/privacy/incidents')->assertOk()->assertJsonPath('data.0.id', $incident['id']);
     $this->getJson("/api/v1/privacy/incidents/{$incident['id']}")->assertOk();
     $this->postJson('/api/v1/privacy/incidents', ['title' => 'x'])->assertForbidden();
 });
 
-it('shows open breach deadlines and DSAR counts in pending actions for the DPO', function (): void {
+it('shows open breach deadlines and DSAR counts in pending actions for privacy.manage', function (): void {
     newIncident($this);
 
     $widget = collect($this->getJson('/api/v1/dashboard')->assertOk()->json('data'))->firstWhere('key', 'pending_actions');

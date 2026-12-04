@@ -26,7 +26,7 @@ it('shows employee.updated with the actor name and redacted SPI, newest first', 
 
 it('needs employees.read', function (): void {
     $employee = EmployeeFixtures::employee();
-    $this->signInAs(['IT_ADMIN']);
+    $this->signInAs(['TEST_IT_ADMIN']);
 
     $this->getJson('/api/v1/employees/'.$employee->ulid.'/timeline')->assertForbidden();
 });

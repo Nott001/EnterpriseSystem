@@ -38,7 +38,7 @@ trait AuditViewerHelpers
 
     protected function signInAuditor(): UserRecord
     {
-        $user = $this->signInAs(['AUDITOR'], ['username' => 'audit.lead', 'display_name' => 'Audit Lead']);
+        $user = $this->signInAs(['ADMIN'], ['username' => 'audit.lead', 'display_name' => 'Audit Lead']);
         $this->satisfyReauth();
 
         return $user;
