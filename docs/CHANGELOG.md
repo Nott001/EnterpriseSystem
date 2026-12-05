@@ -65,6 +65,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Page titles sit consistently below the header.** The content area had almost no top padding, and a title row
   without an action button was shorter than one with buttons, so titles such as Dashboard, Rule sets and My
   payslips sat too high. Every page now has the same top spacing and title row height.
+- **The brand link is a 44px touch target on guest pages**, where only the star mark shows. It was 28px wide and
+  failed the touch-target baseline during first sign-in.
 - **"View as" shows its banner again.** The app dropped the view-as flag when it loaded the session, so the "Viewing
   as … (read-only)" bar and the read-only account page never appeared. The server still refused every change.
 - **"Waiting for your approval" counts only runs you may approve.** The dashboard's Payroll card and the "Pay runs

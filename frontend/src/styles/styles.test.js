@@ -203,6 +203,10 @@ describe('components.css', () => {
     expect(tokens).toMatch(/--header-bg:\s*var\(--surface\)/);
   });
 
+  it('keeps the brand link a 44px target when only the mark shows', () => {
+    expect(ruleIn(720, '.app__brand')).toMatch(/min-width:\s*var\(--control-md\)/);
+  });
+
   it('the sidebar separates nav groups with a hairline', () => {
     expect(components).toMatch(
       /\.sidenav__group \+ \.sidenav__group\s*{[^}]*border-top:\s*1px solid var\(--border-subtle\)/,
