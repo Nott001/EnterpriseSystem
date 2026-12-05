@@ -10,7 +10,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const files = [
   'dashboard/dashboard-page.js',
   'settings/privacy-notice-editor.js',
-  'settings/logo-field.js',
   'audit/audit-filters.js',
   'pos-admin/builder-page.js',
   'pos-admin/product-editor-page.js',

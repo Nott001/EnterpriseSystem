@@ -4,10 +4,11 @@
  * "Linked employee" card of an existing account (ADR 041): there the reason is asked whenever the link changes,
  * including when it is removed. Needs
  * `employees.read_directory`: it searches active employees by name or number through
- * `GET /employees?filter[q]=` (directory fields only) and fills a native select, so it works with
- * touch, mouse, keyboard and screen readers without a custom combobox.
+ * `GET /employees?filter[q]=` (directory fields only), shows matches in a type-ahead list as you type,
+ * and mirrors them in a native select for touch, mouse, keyboard and screen readers.
  */
 import { html } from '../../core/html.js';
+import { optionText, wireEmployeeSearch } from '../people/employee-search.js';
 import '../../components/app-form-field.js';
 
 /**
@@ -19,9 +20,6 @@ import '../../components/app-form-field.js';
  * @property {() => boolean} changed Edit mode: whether the chosen employee differs from the current link.
  * @property {() => Promise<void>} ready Resolves once a prefilled employee has loaded.
  */
-
-/** @param {{ id: string, employee_no: string, display_name: string }} e */
-const optionText = (e) => `${e.employee_no} · ${e.display_name}`;
 
 /**
  * @param {{ api: import('../../core/api-client.js').ApiClient, can: (code: string) => boolean, preselect?: string | null, mode?: 'create' | 'edit' }} options
@@ -48,10 +46,18 @@ export function createEmployeePicker({ api, can, preselect = null, mode = 'creat
         autocomplete="off"
         maxlength="100"
         placeholder="Name or employee no."
+        aria-controls="employee-picker-results"
+        aria-describedby="employee-picker-status"
       />
-      <button type="button" class="btn btn--neutral" data-find>Find</button>
     </div>
-    <p class="field__hint" role="status" data-picker-status></p>
+    <p class="field__hint" id="employee-picker-status" role="status" data-picker-status></p>
+    <ul
+      class="search-results"
+      id="employee-picker-results"
+      aria-label="Matching employees"
+      data-picker-results
+      hidden
+    ></ul>
     <app-form-field label="Linked employee">
       <select class="select" name="employee_id">
         <option value="">No employee</option>
@@ -67,7 +73,7 @@ export function createEmployeePicker({ api, can, preselect = null, mode = 'creat
   const search = /** @type {HTMLInputElement} */ (fragment.querySelector('input[type="search"]'));
   const select = /** @type {HTMLSelectElement} */ (fragment.querySelector('select'));
   const status = /** @type {HTMLElement} */ (fragment.querySelector('[data-picker-status]'));
-  const find = /** @type {HTMLButtonElement} */ (fragment.querySelector('[data-find]'));
+  const results = /** @type {HTMLElement} */ (fragment.querySelector('[data-picker-results]'));
   const reasonBox = /** @type {HTMLElement} */ (fragment.querySelector('[data-link-reason]'));
   const reasonInput = /** @type {HTMLInputElement} */ (fragment.querySelector('input[name="link_reason"]'));
   const needsReason = () => (edit ? select.value !== initial : Boolean(select.value));
@@ -77,45 +83,7 @@ export function createEmployeePicker({ api, can, preselect = null, mode = 'creat
   };
   select.addEventListener('change', syncReason);
 
-  /** @param {Array<{ id: string, employee_no: string, display_name: string }>} rows */
-  const fill = (rows) => {
-    const keep = select.value;
-    const kept = keep ? select.querySelector(`option[value="${CSS.escape(keep)}"]`) : null;
-    select.replaceChildren(html`<option value="">No employee</option>`);
-    if (kept && !rows.some((r) => r.id === keep)) select.append(kept);
-    select.append(html`${rows.map((r) => html`<option value="${r.id}">${optionText(r)}</option>`)}`);
-    select.value = keep;
-    syncReason();
-  };
-
-  const run = async () => {
-    const q = search.value.trim();
-    if (!q) {
-      status.textContent = 'Enter a name or employee number.';
-      search.focus();
-      return;
-    }
-    find.disabled = true;
-    status.textContent = 'Searching…';
-    try {
-      const result = await api.get('/employees', { query: { filter: { q, status: 'active' }, page: { size: 10 } } });
-      const rows = Array.isArray(result.data) ? result.data : [];
-      fill(rows);
-      status.textContent =
-        rows.length === 0 ? 'No active employee matches.' : `${rows.length} found. Choose one below.`;
-    } catch {
-      status.textContent = 'The search failed. Try again.';
-    } finally {
-      find.disabled = false;
-    }
-  };
-
-  find.addEventListener('click', () => void run());
-  search.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter') return;
-    event.preventDefault();
-    void run();
-  });
+  wireEmployeeSearch({ api, input: search, select, results, status });
 
   /** A profile link passes ?employee=<id>; with employees.read the label comes from the record. */
   const ready = async () => {

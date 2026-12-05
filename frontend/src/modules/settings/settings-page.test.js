@@ -9,29 +9,25 @@ import {
   submit,
   typeInto,
 } from '../account/test-support.js';
-import { createApiClient } from '../../core/api-client.js';
-import { rawRequestFrom } from './deps.js';
 import { createSettingsPage } from './settings-page.js';
 import { groupResponse, settingsHandlers } from './test-fixtures.js';
 
 /** @typedef {import('../account/test-support.js').Handler} Handler */
 
 /**
- * @param {{ group?: string, permissions?: string[], handlers?: Record<string, Handler>, rawFetch?: any, renderHtml?: any }} [options]
+ * @param {{ group?: string, permissions?: string[], handlers?: Record<string, Handler>, renderHtml?: any }} [options]
  */
 async function renderSettings({
   group = 'security',
   permissions = ['settings.read', 'settings.manage'],
   handlers = {},
-  rawFetch,
   renderHtml,
 } = {}) {
   const backend = fakeBackend({ ...settingsHandlers(), ...handlers });
   const session = fakeSession({ permissions });
-  const raw = rawRequestFrom(createApiClient({ fetch: rawFetch ?? vi.fn() }));
   const container = document.createElement('div');
   document.body.append(container);
-  const page = createSettingsPage(() => ({ api: backend.api, session, raw, renderHtml }));
+  const page = createSettingsPage(() => ({ api: backend.api, session, renderHtml }));
   await page.render(container, { group });
   await flush();
   return { container, calls: backend.calls, page };
@@ -56,7 +52,7 @@ describe('settings page', () => {
   it('opens the tab named in the URL and offers every group', async () => {
     const { container } = await renderSettings({ group: 'security' });
     const tabs = Array.from(container.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
-    expect(tabs).toEqual(['Company', 'Regional', 'Security', 'Privacy', 'POS', 'Payroll']);
+    expect(tabs).toEqual(['Regional', 'Security', 'Privacy', 'POS', 'Payroll']);
     expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim()).toBe('Security');
     expect(panel(container, 'security').closest('[role="tabpanel"]')?.hidden).toBe(false);
   });
@@ -75,23 +71,7 @@ describe('settings page', () => {
     const tab = /** @type {HTMLButtonElement} */ (container.querySelector('[role="tab"]'));
     tab.click();
     await flush();
-    const company = panel(container, 'company');
-    expect(field(company, 'address').tagName).toBe('TEXTAREA');
-    expect(field(company, 'address').maxLength).toBe(500);
-    expect(field(company, 'legal_name').tagName).toBe('INPUT');
-    expect(field(company, 'legal_name').maxLength).toBe(200);
-    expect(field(company, 'legal_name').required).toBe(true);
-    expect(field(company, 'logo_key')).toBeNull();
-    // An email address is one line however long it may be, typed as email for the right keyboard.
-    expect(field(company, 'contact_email').tagName).toBe('INPUT');
-    expect(field(company, 'contact_email').type).toBe('email');
-    expect(field(company, 'contact_email').maxLength).toBe(254);
-    expect(field(company, 'contact_email').autocomplete).toBe('email');
-    expect(field(company, 'contact_email').closest('.span-2')).toBeNull();
-    expect(location.pathname).toBe('/admin/settings/company');
-
-    /** @type {HTMLButtonElement} */ (container.querySelectorAll('[role="tab"]')[1]).click();
-    await flush();
+    expect(location.pathname).toBe('/admin/settings/regional');
     const format = field(panel(container, 'regional'), 'date_format');
     expect(format.tagName).toBe('SELECT');
     expect(Array.from(format.options).map((o) => /** @type {HTMLOptionElement} */ (o).value)).toEqual([
@@ -262,82 +242,12 @@ describe('settings page', () => {
     }
   });
 
-  it('read-only mode hides the logo upload and the notice editor', async () => {
+  it('read-only mode hides the notice editor', async () => {
     const { container } = await renderSettings({ group: 'privacy', permissions: ['settings.read'] });
-    expect(container.querySelector('input[type="file"]')).toBeNull();
     const privacy = panel(container, 'privacy');
     expect(privacy.querySelector('textarea[name="body_md"]')).toBeNull();
     expect(buttonNamed(container, 'Publish new version')).toBeNull();
     expect(privacy.textContent).toContain('Version 2');
-  });
-});
-
-describe('logo field', () => {
-  beforeEach(() => {
-    document.body.replaceChildren();
-    history.replaceState(null, '', '/admin/settings/company');
-  });
-
-  /** @param {HTMLElement} container @param {File} file */
-  function choose(container, file) {
-    const input = /** @type {HTMLInputElement} */ (container.querySelector('input[type="file"]'));
-    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-    return input;
-  }
-
-  it('uploads the chosen file as multipart field "logo" and shows the new logo', async () => {
-    const rawFetch = vi.fn(async () =>
-      Response.json(
-        { data: { group: 'company', values: { legal_name: 'Sample Trading Corp', logo_key: 'logos/abc' } } },
-        { status: 200, headers: { ETag: '"v3"' } },
-      ),
-    );
-    const { container } = await renderSettings({ group: 'company', rawFetch });
-    expect(container.textContent).toContain('No logo yet');
-    choose(container, new File(['png'], 'logo.png', { type: 'image/png' }));
-    buttonNamed(container, 'Upload logo')?.click();
-    await flush();
-    const [url, init] = rawFetch.mock.calls[0];
-    expect(url).toBe('/api/v1/settings/company/logo');
-    expect(init.method).toBe('POST');
-    expect(init.body).toBeInstanceOf(FormData);
-    expect(/** @type {FormData} */ (init.body).get('logo')).toBeInstanceOf(File);
-    const img = /** @type {HTMLImageElement} */ (container.querySelector('img[data-logo-preview]'));
-    expect(img.getAttribute('src')).toBe('/api/v1/company/logo?v=logos%2Fabc');
-    expect(img.alt).toBe('Company logo');
-    expect(document.body.textContent).toContain('Logo updated.');
-  });
-
-  it('refuses a file over 5 MB without uploading it', async () => {
-    const rawFetch = vi.fn();
-    const { container } = await renderSettings({ group: 'company', rawFetch });
-    const big = new File(['x'], 'big.png', { type: 'image/png' });
-    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
-    choose(container, big);
-    buttonNamed(container, 'Upload logo')?.click();
-    await flush();
-    expect(rawFetch).not.toHaveBeenCalled();
-    expect(container.textContent).toContain('Choose an image of 5 MB or less.');
-  });
-
-  it('shows the server message for 422 UPLOAD_INVALID_IMAGE', async () => {
-    const rawFetch = vi.fn(async () =>
-      Response.json(
-        {
-          code: 'UPLOAD_INVALID_IMAGE',
-          title: 'Upload a JPEG, PNG or WebP image.',
-          detail: 'This file is not an image.',
-        },
-        { status: 422, headers: { 'Content-Type': 'application/problem+json' } },
-      ),
-    );
-    const { container } = await renderSettings({ group: 'company', rawFetch });
-    const input = choose(container, new File(['gif'], 'x.png', { type: 'image/png' }));
-    buttonNamed(container, 'Upload logo')?.click();
-    await flush();
-    expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(container.textContent).toContain('This file is not an image.');
   });
 });
 

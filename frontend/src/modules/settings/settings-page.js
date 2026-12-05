@@ -1,15 +1,17 @@
 // @ts-check
 /**
- * /admin/settings/:group — system settings (spec 06 §2). Tabs for the company, regional,
- * security and privacy groups, the POS group (spec 09: variance limit, refund window, BIR permits) and the Payroll group (spec 10: other-deduction labels, weekend pay dates); each tab loads its group the first time it is shown and the
+ * /admin/settings/:group — system settings (spec 06 §2). Tabs for the regional, security and
+ * privacy groups, the POS group (spec 09: variance limit, refund window, BIR permits) and the Payroll group (spec 10: other-deduction labels, weekend pay dates); each tab loads its group the first time it is shown and the
  * address bar follows the tab (`history.replaceState`, so the page is not rebuilt).
+ *
+ * The company identity is fixed (OmniProduct), so it has no tab and no editable page.
  *
  * - Fields come from `GET /settings/schema` (schema-form.js).
  * - Save sends only the changed keys, with `If-Match`. The api-client handles re-auth.
  *   422 errors land on their fields; 412 (or 428) shows "Someone else changed these
  *   settings" with Reload. Unsaved edits are guarded on leaving the page (core/forms.js).
- * - With `settings.read` only: every field is disabled, there is no Save, no logo upload and
- *   no notice editor, and a notice says so.
+ * - With `settings.read` only: every field is disabled, there is no Save and no notice
+ *   editor, and a notice says so.
  */
 import { ApiError } from '../../core/errors.js';
 import { bindForm } from '../../core/forms.js';
@@ -19,7 +21,6 @@ import { toast } from '../../components/app-toast.js';
 import { errorText, formAlert, showAlert } from '../account/shared.js';
 import '../../styles/admin.css';
 import { adminDeps } from './deps.js';
-import { createLogoField } from './logo-field.js';
 import { createNoticeEditor } from './privacy-notice-editor.js';
 import { buildSchemaFields, changedValues, fillSchemaFields, readSchemaFields } from './schema-form.js';
 
@@ -30,7 +31,6 @@ import { buildSchemaFields, changedValues, fillSchemaFields, readSchemaFields } 
 /** @typedef {import('../../core/forms.js').FormBinding} FormBinding */
 
 export const GROUPS = /** @type {const} */ ([
-  { group: 'company', label: 'Company' },
   { group: 'regional', label: 'Regional' },
   { group: 'security', label: 'Security' },
   { group: 'privacy', label: 'Privacy' },
@@ -75,14 +75,14 @@ export function createSettingsPage(getDeps = adminDeps) {
     async render(container, params) {
       const deps = getDeps();
       const canManage = deps.session.can('settings.manage');
-      const requested = params.group ?? 'company';
+      const requested = params.group ?? GROUPS[0].group;
       const index = GROUPS.findIndex((g) => g.group === requested);
 
       if (index < 0) {
         container.replaceChildren(
           html`<div class="page-head"><h1 class="page-head__title">Settings not found</h1></div>
             <p>There is no settings group called "${requested}".</p>
-            <p><a class="btn btn--neutral" href="/admin/settings/company">Go to company settings</a></p>`,
+            <p><a class="btn btn--neutral" href="/admin/settings/${GROUPS[0].group}">Go to settings</a></p>`,
         );
         return;
       }
@@ -90,9 +90,7 @@ export function createSettingsPage(getDeps = adminDeps) {
       const fragment = html`<div class="page-head">
           <div class="page-head__text">
             <h1 class="page-head__title">Settings</h1>
-            <p class="page-head__sub">
-              Company details, regional formats, security policy, privacy, the POS and payroll.
-            </p>
+            <p class="page-head__sub">Regional formats, security policy, privacy, the POS and payroll.</p>
           </div>
         </div>
         ${
@@ -236,20 +234,6 @@ async function renderGroup(deps, host, { group, label, canManage, keysFor, roles
   fillSchemaFields(form, schema, baseline);
   if (!canManage) makeReadOnly(fieldset);
 
-  /** @type {ReturnType<typeof createLogoField> | null} */
-  let logo = null;
-  if (group === 'company') {
-    logo = createLogoField({
-      raw: deps.raw,
-      canManage,
-      onUploaded: ({ values, etag: next }) => {
-        baseline.logo_key = values.logo_key;
-        if (next) etag = next;
-      },
-    });
-    logo.setKey(baseline.logo_key);
-    host.append(logo.element);
-  }
   if (group === 'privacy') {
     const notice = createNoticeEditor({
       api: deps.api,
@@ -305,7 +289,6 @@ async function renderGroup(deps, host, { group, label, canManage, keysFor, roles
       etag = result.etag;
       binding.clearErrors();
       fillSchemaFields(form, schema, baseline);
-      logo?.setKey(baseline.logo_key);
       binding.markClean();
       stale.hidden = true;
       showAlert(alert, '');

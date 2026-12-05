@@ -3,7 +3,7 @@
  * Spec 06 acceptance criterion 1 and the privacy gate (ADR 026 item 9), in every project. The
  * setup published notice v1; an HR user made here must acknowledge it at first sign-in, then
  * sees the dashboard with the Security widget only, no Settings or Audit log in the navigation,
- * and the 403 page at /admin/settings/company.
+ * and the 403 page at /admin/settings/regional.
  */
 import { expect, test } from '@playwright/test';
 import { ROOT_STATE, createUser, expectPageBaseline, firstSignIn, open, runUsername } from './helpers.js';
@@ -36,6 +36,6 @@ test('a new HR user acknowledges the notice and sees only what HR may see', asyn
   await open(page, '/account');
   await expect(page.getByRole('dialog', { name: 'Privacy notice' })).toHaveCount(0);
 
-  await page.goto('/admin/settings/company');
+  await page.goto('/admin/settings/regional');
   await expect(main.locator('h1')).toHaveText("You don't have access to this page");
 });

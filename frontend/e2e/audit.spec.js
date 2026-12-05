@@ -34,10 +34,10 @@ test('an Administrator reads settings, filters the audit log, opens an entry and
   await firstSignIn(page, username, oneTime, ADMIN_PASSWORD);
 
   // 1. Settings: an Administrator can edit them.
-  await open(page, '/admin/settings/company');
+  await open(page, '/admin/settings/security');
   const main = page.locator('main#main');
-  const legal = main.getByRole('textbox', { name: /^Legal name/ });
-  await expect(legal).toBeEditable();
+  const idle = main.getByRole('spinbutton', { name: 'Idle timeout (minutes)', exact: true });
+  await expect(idle).toBeEditable();
   await expect(main.getByRole('button', { name: /^Save / }).first()).toBeVisible();
   await expectPageBaseline(page);
 

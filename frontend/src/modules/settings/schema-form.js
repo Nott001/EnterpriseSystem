@@ -6,12 +6,11 @@
  *   `_centavos` is an amount: an <app-money-input> in pesos (spec 09 `pos.variance_threshold_centavos`);
  * - `bool` → a checkbox;
  * - `enum` → a select of the allowed values;
- * - `string` → an input with `maxlength`, or a textarea when the limit is over 200 characters
- *   (except the one-line keys in `SINGLE_LINE`, such as the contact email);
+ * - `string` → an input with `maxlength`, or a textarea when the limit is over 200 characters;
  * - `json` role list (`security.mfa_extra_roles`) → a checkbox per role. Roles that always need
  *   MFA (seeded `requires_mfa`, not in the allowed list) are ticked, disabled and marked
  *   "Always required"; they carry no `name`, so they are never sent.
- * - `read_only` keys (`company.logo_key`) get no field; the logo control owns that one.
+ * - `read_only` keys get no field; a dedicated control owns those.
  *
  * Later specs reuse this for their own module settings: add labels to `LABELS`.
  */
@@ -36,14 +35,6 @@ import '../../components/app-money-input.js';
 /** Field labels and hints by key. */
 /** @type {Record<string, { label: string, hint?: string }>} */
 const LABELS = {
-  legal_name: { label: 'Legal name', hint: 'As registered with the BIR. Printed on receipts.' },
-  trade_name: { label: 'Trade name' },
-  address: { label: 'Address' },
-  tin: { label: 'TIN', hint: '9 or 12 digits. Spaces and dashes are removed.' },
-  contact_email: { label: 'Contact email' },
-  contact_phone: { label: 'Contact phone' },
-  receipt_header: { label: 'Receipt header' },
-  receipt_footer: { label: 'Receipt footer' },
   timezone: { label: 'Time zone' },
   date_format: { label: 'Date format' },
   currency_display: { label: 'Currency display' },
@@ -102,15 +93,8 @@ const ENUM_TEXT = {
 
 const TEXTAREA_OVER = 200;
 
-/** Strings that stay one line whatever their limit, with the input type and autofill hint to use. */
-/** @type {Record<string, { type: string, autocomplete: string }>} */
-const SINGLE_LINE = {
-  contact_email: { type: 'email', autocomplete: 'email' },
-  contact_phone: { type: 'tel', autocomplete: 'tel' },
-};
-
 /** @param {SchemaKey} def */
-const isLong = (def) => def.type === 'string' && !SINGLE_LINE[def.key] && (def.max ?? 0) > TEXTAREA_OVER;
+const isLong = (def) => def.type === 'string' && (def.max ?? 0) > TEXTAREA_OVER;
 
 /** @param {string} key */
 function labelOf(key) {
@@ -225,18 +209,12 @@ function fieldFor(def, roles) {
     case 'json':
       return roleChoices(def, roles);
     default: {
-      const single = SINGLE_LINE[def.key];
       const fragment = isLong(def)
         ? html`<app-form-field label="${label}" hint="${hint}">
             <textarea class="textarea" name="${def.key}" rows="3"></textarea>
           </app-form-field>`
         : html`<app-form-field label="${label}" hint="${hint}">
-            <input
-              class="input"
-              type="${single?.type ?? 'text'}"
-              name="${def.key}"
-              autocomplete="${single?.autocomplete ?? 'off'}"
-            />
+            <input class="input" type="text" name="${def.key}" autocomplete="off" />
           </app-form-field>`;
       const control = /** @type {HTMLInputElement | HTMLTextAreaElement} */ (fragment.querySelector('input, textarea'));
       if (def.max) control.maxLength = def.max;

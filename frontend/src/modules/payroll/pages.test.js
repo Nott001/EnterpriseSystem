@@ -700,9 +700,15 @@ describe('loans page', () => {
     buttonNamed(container, 'Add loan or savings').click();
     await flush();
     const dialog = document.querySelector('app-modal');
-    typeInto(dialog.querySelector('[name="employee_q"]'), 'Ana');
+    typeInto(dialog.querySelector('[name="employee_q"]'), 'A');
     await wait(350);
     await flush();
+    const results = /** @type {HTMLElement} */ (dialog.querySelector('[data-employee-results]'));
+    expect(results.hidden).toBe(false);
+    expect(results.textContent).toContain('Ana Reyes');
+    /** @type {HTMLButtonElement} */ (results.querySelector('[data-employee-id]')).click();
+    await flush();
+    expect(dialog.querySelector('[name="employee_id"]').value).toBe('01KB0EM0000000000000000001');
     typeInto(dialog.querySelector('[name="principal"]'), '30,000');
     typeInto(dialog.querySelector('[name="amortization"]'), '200');
     buttonNamed(dialog, 'Save').click();

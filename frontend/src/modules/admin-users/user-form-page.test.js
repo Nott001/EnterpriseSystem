@@ -14,6 +14,8 @@ import {
 } from '../account/test-support.js';
 import { createUserFormPage } from './user-form-page.js';
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * @param {{ permissions?: string[], create?: any }} [options]
  */
@@ -268,18 +270,24 @@ describe('employee picker on the create user form', () => {
       extra: LIST,
     });
     const picker = /** @type {HTMLElement} */ (container.querySelector('[data-employee-picker]'));
-    typeInto(/** @type {HTMLInputElement} */ (picker.querySelector('input[type="search"]')), 'dela');
-    buttonNamed(picker, 'Find')?.click();
+    typeInto(/** @type {HTMLInputElement} */ (picker.querySelector('input[type="search"]')), 'd');
+    await wait(300);
     await flush();
     const search = calls.find((c) => c.path === '/employees');
-    expect(search?.query.get('filter[q]')).toBe('dela');
+    expect(search?.query.get('filter[q]')).toBe('d');
     expect(search?.query.get('filter[status]')).toBe('active');
     const select = /** @type {HTMLSelectElement} */ (picker.querySelector('select[name="employee_id"]'));
     expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual([
       'No employee',
       'EMP-2026-0001 · Dela Cruz, Maria S.',
     ]);
-    typeInto(select, EMP);
+    const results = /** @type {HTMLElement} */ (picker.querySelector('[data-picker-results]'));
+    expect(results.hidden).toBe(false);
+    expect(results.textContent).toContain('Dela Cruz, Maria S.');
+    expect(results.textContent).toContain('EMP-2026-0001');
+    /** @type {HTMLButtonElement} */ (results.querySelector('[data-employee-id]')).click();
+    await flush();
+    expect(select.value).toBe(EMP);
     const reasonBox = /** @type {HTMLElement} */ (picker.querySelector('[data-link-reason]'));
     expect(reasonBox.hidden).toBe(false);
     fillBasics(container);

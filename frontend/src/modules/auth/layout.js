@@ -43,18 +43,14 @@ function icon(id) {
 }
 
 /**
- * The `/login` layout: a brand panel (from 1100px) and the form card, which shows the logo itself below 1100px.
+ * The `/login` layout: a brand panel (from 1100px) and the form card. The app header carries the
+ * wordmark, so the sign-in page does not repeat the logo.
  * @param {{ title: string, intro?: string | null, body: Node }} options
  * @returns {DocumentFragment}
  */
 export function authLayout({ title, intro = null, body }) {
-  const appName = import.meta.env.VITE_APP_NAME || 'OmniProduct';
   return html`<div class="auth">
     <div class="auth__brand">
-      <p class="auth__brand-name">
-        <span class="brand-logo brand-logo--lg" aria-hidden="true"></span
-        ><span class="visually-hidden">${appName}</span>
-      </p>
       <p class="auth__tagline">Sell, schedule and pay your team from one place.</p>
       <p class="auth__lede">
         POS, employee records and payroll share one account. Sign in with the username your administrator gave you.
@@ -62,10 +58,6 @@ export function authLayout({ title, intro = null, body }) {
     </div>
     <div class="auth__panel">
       <div class="auth__card">
-        <p class="auth__card-logo">
-          <span class="brand-logo brand-logo--lg" aria-hidden="true"></span
-          ><span class="visually-hidden">${appName}</span>
-        </p>
         <h1 class="auth__title">${title}</h1>
         ${intro ? html`<p class="auth__intro">${intro}</p>` : null} ${body}
         <p class="auth__help">Trouble signing in? Contact your store administrator.</p>

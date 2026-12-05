@@ -284,6 +284,52 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Type-ahead matches under a search field (employee pickers). The native select still holds the value. */
+.search-results {
+  list-style: none;
+  max-height: 280px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.search-results__item + .search-results__item {
+  border-top: 1px solid var(--border-subtle);
+}
+.search-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--control-md);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.search-result:hover,
+.search-result:focus-visible {
+  background: var(--surface-hover);
+}
+.search-result[aria-pressed='true'] {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+}
+.search-result__name {
+  font-weight: 500;
+}
+.search-result__meta {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
 /* <app-money-input>: the peso affix sits inside the input; the error sits under it. */
 app-money-input {
   display: flex;
@@ -1457,8 +1503,8 @@ body:has(dialog.modal[open]) {
   top: 0;
   z-index: var(--z-sticky);
   height: var(--topbar-h);
-  /* Brand and top bar are one frosted bar: same backdrop, no rule under it, no seam between them.
-     The frost sits on ::before so backdrop-filter does not become the containing block of the menus inside. */
+  /* Brand and top bar are one solid bar with a hairline edge, and no seam between them.
+     The background sits on ::before so the bar does not become the containing block of the menus inside. */
   isolation: isolate;
   transition: box-shadow var(--dur) var(--ease);
 }
@@ -1469,8 +1515,7 @@ body:has(dialog.modal[open]) {
   inset: 0;
   z-index: -1;
   background: var(--header-bg);
-  -webkit-backdrop-filter: saturate(180%) blur(16px);
-  backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: inset 0 -1px 0 var(--border);
   pointer-events: none;
 }
 /* The drawer repeats the brand link; there it sits on the drawer, not on a bar. */
@@ -1481,26 +1526,13 @@ body:has(dialog.modal[open]) {
 .app__drawer .app__brand::before {
   content: none;
 }
-/* No blur support, or the user asked for less transparency: a solid bar. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .app__brand::before,
-  .app__top::before {
-    background: var(--surface);
-  }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .app__brand::before,
-  .app__top::before {
-    background: var(--surface);
-  }
-}
 @media (forced-colors: active) {
   .app__brand::before,
   .app__top::before {
     background: Canvas;
   }
 }
-/* Scrolled: a soft shadow lifts the bar off the content; no hard line. */
+/* Scrolled: a soft shadow lifts the bar further off the content. */
 html[data-scrolled] .app__brand,
 html[data-scrolled] .app__top {
   box-shadow: var(--header-shadow-scrolled);
@@ -1515,10 +1547,6 @@ html[data-scrolled] .app__top {
   background-color: var(--text-strong);
   -webkit-mask: url('/brand/omniproduct-logo.png') center / contain no-repeat;
   mask: url('/brand/omniproduct-logo.png') center / contain no-repeat;
-}
-.brand-logo--lg {
-  height: 40px;
-  background-color: var(--primary-text);
 }
 @media (forced-colors: active) {
   .brand-logo {
@@ -1583,7 +1611,7 @@ html[data-scrolled] .app__top {
 .app__main {
   grid-area: main;
   min-width: 0;
-  padding: var(--space-2) var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-4) var(--space-6);
 }
 .app__main:focus {
   outline: none;
@@ -1837,11 +1865,14 @@ html[data-scrolled] .app__top {
     gap: var(--space-4);
     height: calc(100dvh - var(--topbar-h));
     padding: var(--space-2) var(--space-2) var(--space-4);
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--border);
+    background: transparent;
   }
   .app__main {
-    padding: var(--space-1) var(--space-4) var(--space-6) var(--space-5);
+    padding: var(--space-5) var(--space-4) var(--space-6) var(--space-5);
+  }
+  /* Pages without an action button still get the same title row height, so titles line up. */
+  .page-head {
+    min-height: var(--control-md);
   }
 
   /* Icon rail: the label stays in the accessibility tree and shows as a tooltip on
@@ -1932,7 +1963,18 @@ html[data-scrolled] .app__top {
 }
 
 /* ---------- Sign-in pages (spec 05, design system section 12 with ADR 023) ----------
- * Phones: the form card alone. From 1100px: the brand panel beside the form. */
+ * Phones: the form card alone. From 1100px: the brand panel beside the form.
+ * Guest pages have no primary navigation, so the empty rail and the menu button are not shown. */
+.app:has(.auth) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'brand top'
+    'main main';
+}
+.app:has(.auth) .app__side,
+.app:has(.auth) .app__menu {
+  display: none;
+}
 .auth {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1947,16 +1989,14 @@ html[data-scrolled] .app__top {
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-12) var(--space-10);
-  background: var(--primary-soft);
-  color: var(--text);
-}
-.auth__brand-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-weight: 700;
-  font-size: var(--text-lg);
-  color: var(--primary-text);
+  background-color: var(--primary-soft);
+  background-image:
+    linear-gradient(180deg, rgba(15, 21, 34, 0.08), rgba(15, 21, 34, 0.72) 58%, rgba(15, 21, 34, 0.9)),
+    url('/brand/frontpage.jpg');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: var(--text-on-primary);
 }
 .auth__tagline {
   margin-top: auto;
@@ -1964,15 +2004,17 @@ html[data-scrolled] .app__top {
   font-size: var(--text-3xl);
   line-height: var(--lh-3xl);
   font-weight: 800;
-  color: var(--text-strong);
+  color: var(--text-on-primary);
   letter-spacing: -0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 .auth__lede {
   max-width: 44ch;
   margin-bottom: auto;
-  color: var(--text-secondary);
+  color: color-mix(in srgb, var(--text-on-primary) 92%, transparent);
   font-size: var(--text-md);
   line-height: var(--lh-md);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .auth__panel {
   display: grid;
@@ -1984,10 +2026,6 @@ html[data-scrolled] .app__top {
   width: 100%;
   max-width: 400px;
   min-width: 0;
-}
-.auth__card-logo {
-  display: flex;
-  margin-bottom: var(--space-6);
 }
 .auth__title {
   font-size: var(--text-2xl);
@@ -2049,10 +2087,6 @@ html[data-scrolled] .app__top {
   }
   .auth__brand {
     display: flex;
-  }
-  /* The brand panel shows the logo from here. */
-  .auth__card-logo {
-    display: none;
   }
 }
 
@@ -2290,6 +2324,10 @@ html[data-scrolled] .app__top {
   flex-direction: column;
   gap: var(--space-1);
 }
+/* A hairline between sections, like a video site's sidebar. */
+.sidenav__group + .sidenav__group {
+  border-top: 1px solid var(--border-subtle);
+}
 .sidenav__group .sidenav__label {
   padding-top: var(--space-2);
 }
@@ -2399,7 +2437,6 @@ html[data-scrolled] .app__top {
 @media (min-width: 720px) {
   .app__side .sidenav__group + .sidenav__group {
     padding-top: var(--space-2);
-    border-top: 1px solid var(--border-subtle);
   }
   .app__side .sidenav__label {
     position: absolute;
@@ -2415,7 +2452,6 @@ html[data-scrolled] .app__top {
 @media (min-width: 1280px) {
   .app__side .sidenav__group + .sidenav__group {
     padding-top: 0;
-    border-top: 0;
   }
   .app__side .sidenav__label {
     position: static;

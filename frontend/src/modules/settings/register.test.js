@@ -21,7 +21,7 @@ describe('settings and audit registration', () => {
       {
         label: 'Settings',
         icon: 'i-sliders',
-        route: '/admin/settings/company',
+        route: '/admin/settings/regional',
         permission: 'settings.read',
         group: 'Administration',
         order: 20,

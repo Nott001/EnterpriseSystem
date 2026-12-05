@@ -11,6 +11,7 @@ import '../../components/app-data-table.js';
 import '../../components/app-drawer.js';
 import '../../components/app-form-field.js';
 import { toast } from '../../components/app-toast.js';
+import { wireEmployeeSearch } from '../people/employee-search.js';
 import '../../styles/payroll.css';
 import { payrollDeps } from './deps.js';
 import {
@@ -53,9 +54,28 @@ function fillSelect(select, options) {
 /** @param {PayrollDeps} deps */
 export function newLoanDialog(deps) {
   const year = new Date().getUTCFullYear();
-  const fields = html`<app-form-field label="Find employee" hint="Name or employee number, then choose below.">
-      <input class="input" type="search" name="employee_q" autocomplete="off" maxlength="100" />
+  const fields = html`<app-form-field
+      label="Find employee"
+      hint="Name or employee number. Matching active employees appear below."
+    >
+      <input
+        class="input"
+        type="search"
+        name="employee_q"
+        autocomplete="off"
+        maxlength="100"
+        aria-controls="loan-employee-results"
+        aria-describedby="loan-employee-status"
+      />
     </app-form-field>
+    <p class="field__hint" id="loan-employee-status" role="status" data-employee-status></p>
+    <ul
+      class="search-results"
+      id="loan-employee-results"
+      aria-label="Matching employees"
+      data-employee-results
+      hidden
+    ></ul>
     <app-form-field label="Employee" required>
       <select class="select" name="employee_id">
         <option value="">Search first</option>
@@ -96,25 +116,13 @@ export function newLoanDialog(deps) {
     onOpen: (form) => {
       const employee = /** @type {HTMLSelectElement} */ (form.elements.namedItem('employee_id'));
       const period = /** @type {HTMLSelectElement} */ (form.elements.namedItem('start_period_id'));
-      let timer = /** @type {ReturnType<typeof setTimeout> | undefined} */ (undefined);
-      const search = async () => {
-        const q = valueOf(form, 'employee_q');
-        if (q.length < 2) return;
-        try {
-          const found = (await deps.api.get('/employees', { query: { q, page: { number: 1, size: 20 } } })).data ?? [];
-          fillSelect(
-            employee,
-            found.length
-              ? found.map((/** @type {any} */ e) => [e.id, `${e.employee_no} · ${e.display_name}`])
-              : [['', 'No match']],
-          );
-        } catch (error) {
-          fillSelect(employee, [['', errorText(error)]]);
-        }
-      };
-      /** @type {HTMLElement | null} */ (form.elements.namedItem('employee_q'))?.addEventListener('input', () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => void search(), 300);
+      wireEmployeeSearch({
+        api: deps.api,
+        input: /** @type {HTMLInputElement} */ (form.elements.namedItem('employee_q')),
+        select: employee,
+        results: /** @type {HTMLElement} */ (form.querySelector('[data-employee-results]')),
+        status: /** @type {HTMLElement} */ (form.querySelector('[data-employee-status]')),
+        emptyLabel: 'Search first',
       });
       const periods = async () => {
         const y = valueOf(form, 'year');

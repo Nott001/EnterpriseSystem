@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Removed — the Company settings page (ADR 044)
+
+- **Settings no longer has a Company tab.** The company is OmniProduct, so its legal name, contacts, receipt
+  header and footer, and logo are no longer edited in the app. Settings opens on Regional, and the navigation
+  entry points there. Company values stay in the settings store because receipts and payslips print them.
+
 ### Changed — fewer roles (ADR 042)
 
 - **Six roles instead of eleven:** Super Admin, Administrator, HR Officer, Accounting, Cashier and Employee.
@@ -29,17 +35,20 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **The header is one frosted bar.** The logo cell and the top bar share one translucent, blurred background, with
-  no line under the header and no divider beside the logo. A soft shadow appears once the page scrolls. Browsers
-  without blur, and users who ask for reduced transparency, get a solid bar.
+- **Employee searches list matches as you type.** The employee picker on the create-user form and the account page,
+  and the employee search in the new-loan dialog, now show active employees as soon as a name or employee number is
+  typed. Choosing a match sets the linked employee; the native select remains for keyboard and screen-reader use.
+- **The header is one solid bar.** The logo cell and the top bar share one surface, with a hairline edge underneath
+  and no divider beside the logo, so the bar stands apart from the page. A soft shadow appears once the page
+  scrolls.
 - **The dashboard fills its rows.** Cards wrap from a minimum width and grow to fill each row, so no row ends in an
   empty gap: Security, System and Today's sales sit side by side on desktops and tablets in landscape. Cards in a row
   share its height, with their report links lined up at the bottom. A wide card shows its figures side by side
   instead of in one thin column. The order on screen is still the reading and keyboard order.
-- **The sidebar and the phone menu have their own tint**, a cool blue-grey in light mode and a deeper shade in dark
-  mode, so the navigation no longer blends into the page. Muted labels keep 4.5:1 contrast on it.
-- **The sign-in page shows the logo on phones and tablets too**, at the top of the card; from 1100px the brand
-  panel shows it.
+- **The sidebar shares the page background**, so only the header separates navigation from content, and thin rules
+  divide its sections. The phone menu keeps its own tinted panel, where muted labels keep 4.5:1 contrast.
+- **The sign-in page puts the frontpage photo on the left**, keeps its form card, and does not repeat the logo.
+  The header wordmark is the only logo, and the empty navigation rail and menu button are hidden.
 - **POS "profiles" are now called "layouts"** everywhere users see them: the menu, the layout list and builder,
   terminals, products, discounts, the POS screen, sales reports and server messages. API paths, data and audit
   action codes keep the name `profile`.
@@ -53,6 +62,9 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Page titles sit consistently below the header.** The content area had almost no top padding, and a title row
+  without an action button was shorter than one with buttons, so titles such as Dashboard, Rule sets and My
+  payslips sat too high. Every page now has the same top spacing and title row height.
 - **"View as" shows its banner again.** The app dropped the view-as flag when it loaded the session, so the "Viewing
   as … (read-only)" bar and the read-only account page never appeared. The server still refused every change.
 - **"Waiting for your approval" counts only runs you may approve.** The dashboard's Payroll card and the "Pay runs

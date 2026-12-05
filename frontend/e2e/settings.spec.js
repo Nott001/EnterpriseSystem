@@ -27,7 +27,7 @@ async function saveIdle(page, value) {
 }
 
 test('every settings tab meets the baseline', async ({ page }) => {
-  for (const group of ['company', 'regional', 'security', 'privacy']) {
+  for (const group of ['regional', 'security', 'privacy', 'pos', 'payroll']) {
     await open(page, `/admin/settings/${group}`);
     await expect(page.locator('main#main h1')).toHaveText('Settings');
     await expect(page.locator('main#main form.settings-form').first()).toBeVisible();

@@ -9,7 +9,7 @@ describe('navRegistry', () => {
     nav.register({
       label: 'Settings',
       icon: 'i-gear',
-      route: '/admin/settings/company',
+      route: '/admin/settings/regional',
       permission: 'settings.read',
       group: 'Administration',
       order: 20,

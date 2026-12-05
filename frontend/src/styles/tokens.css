@@ -251,10 +251,9 @@
   --brand-gradient: linear-gradient(135deg, var(--blue-400), var(--blue-500));
   --skeleton: var(--gray-100);
 
-  /* Header separation: a visible edge in both themes, deeper once the page has scrolled. */
-  /* Frosted header (brand and top bar as one bar): translucent surface over a blur. */
-  --header-bg: color-mix(in srgb, var(--surface) 72%, transparent);
-  /* Sidebar and phone drawer: a cooler tint than the page, so the nav reads as its own panel.
+  /* Header separation: a solid surface and a hairline edge in both themes, deeper once scrolled. */
+  --header-bg: var(--surface);
+  /* Phone drawer: a cooler tint than the page, so the menu reads as its own panel.
      Muted labels keep 4.5:1 on it. */
   --sidebar-bg: #ebf0fa;
   --header-shadow-scrolled: 0 6px 16px -8px rgba(31, 40, 51, 0.18);

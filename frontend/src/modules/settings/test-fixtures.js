@@ -4,25 +4,6 @@ import { SAMPLE_ROLES } from '../account/test-support.js';
 export const SCHEMA = {
   groups: [
     {
-      group: 'company',
-      keys: [
-        {
-          key: 'legal_name',
-          type: 'string',
-          min: 1,
-          max: 200,
-          allowed: null,
-          default: 'Company name',
-          read_only: false,
-        },
-        { key: 'trade_name', type: 'string', min: 0, max: 200, allowed: null, default: '', read_only: false },
-        { key: 'address', type: 'string', min: 0, max: 500, allowed: null, default: '', read_only: false },
-        { key: 'tin', type: 'string', min: 0, max: 12, allowed: null, default: '', read_only: false },
-        { key: 'contact_email', type: 'string', min: 0, max: 254, allowed: null, default: '', read_only: false },
-        { key: 'logo_key', type: 'string', min: 0, max: 100, allowed: null, default: '', read_only: true },
-      ],
-    },
-    {
       group: 'regional',
       keys: [
         {
@@ -123,14 +104,6 @@ export const SCHEMA = {
 
 /** @type {Record<string, Record<string, unknown>>} */
 export const VALUES = {
-  company: {
-    legal_name: 'Sample Trading Corp',
-    trade_name: 'Sample Mart',
-    address: '1 Example St',
-    tin: '',
-    contact_email: '',
-    logo_key: '',
-  },
   regional: { timezone: 'Asia/Manila', date_format: 'MMM D, YYYY', currency_display: 'symbol' },
   security: { idle_minutes: 15, absolute_hours: 12, lockout_threshold: 5, mfa_extra_roles: ['CASHIER'] },
   privacy: { dpo_name: 'Data Officer', dpo_contact: 'dpo@example.test' },
@@ -152,7 +125,6 @@ export function settingsHandlers() {
   return {
     'GET /settings/schema': { body: { data: SCHEMA } },
     'GET /roles': { body: { data: SAMPLE_ROLES } },
-    'GET /settings/company': groupResponse('company'),
     'GET /settings/regional': groupResponse('regional'),
     'GET /settings/security': groupResponse('security'),
     'GET /settings/privacy': groupResponse('privacy'),

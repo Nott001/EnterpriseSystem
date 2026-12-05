@@ -193,20 +193,42 @@ describe('components.css', () => {
     expect(ruleIn(1280, '.user-menu__name')).toMatch(/clip-path:\s*none/);
   });
 
-  it('the header is one frosted bar: brand and top bar match, with no bottom rule or seam between them', () => {
+  it('the header is one solid bar with a hairline edge, set apart from the page', () => {
     const header = components.match(/\.app__brand,\s*\.app__top\s*{([^}]*)}/)?.[1] ?? '';
     expect(header).not.toMatch(/border/);
     const frost = components.match(/\.app__brand::before,\s*\.app__top::before\s*{([^}]*)}/)?.[1] ?? '';
     expect(frost).toMatch(/background:\s*var\(--header-bg\)/);
-    expect(frost).toMatch(/backdrop-filter:/);
+    expect(frost).toMatch(/box-shadow:\s*inset 0 -1px 0 var\(--border\)/);
     expect(components).not.toMatch(/\.app__brand\s*{[^}]*border-right/);
-    expect(tokens).toMatch(/--header-bg:/);
+    expect(tokens).toMatch(/--header-bg:\s*var\(--surface\)/);
   });
 
-  it('the sidebar and the phone drawer have their own tint, set apart from the page', () => {
+  it('the sidebar separates nav groups with a hairline', () => {
+    expect(components).toMatch(
+      /\.sidenav__group \+ \.sidenav__group\s*{[^}]*border-top:\s*1px solid var\(--border-subtle\)/,
+    );
+    expect(ruleIn(1280, '.app__side .sidenav__group + .sidenav__group') ?? '').not.toMatch(/border-top:\s*0/);
+  });
+
+  it('the sidebar matches the page; the phone drawer keeps its own tint', () => {
     expect(tokens).toMatch(/--sidebar-bg:\s*#ebf0fa/);
-    expect(ruleIn(720, '.app__side')).toMatch(/background:\s*var\(--sidebar-bg\)/);
+    const side = ruleIn(720, '.app__side') ?? '';
+    expect(side).toMatch(/background:\s*transparent/);
+    expect(side).not.toMatch(/border-right/);
     expect(components).toMatch(/\.app__drawer\s*{[^}]*background:\s*var\(--sidebar-bg\)/);
+  });
+
+  it('sign-in brand panel uses the frontpage photo on the left', () => {
+    const brand = components.match(/\.auth__brand\s*{([^}]*)}/)?.[1] ?? '';
+    expect(brand).toMatch(/url\('\/brand\/frontpage\.jpg'\)/);
+    expect(brand).toMatch(/background-size:\s*cover/);
+  });
+
+  it('sign-in pages drop the empty navigation rail and menu button', () => {
+    expect(components).toMatch(/\.app:has\(\.auth\)\s*{[^}]*grid-template-areas:\s*'brand top'\s*'main main'/);
+    expect(components).toMatch(
+      /\.app:has\(\.auth\) \.app__side,\s*\.app:has\(\.auth\) \.app__menu\s*{[^}]*display:\s*none/,
+    );
   });
 
   it('dashboard: cards wrap to fill each row, share the row height and pin their links to the bottom', () => {

@@ -14,6 +14,8 @@ import {
 } from '../account/test-support.js';
 import { createUserDetailPage } from './user-detail-page.js';
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const ID = '01JDTARGET0000000000000001';
 const ETAG = `"${ID}:3"`;
 const ME = '01JDADMIN00000000000000001';
@@ -286,11 +288,14 @@ describe('user detail page', () => {
     });
     const form = formNamed(container, 'employee');
     typeInto(/** @type {HTMLInputElement} */ (form.querySelector('input[type="search"]')), 'Reyes');
-    buttonNamed(form, 'Find')?.click();
+    await wait(300);
     await flush();
     const select = /** @type {HTMLSelectElement} */ (form.querySelector('select[name="employee_id"]'));
-    select.value = '01JDQ7ZK3N4M6P7R8S9T0V1W2X';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+    const results = /** @type {HTMLElement} */ (form.querySelector('[data-picker-results]'));
+    expect(results.hidden).toBe(false);
+    /** @type {HTMLButtonElement} */ (results.querySelector('[data-employee-id]')).click();
+    await flush();
+    expect(select.value).toBe('01JDQ7ZK3N4M6P7R8S9T0V1W2X');
     submit(form);
     await flush();
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
