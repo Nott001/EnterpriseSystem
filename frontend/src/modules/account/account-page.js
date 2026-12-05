@@ -168,7 +168,7 @@ function renderProfile(panel, initial, deps, onChanged) {
   let etag = null;
   panel.replaceChildren(
     html`<div class="split">
-      <section aria-labelledby="account-picture-title">
+      <section aria-label="Profile picture">
         <h2 class="form-section__title" id="account-picture-title">Profile picture</h2>
         <p class="form-section__desc">JPEG, PNG or WebP, up to 5 MB. Shown on your account and in the top bar.</p>
         ${formAlert()}
@@ -189,7 +189,7 @@ function renderProfile(panel, initial, deps, onChanged) {
           </div>
         </div>
       </section>
-      <section aria-labelledby="account-profile-title">
+      <section aria-label="Your details">
         <h2 class="form-section__title" id="account-profile-title">Your details</h2>
         <p class="form-section__desc">Ask an administrator to change your username or email.</p>
         <dl class="detail-list profile-details">
@@ -333,7 +333,7 @@ function renderProfile(panel, initial, deps, onChanged) {
 function renderSecurity(panel, deps) {
   panel.replaceChildren(
     html`<div class="split">
-      <section aria-labelledby="account-password-title">
+      <section aria-label="Change password">
         <h2 class="form-section__title" id="account-password-title">Change password</h2>
         <p class="form-section__desc">${PASSWORD_HINT}</p>
         <form class="stack form-narrow" data-form="password" novalidate>
@@ -350,7 +350,7 @@ function renderSecurity(panel, deps) {
           <div class="btn-row"><button type="submit" class="btn btn--primary">Update password</button></div>
         </form>
       </section>
-      <section aria-labelledby="account-mfa-title" data-mfa></section>
+      <section aria-label="Two-step verification" data-mfa></section>
     </div>`,
   );
 

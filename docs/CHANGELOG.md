@@ -67,6 +67,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   payslips sat too high. Every page now has the same top spacing and title row height.
 - **The brand link is a 44px touch target on guest pages**, where only the star mark shows. It was 28px wide and
   failed the touch-target baseline during first sign-in.
+- **My account no longer crashes Firefox during the accessibility scan.** Its sections are named with
+  `aria-label` instead of `aria-labelledby`, the pattern that crashes Firefox's accessibility engine.
 - **"View as" shows its banner again.** The app dropped the view-as flag when it loaded the session, so the "Viewing
   as … (read-only)" bar and the read-only account page never appeared. The server still refused every change.
 - **"Waiting for your approval" counts only runs you may approve.** The dashboard's Payroll card and the "Pay runs

@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 // attribute (or naming with aria-label) stopped it. The cards keep their visible h2 headings.
 const here = dirname(fileURLToPath(import.meta.url));
 const files = [
+  'account/account-page.js',
   'dashboard/dashboard-page.js',
   'settings/privacy-notice-editor.js',
   'audit/audit-filters.js',
