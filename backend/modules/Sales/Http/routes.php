@@ -24,7 +24,7 @@ Route::name('pos.')->prefix('pos')->group(function () use ($ulid, $sell, $operat
     Route::post('shifts', [ShiftsController::class, 'store'])->middleware($sell)->name('shifts.store');
     Route::get('shifts/current', [ShiftsController::class, 'current'])->middleware($operate)->name('shifts.current');
     Route::prefix('shifts/{shift}')->where(['shift' => $ulid])->name('shifts.')->group(function () use ($sell, $operate): void {
-        Route::post('cash-movements', [ShiftsController::class, 'cashMovement'])->middleware($sell)->name('cash-movements');
+        Route::post('cash-movements', [ShiftsController::class, 'cashMovement'])->middleware([$sell, 'idempotent'])->name('cash-movements');
         Route::post('x-reading', [ShiftsController::class, 'xReading'])->middleware($operate)->name('x-reading');
         Route::post('close', [ShiftsController::class, 'close'])->middleware([$operate, 'reauth', 'idempotent'])->name('close');
     });

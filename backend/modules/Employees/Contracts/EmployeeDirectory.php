@@ -29,6 +29,9 @@ interface EmployeeDirectory
      */
     public function activeInPayrollGroup(string $group, \DateTimeImmutable $asOf): array;
 
+    /** Employees in the payroll group who were employed at any point in the inclusive date range. */
+    public function employedDuringPayrollPeriod(string $group, \DateTimeImmutable $start, \DateTimeImmutable $end): array;
+
     /**
      * Every employee who is not anonymized, for headcount projections (spec 11 §2, ADR 035 item 7).
      *

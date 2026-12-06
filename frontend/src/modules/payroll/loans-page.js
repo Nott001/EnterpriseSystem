@@ -7,6 +7,7 @@
  */
 import { announce } from '../../core/a11y.js';
 import { html } from '../../core/html.js';
+import { newIdempotencyKey } from '../../core/idempotency.js';
 import '../../components/app-data-table.js';
 import '../../components/app-drawer.js';
 import '../../components/app-form-field.js';
@@ -54,6 +55,8 @@ function fillSelect(select, options) {
 /** @param {PayrollDeps} deps */
 export function newLoanDialog(deps) {
   const year = new Date().getUTCFullYear();
+  /** @type {{ body: string, key: string } | null} */
+  let pendingRequest = null;
   const fields = html`<app-form-field
       label="Find employee"
       hint="Name or employee number. Matching active employees appear below."
@@ -173,7 +176,13 @@ export function newLoanDialog(deps) {
         },
       };
     },
-    save: async (body) => (await deps.api.post('/payroll/loans', body)).data,
+    save: async (body) => {
+      const serialized = JSON.stringify(body);
+      if (pendingRequest?.body !== serialized) pendingRequest = { body: serialized, key: newIdempotencyKey() };
+      const saved = await deps.api.post('/payroll/loans', body, { idempotencyKey: pendingRequest.key });
+      pendingRequest = null;
+      return saved.data;
+    },
   });
 }
 
