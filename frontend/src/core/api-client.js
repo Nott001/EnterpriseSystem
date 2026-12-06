@@ -54,7 +54,7 @@ const GENERIC_TITLE = 'Something went wrong. Try again.';
  * @property {any} data `body.data`, or the whole body when it has no `data` key; null when empty.
  * @property {any} meta
  * @property {any} links
- * @property {string | null} etag `ETag` header, else `meta.etag`.
+ * @property {string | null} etag `meta.etag`, else the `ETag` header without a `W/` prefix.
  * @property {Response} [response] The raw response, only for `raw` requests.
  */
 
@@ -158,6 +158,15 @@ async function readJson(response) {
 /** @param {unknown} value */
 function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The server only issues strong tags, but a CDN that compresses the response (Cloudflare) rewrites the header to
+ * `W/"…"`, which the server's strong If-Match comparison would reject with 412.
+ * @param {string | null} header
+ */
+function strongTag(header) {
+  return header ? header.replace(/^W\//, '') : null;
 }
 
 /**
@@ -334,7 +343,7 @@ export function createApiClient({
         data: null,
         meta: null,
         links: null,
-        etag: response.headers.get('ETag'),
+        etag: strongTag(response.headers.get('ETag')),
         response,
       };
     }
@@ -347,12 +356,14 @@ export function createApiClient({
       throw new ApiError({ status: response.status, code: 'INVALID_RESPONSE', title: GENERIC_TITLE });
     }
     const envelope = isObject(parsed) && 'data' in parsed;
+    // The body's tag first: a CDN never rewrites it, while it may weaken the header (see strongTag).
+    const metaEtag = envelope && isObject(parsed.meta) ? parsed.meta.etag : undefined;
     return {
       status: response.status,
       data: envelope ? parsed.data : (parsed ?? null),
       meta: envelope ? (parsed.meta ?? null) : null,
       links: envelope ? (parsed.links ?? null) : null,
-      etag: response.headers.get('ETag') ?? (envelope && isObject(parsed.meta) ? (parsed.meta.etag ?? null) : null),
+      etag: typeof metaEtag === 'string' ? metaEtag : strongTag(response.headers.get('ETag')),
     };
   }
 

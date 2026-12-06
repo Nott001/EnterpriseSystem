@@ -352,6 +352,20 @@ describe('createApiClient', () => {
     expect(result.etag).toBe('"m1"');
   });
 
+  // A CDN that compresses the response (Cloudflare on preview) rewrites the header to a weak tag, which the
+  // server's strong If-Match comparison rejects with 412. The body's meta.etag is never rewritten.
+  it('prefers meta.etag over a header a CDN weakened', async () => {
+    const { fn } = fakeFetch([jsonResponse(200, { data: {}, meta: { etag: '"m1"' } }, { ETag: 'W/"m1"' })]);
+    const result = await createApiClient({ fetch: fn }).get('/users/1');
+    expect(result.etag).toBe('"m1"');
+  });
+
+  it('strips a weak prefix when only the header carries the tag', async () => {
+    const { fn } = fakeFetch([jsonResponse(200, { data: {} }, { ETag: 'W/"v2"' })]);
+    const result = await createApiClient({ fetch: fn }).get('/users/1');
+    expect(result.etag).toBe('"v2"');
+  });
+
   it('returns an unwrapped JSON body as data (health endpoint)', async () => {
     const { fn } = fakeFetch([jsonResponse(200, { status: 'ok', version: '0.1.0' })]);
     const result = await createApiClient({ fetch: fn }).get('/health');
