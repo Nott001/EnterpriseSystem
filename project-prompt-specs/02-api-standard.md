@@ -7,7 +7,8 @@
 ## 1. Basics
 
 - Base path **`/api/v1`**. JSON only (`application/json; charset=utf-8`).
-  Reject other content types with 415.
+  Reject other content types with 415. Multipart is accepted only on the upload
+  routes listed in `config('api.upload_routes')`.
 - **Same origin** as the SPA. Authentication uses the session cookie (Sanctum
   SPA). Unsafe methods (POST/PUT/PATCH/DELETE) need the CSRF token header
   `X-XSRF-TOKEN`.
@@ -27,6 +28,8 @@
   BOPLA. Every FormRequest whitelists fields.
 - Limits: body ≤ 1 MB (uploads ≤ 5 MB, multipart only on upload endpoints);
   strings have max lengths; arrays have max sizes.
+- Free-text fields pass the PAN detector (VAL-08) and answer 422
+  `PAN_DETECTED` on a match; the request body is then never logged.
 - **List query parameters:**
   - `page[number]`, `page[size]` (default 25, **max 100**)
   - `sort=field,-other` (whitelisted fields only)
@@ -46,8 +49,15 @@
 ```
 
 - Sensitive fields are **omitted or masked** unless the caller has the specific
-  permission (e.g. `employees.read_sensitive`). Masked format: `•••-•••-123`.
-  Masking happens server-side in the API Resource, never in JS.
+  permission (e.g. `employees.read_sensitive`). Masked formats: government IDs
+  and bank accounts show the last 4 digits (`•••• 6789`); other identifiers
+  `•••-•••-123`; fully hidden fields are omitted. SPI is masked in every `GET`,
+  even for permitted callers, who reveal fields explicitly through a reveal
+  action. Masking happens server-side in the API Resource, never in JS.
+- Binary content (images, files) is streamed by the API with a fixed
+  `Content-Type`, `X-Content-Type-Options: nosniff` and
+  `Cache-Control: private`; downloads add `Content-Disposition: attachment`.
+  There are no signed URLs to private objects.
 - Never return password hashes, MFA secrets, tokens, internal IDs, stack traces
   or SQL.
 
@@ -83,16 +93,36 @@
 | 429 | Rate limited (`Retry-After` header) |
 | 500 | Unexpected error: generic message plus `trace_id` only |
 
+Optional members:
+- `problems: [{path, message, code?}]` for multi-problem validations (catalog
+  publish and validate);
+- extension members named per code, e.g. `PRICE_CHANGED` carries `quote`.
+
+Cross-cutting codes: `VALIDATION_FAILED` (also for unknown fields),
+`MALFORMED_JSON`, `INVALID_QUERY_PARAMETER`, `UNSUPPORTED_MEDIA_TYPE`,
+`PAYLOAD_TOO_LARGE`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `FORBIDDEN`,
+`UNAUTHENTICATED`, `SESSION_EXPIRED`, `CSRF_TOKEN_MISMATCH` (419),
+`REAUTH_REQUIRED` (401; the client opens the step-up dialog and retries),
+`AUTH_MFA_REQUIRED` and `PASSWORD_CHANGE_REQUIRED` (403 while a sign-in is
+restricted), `PRIVACY_ACK_REQUIRED` (403 until the current privacy notice is
+acknowledged), `VIEW_AS_READ_ONLY` and `VIEW_AS_HIDDEN` (403 while viewing as
+another user), `IF_MATCH_REQUIRED` / `IDEMPOTENCY_KEY_REQUIRED` (428),
+`ETAG_MISMATCH` (412), `IDEMPOTENCY_KEY_REUSED`, `IDEMPOTENCY_IN_PROGRESS`,
+`CONCURRENT_UPDATE`, `RATE_LIMITED`, `PAN_DETECTED`, `EXPORT_TOO_LARGE`,
+`INTERNAL_ERROR`.
 The domain error codes for each module are listed in that module's spec.
 
 ## 5. Concurrency and idempotency
 
-- `GET` on a single editable resource returns an `ETag`. `PATCH`/`PUT`/`DELETE`
-  on employees, products, profiles, settings, rule sets and pay entries
-  **require `If-Match`**. Missing → 428, stale → 412.
+- `GET` on a single editable resource returns an `ETag` (derived from
+  `ulid:version`). `PATCH`/`PUT`/`DELETE` on users, employees, products and
+  their modifiers, profiles and pages, settings, rule sets, pay entries, access
+  reviews, DSARs and incidents **require `If-Match`**, as does publishing a
+  profile. Missing → 428, stale → 412. Full-set replacements that are rare and
+  audited (terminal profile and user assignments) don't need it.
 - **`Idempotency-Key` header (UUID/ULID) is required** on money-moving or
-  irreversible POSTs: create sale, void, refund, release pay run, approve pay
-  run, close shift.
+  irreversible POSTs: create sale, void, refund, close shift, approve and
+  release a pay run, and DSAR anonymization.
   - Keys are stored per user for 24 h, with a hash of the request.
   - Same key + same body → replay the stored response.
   - Same key + different body → 422 `IDEMPOTENCY_KEY_REUSED`.
@@ -104,7 +134,8 @@ The domain error codes for each module are listed in that module's spec.
 | `POST /auth/login` | 5/min per username + IP, 20/min per IP; progressive lockout (spec 05) |
 | MFA verify / password reset request | 5/min per user/IP |
 | Authenticated API | 120/min per user |
-| POS sale endpoints | 60/min per terminal |
+| POS sale endpoints | 60/min per user |
+| Supervisor authorization at the till | counts toward the supervisor's login lockout (AUTH-04) |
 | Exports | 10/hour per user |
 | Uploads | 20/hour per user |
 
@@ -121,6 +152,8 @@ The domain error codes for each module are listed in that module's spec.
   only.
 - `GET /api/v1/health/ready`: checks DB, storage and queue. Allowed only from
   localhost or the monitoring IP, otherwise 404.
+- Routes and `docs/openapi.yaml` are compared by `php artisan api:drift` in CI;
+  Spectral lints the OpenAPI file.
 
 ## 9. Endpoint documentation checklist (every endpoint in OpenAPI)
 

@@ -13,7 +13,7 @@
 > here, update this file in the same PR (with an ADR if it changes a
 > convention).
 
-## 1. Engine and server settings (MySQL 8.0 on RDS)
+## 1. Engine and server settings (MySQL 8.4 LTS on RDS)
 
 | Setting | Value | Why |
 |---|---|---|
@@ -23,7 +23,8 @@
 | `sql_mode` | `STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,ONLY_FULL_GROUP_BY,NO_ENGINE_SUBSTITUTION` | Reject bad data instead of silently changing it |
 | `time_zone` | `'+00:00'` | All stored times are UTC (00 §4) |
 | Isolation | `REPEATABLE READ` (default) + explicit `SELECT … FOR UPDATE` for counters and state transitions | Predictable locking |
-| `require_secure_transport` | `ON` | CRY-01 |
+| `require_secure_transport` | `ON` (locally too, with a development CA from `make certs`) | CRY-01 |
+| Authentication plugin | `caching_sha2_password` (the 8.4 default) | Supported by PDO over TLS |
 | `log_bin_trust_function_creators` | `0` | No stored functions needed |
 | Slow query log | on, `long_query_time = 0.5` | Spec 14 tuning |
 | Stored procedures / triggers / events | **Not used.** All logic lives in the application; the only exception is listed in §7 | Keeps business rules testable in one place |
@@ -102,9 +103,13 @@ schema-lint test enforces this (§10).
    Physical deletion and anonymization happen only through the retention or
    DSAR jobs (spec 12), and the framework/ephemeral tables are purged by
    scheduled jobs.
-4. **Append-only tables** (application DB user has SELECT and INSERT only; see
-   §7): `aud_logs`, `cat_profile_versions`, `pay_loan_ledger`,
-   `prv_disposal_log`, `prv_dsar_events`, `prv_incident_events`.
+4. **Append-only and write-once tables** (the application DB user has SELECT and
+   INSERT only; see §7): `aud_logs`, `cat_profile_versions`, `pay_loan_ledger`,
+   `pay_payslips`, `prv_disposal_log`, `prv_dsar_events`, `prv_dsar_attachments`,
+   `prv_incident_events`, `sys_privacy_notices` (a new notice is a new version
+   row), `prv_acknowledgments`, and the sales records `pos_cash_movements`,
+   `pos_cash_counts`, `pos_readings`, `pos_sale_line_modifiers`,
+   `pos_payments`, `pos_refunds` and `pos_refund_lines`.
 5. **Write-once-then-locked rows** (enforced in the domain layer and tests):
    - `pos_sales` and `pos_sale_lines` after completion: only `status`, void
      fields and `refunded_qty` may change;
@@ -118,7 +123,7 @@ schema-lint test enforces this (§10).
      `SELECT … FOR UPDATE` inside the business transaction.
    - Editable aggregates use `VER` with `UPDATE … WHERE id = ? AND version = ?`.
      0 rows updated → 412.
-7. **CHECK constraints** are declared for every rule listed in §6 (MySQL ≥ 8.0.16
+7. **CHECK constraints** are declared for every rule listed in §6 (MySQL 8.4
    enforces them). The application validates the same rules first, for friendly
    messages.
 
@@ -137,6 +142,7 @@ erDiagram
   iam_users ||--o| iam_mfa : enrolls
   iam_users ||--o{ iam_recovery_codes : owns
   iam_users ||--o{ iam_password_resets : requests
+  iam_users ||--o{ iam_trusted_devices : remembers
   iam_users }o..o| hr_employees : "employee_ulid"
 
   %% Employees
@@ -266,7 +272,8 @@ iam_users
   username             CODE(32)  UQ   — lowercase [a-z0-9._-]{3,32}
   email_enc            ENC?
   email_bidx           BIDX?  UQ      — normalized lowercase email
-  display_name         STR(100)
+  display_name         STR(100)      — editable by the user (self-service)
+  avatar_key           STR(255)?      — private object key prefix for the user's own picture (96/256 px WebP)
   password_hash        CODE(255)      — Argon2id
   status               ENUM{active,disabled}
   must_change_password BOOL
@@ -281,8 +288,7 @@ iam_users
 
 iam_roles
   id               PK
-  code             CODE(32)  UQ       — SUPER_ADMIN, ADMIN, HR, PAYROLL_OFFICER, PAYROLL_APPROVER,
-                                        SUPERVISOR, CASHIER, IT_ADMIN, AUDITOR, EMPLOYEE, DPO
+  code             CODE(32)  UQ       — SUPER_ADMIN, ADMIN, HR, ACCOUNTING, CASHIER, EMPLOYEE
   name             STR(64)
   is_privileged    BOOL
   requires_mfa     BOOL
@@ -326,6 +332,15 @@ iam_password_resets
   expires_at       TS
   used_at          TS?
   created_at       TS
+
+iam_trusted_devices — "remember this device" for the MFA step
+  id               PK
+  user_id          FK→iam_users CASCADE
+  token_hash       HASH  UQ           — SHA-256 of the random 256-bit cookie token
+  expires_at       TS                 — 30 days after trust; at most 10 rows per user
+  last_used_at     TS?
+  created_at       TS
+  idx (user_id, expires_at)
 
 iam_login_attempts — retention 90 days
   id               PK
@@ -381,7 +396,7 @@ hr_employees
   honorarium_rate_centavos  MONEY+
   other_rate_centavos       MONEY+
   default_basic_hours_x100  HRS
-  payroll_group             CODE(32) DEFAULT 'SEMI_MONTHLY'
+  payroll_group             CODE(32) DEFAULT 'SEMI_MONTHLY'   — SEMI_MONTHLY or MONTHLY
   bank_name                 STR(100)?
   bank_account_enc          ENC?
   emergency_enc             ENC?              — JSON: name, relationship, phone
@@ -432,7 +447,7 @@ cat_modifier_options
 cat_discount_types
   id                  PK
   ulid                ULID
-  code                CODE(32)  UQ   — SENIOR, EMPLOYEE, REGULAR, NONE, SENIOR_PWD_STATUTORY
+  code                CODE(32)  UQ   — seeded: SENIOR, EMPLOYEE, REGULAR, NONE, SENIOR_PWD_STATUTORY (disabled)
   name                STR(64)
   kind                ENUM{percent_line,statutory_senior_pwd}
   rate_ppm            RATE
@@ -524,6 +539,7 @@ pos_shifts
   variance_centavos         MONEY?
   variance_note             STR(500)?
   variance_authorized_by    XREF?
+  closed_by                 XREF?             — a supervisor who closed another cashier's abandoned shift
   open_terminal_key         generated: IF(status='open', terminal_ulid, NULL)      UQ
   open_cashier_key          generated: IF(status='open', cashier_user_ulid, NULL)  UQ
   version                   VER
@@ -535,8 +551,8 @@ pos_cash_movements
   idx (shift_id, occurred_at)
 
 pos_cash_counts
-  shift_id FK→pos_shifts CASCADE · denomination_centavos INT · count INT
-  PRIMARY KEY (shift_id, denomination_centavos)
+  shift_id FK→pos_shifts CASCADE · denomination_centavos BIGINT UNSIGNED · count INT
+  PRIMARY KEY (shift_id, denomination_centavos)   — ₱1000, 500, 200, 100, 50, 20 (bills and coins share one count), 10, 5, 1, ₱0.25
 
 pos_readings
   id PK · ulid ULID · shift_id FK→pos_shifts · type ENUM{X,Z} · data JSON · generated_by XREF · generated_at TS
@@ -544,7 +560,7 @@ pos_readings
 
 pos_receipt_counters
   terminal_ulid  XREF PRIMARY KEY
-  last_seq       BIGINT UNSIGNED DEFAULT 0   — locked FOR UPDATE inside the sale transaction
+  last_seq       BIGINT UNSIGNED DEFAULT 0   — advanced by one atomic upsert with LAST_INSERT_ID inside the sale transaction
 
 pos_sales
   id                          PK
@@ -645,8 +661,8 @@ pay_rule_sets
   uq (code, version) · idx (status, effective_from)
 
 pay_periods
-  id PK · ulid ULID · payroll_group CODE(32) · code CODE(16)   — 2026-11-A / 2026-11-B
-  start_date DATE · end_date DATE · pay_date DATE · cutoff_index TINYINT UNSIGNED CHECK IN (1,2)
+  id PK · ulid ULID · payroll_group CODE(32) · code CODE(16)   — semi-monthly 2026-11-A / 2026-11-B; monthly 2026-11
+  start_date DATE · end_date DATE · pay_date DATE · cutoff_index TINYINT UNSIGNED CHECK IN (1,2)   — monthly periods use 1
   CHECK (end_date >= start_date)
   uq (payroll_group, code) · idx (payroll_group, start_date)
 
@@ -704,6 +720,7 @@ pay_entries
 pay_entry_lines
   id PK · entry_id FK→pay_entries CASCADE
   kind ENUM{earning,contribution,tax,loan,savings,other,adjustment}
+       — earning/contribution/tax are computed and regenerated by compute; loan/savings/other/adjustment are user-entered inputs
   code CODE(32) · label STR(100) · quantity_x100 HRS? · rate_centavos MONEY+? · amount_centavos MONEY
   loan_id FK→pay_loans? · reference_entry_ulid CODE(26)? · note STR(255)? · sort SMALL
   idx (entry_id, sort) · idx (loan_id)
@@ -734,7 +751,7 @@ never edited by users. Money columns follow the same rules.
 ```
 rpt_processed_events
   event_ulid CODE(26) · listener CODE(64) · processed_at TS
-  PRIMARY KEY (event_ulid, listener)      — makes projections idempotent
+  PRIMARY KEY (event_ulid, listener)      — the ULID of the fact (sale, refund, pay entry), shared by listeners and rebuilds
 
 rpt_sales_daily
   date DATE · terminal_ulid XREF · profile_ulid XREF · cashier_user_ulid XREF
@@ -760,7 +777,7 @@ rpt_sales_payment_daily
 rpt_payroll_entries
   entry_ulid CODE(26) PRIMARY KEY · run_ulid CODE(26) · period_code CODE(16) · pay_date DATE
   employee_ulid XREF · employee_no CODE(20) · employee_name STR(200) · department_name STR(100) · position_title STR(100)
-  basic_hours_x100 HRS · honorarium_hours_x100 HRS · other_hours_x100 HRS   — for the payroll register (ADR 035 item 9)
+  basic_hours_x100 HRS · honorarium_hours_x100 HRS · other_hours_x100 HRS   — for the payroll register
   gross_centavos · sss_centavos · philhealth_centavos · pagibig_centavos · taxable_centavos · tax_centavos
   loans_centavos · other_deductions_centavos · total_deductions_centavos · net_centavos   (all MONEY)
   idx (pay_date) · idx (employee_ulid, pay_date) · idx (run_ulid)
@@ -789,8 +806,8 @@ rpt_access_review_items
 ### 6.8 Privacy (specs 06, 12)
 
 ```
-prv_acknowledgments — created in spec 06 (in modules/Privacy), used by Settings via a Privacy contract
-  user_ulid XREF · notice_version INT · acknowledged_at TS · ip IP
+prv_acknowledgments — created in spec 06 (in modules/Privacy) · write-once
+  user_ulid XREF · notice_version INT · acknowledged_at TS · ip IP?
   PRIMARY KEY (user_ulid, notice_version)
 
 prv_dsars
@@ -844,14 +861,16 @@ connects as the RDS master user.
 | User | Used by | Permissions |
 |---|---|---|
 | RDS master | Break-glass only (Session Manager + documented procedure) | All |
-| `app_migrator` | Deploy step (`php artisan migrate`) only | DDL + DML on the app schema; no `GRANT`, no `SUPER` |
-| `app_rw` | The running application (web, queue, scheduler) | `SELECT, INSERT, UPDATE, DELETE` on all tables **except** the append-only tables (§4.4), which get `SELECT, INSERT` only |
-| `app_retention` | The retention/archive command only (spec 12), separate credentials | `SELECT, DELETE` on `aud_logs` (rows already archived to S3) plus what `app_rw` has |
+| `app_migrator` | Deploy step (`php artisan migrate`) and reference seeders (`db:seed --database=migrator`) only | DDL + DML on the app schema; no `GRANT`, no `SUPER` |
+| `app_rw` | The running application (web, queue, scheduler) | **Deny by default:** `SELECT, INSERT` on every table; `UPDATE` and `DELETE` only on the tables whose rows the application changes or purges, granted table by table. The append-only and write-once tables (§4.4) and the reference tables (`iam_roles`, `iam_permissions`, `iam_role_permissions`) get no `UPDATE` or `DELETE` |
+| `app_retention` | The retention/archive job only (spec 12), separate credentials | What `app_rw` has, plus `DELETE` on `aud_logs` (rows already archived to S3) |
 | `app_readonly` | Investigations and ad-hoc reporting by admins | `SELECT` on everything except columns ending `_enc`, `_hash` and `password_hash` (column-level grants or views) |
 
 The grant script lives in `infra/db/grants.sql`. It is idempotent, kept in
-version control, and applied by Terraform/SSM. A test verifies that `app_rw`
-gets an error on `UPDATE aud_logs` (LOG-01).
+version control, applied by `make grants` locally and by the deploy step in AWS.
+A test verifies that `app_rw` gets an error on `UPDATE aud_logs` (LOG-01) and on
+every other table that must stay write-once. The same users exist locally and in
+CI, so grant mistakes fail tests before they reach AWS.
 
 ## 8. Data quality jobs
 
@@ -860,10 +879,12 @@ gets an error on `UPDATE aud_logs` (LOG-01).
   batches). Missing references are reported to the admin dashboard and logged
   (not auto-deleted).
 - **Nightly reconciliation** (spec 11): projections vs source totals.
-- **Purges:** `sys_idempotency_keys` and `rpt_exports` (24 h), `sessions`
-  (expired), `iam_login_attempts` (90 days), `iam_password_resets` (expired),
-  `pos_authorizations` (expired > 1 day). All other retention goes through
-  spec 12.
+- **Purges:** `sys_idempotency_keys` and `rpt_exports` with their files (24 h),
+  `sessions` (expired), `iam_login_attempts` (90 days), `iam_password_resets`
+  (expired), `iam_trusted_devices` (expired), `pos_authorizations` (expired
+  > 1 day). Each runs on its own schedule (hourly or daily) but reads its period
+  from the active retention rule (`prv_retention_rules`, spec 12), so the
+  retention job remains the only place that defines how long data is kept.
 
 ## 9. Migrations and change management
 
@@ -884,13 +905,38 @@ gets an error on `UPDATE aud_logs` (LOG-01).
 5. **Online-safe DDL:** prefer `ALGORITHM=INSTANT`/`INPLACE`; flag in PR review
    anything that needs a table copy on large tables (`pos_sales`,
    `pos_sale_lines`, `aud_logs`).
-6. **Reference data seeders** (idempotent `updateOrInsert` by code; run on every
-   deploy): roles, permissions, role-permissions, discount types, rule sets
-   (`LEGACY_2019`, `LEGACY_2019_TABLE`, `PH_2025`), retention rules, settings
-   defaults.
-7. **Demo seeders** (spec 08's Food/Books/Pizza profiles, fake employees and
-   sales) run **only** when `APP_ENV` is `local` or `staging`. They refuse to
-   run in production (guard + test).
+6. **Reference data seeders** (idempotent; run on every deploy as
+   `app_migrator`): roles, permissions and role-permissions (`updateOrInsert` by
+   code; grants are only added, never removed), rule sets (`LEGACY_2019`,
+   `LEGACY_2019_TABLE`, `PH_2025`, `PH_2025_MONTHLY`), retention rules,
+   settings defaults, and the privacy notice v1 (published once, only when no
+   notice exists and a Super Admin can be named as publisher). The discount type
+   seeder **inserts missing codes only**, so rates an admin changed are never
+   reset by a deploy.
+7. **Demo seeders** run **only** when `APP_ENV` is `local`, `staging` or
+   `testing`, refuse production (guard + test), and are never part of
+   `DatabaseSeeder`: deploys don't load them. `php artisan db:seed
+   --class=DemoSeeder` loads, through the real application services and
+   validation (so prices, VAT, receipt numbers, cash ledgers, pay computations
+   and audit rows are genuine):
+   - demo accounts with random passwords that are never shown and must be
+     changed (an administrator uses the one-time password reset to sign in as
+     one), linked to demo employees;
+   - about 60 employees in 7 departments (a few separated), with GD-drawn avatars
+     (never photos of real faces);
+   - six POS profiles (Food, Books, Pizza, Filipino Kitchen, Café, Mini-mart) on
+     four terminals, 75 products with CC0/public-domain photos committed under
+     `backend/database/demo-photos/` (with `CREDITS.md`), drawn tiles otherwise;
+   - about 60 days of trading on every terminal, with card and e-wallet
+     payments, discounts, voids, partial refunds and cash movements;
+   - loans and savings, released semi-monthly pay runs and one run left
+     submitted for approval;
+   - DSARs at every stage, a legal hold, incidents (one breach with its clock
+     running), a retention dry run and an access review in progress.
+
+   Each part checks for its own data and skips if present, so it can be re-run.
+   Seeders act as demo accounts through Identity's `DemoActor` contract, which
+   throws outside the console or outside local, staging and testing.
 8. **Factories** per entity for tests; never produce real-looking government
    IDs (use reserved test patterns that fail checksum where one exists).
 
@@ -923,7 +969,7 @@ storage < 2 GB (spec 13).
 | Spec | Tables created |
 |---|---|
 | 04 | `aud_logs`, `aud_chain_head`, `sys_settings`, `sys_idempotency_keys`, framework tables |
-| 05 | `iam_users`, `iam_roles`, `iam_permissions`, `iam_role_permissions`, `iam_user_roles`, `iam_mfa`, `iam_recovery_codes`, `iam_password_resets`, `iam_login_attempts` |
+| 05 | `iam_users`, `iam_roles`, `iam_permissions`, `iam_role_permissions`, `iam_user_roles`, `iam_mfa`, `iam_recovery_codes`, `iam_password_resets`, `iam_trusted_devices`, `iam_login_attempts` |
 | 06 | `sys_privacy_notices`, `prv_acknowledgments` |
 | 07 | `hr_departments`, `hr_positions`, `hr_employee_sequences`, `hr_employees` |
 | 08 | `cat_products`, `cat_bundle_components`, `cat_modifier_groups`, `cat_modifier_options`, `cat_discount_types`, `cat_profiles`, `cat_profile_discount_types`, `cat_pages`, `cat_page_items`, `cat_profile_versions`, `cat_terminals`, `cat_terminal_profiles`, `cat_terminal_users` |
@@ -932,7 +978,7 @@ storage < 2 GB (spec 13).
 | 11 | `rpt_processed_events`, `rpt_sales_daily`, `rpt_sales_product_daily`, `rpt_sales_discount_daily`, `rpt_sales_payment_daily`, `rpt_payroll_entries`, `rpt_headcount_daily`, `rpt_exports`, `rpt_access_reviews`, `rpt_access_review_items` |
 | 12 | `prv_dsars`, `prv_dsar_events`, `prv_dsar_attachments`, `prv_retention_rules`, `prv_legal_holds`, `prv_disposal_log`, `prv_consents`, `prv_incidents`, `prv_incident_events` |
 
-**Total: 71 application tables** plus the Laravel framework tables.
+**Total: 72 application tables** plus the Laravel framework tables.
 
 ## 13. Acceptance (checked in every build spec that adds tables)
 

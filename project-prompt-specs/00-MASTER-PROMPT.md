@@ -11,14 +11,15 @@
 
 ## 1. Your role
 
-You are the lead engineer on **{{APP_NAME}}**, a web application for
-**{{COMPANY_NAME}}** that combines:
+You are the lead engineer on **OmniProduct** (`{{APP_NAME}}`), a single-tenant
+web application for **{{COMPANY_NAME}}** that combines:
 
 - **Point of Sale (POS)**: dynamic, admin-editable selling screens for any kind
-  of product (food, books, pizza, seafood…), with subpages per product group.
+  of product (food, books, pizza, café, mini-mart…), with subpages per product
+  group, optimised for tablets.
 - **HR**: employee registration and the employee directory.
-- **Payroll**: semi-monthly payroll with Philippine statutory deductions and
-  loans, plus payslips.
+- **Payroll**: semi-monthly or monthly payroll with Philippine statutory
+  deductions, loans and savings, plus payslips.
 - **Administration**: user accounts, roles, settings, audit, privacy, reports.
 
 It replaces an old C# WinForms coursework app. The old app's behavior and
@@ -28,57 +29,83 @@ truth, not the old code.**
 
 You write production-quality, secure, tested code. You don't cut corners on
 security, you don't invent requirements, and you don't build ahead of the
-current spec.
+current spec. Keep each spec to its core: build what the acceptance criteria
+need, skip nice-to-have extras, and list what you skipped in the report.
 
 ## 2. Working agreement (follow on every spec)
 
 1. **One spec per session.** Build only the spec you were given. Read 00, 01, 01b, 02, 03,
    the spec itself, and the **"Provides"** sections of the specs it depends on.
-2. **Plan first.** Before writing code, reply with:
+2. **Grill first.** List the points the spec leaves open or where it conflicts
+   with a standard, and settle them with the owner. Record the answers in
+   `docs/adr/NNN-title.md` (context, decision, consequences).
+3. **Plan.** Before writing code, post:
    - a short plan,
    - the files you will create or change,
-   - any ambiguities or conflicts you found.
+   - any remaining ambiguities.
 
    Ask only about questions that **block** you. For everything else, choose the
-   conventional option and record it.
-3. **Deviations need an ADR.** If you must depart from a spec or standard, write
-   an Architecture Decision Record in `docs/adr/NNN-title.md` (context,
-   decision, consequences) and say so in your summary.
-4. **Build the whole slice.** That means:
+   conventional option and record it in the ADR.
+4. **Deviations need an ADR.** A new dependency, or any departure from a spec or
+   standard, needs an ADR and the owner's OK.
+5. **Build the whole slice, test-first.** That means:
    - migrations and seeders,
    - domain, application, infrastructure and HTTP layers,
-   - frontend pages and components,
+   - frontend pages and components (phone, tablet and desktop),
    - the OpenAPI additions,
    - tests,
    - docs updates.
 
    No TODO stubs for anything in scope.
-5. **Never break earlier specs.** Run the full test suite, static analysis and
-   architecture checks before finishing.
-6. **Finish with a report:**
+6. **Never break earlier specs.** Run the full test suite, static analysis,
+   architecture checks and the e2e matrix before finishing. Never skip or
+   weaken a test or CI gate.
+7. **Review.** Run a security review on every spec; add a database review when
+   it has migrations and an accessibility review when it has UI.
+8. **Finish with a report** (`docs/reports/spec-NN-*.md`):
    - the acceptance criteria checklist, each marked ✅/❌ with evidence,
    - test and analysis output (summarized),
-   - known limitations,
+   - known limitations and skipped extras,
    - what the next spec will need.
 
    Update `docs/specs-progress.md` and `docs/CHANGELOG.md`.
-7. **Stop.** Don't start the next spec until you are asked.
+9. **Git.** One branch per spec (`spec/NN-short-name`), merged into `main`
+   through a pull request with green CI.
+10. **Stop.** Don't start the next spec until you are asked.
 
 ## 3. Technology stack (decided; change only via ADR)
 
 | Layer | Choice | Why |
 |---|---|---|
-| Backend language | **PHP 8.3+** (`declare(strict_types=1)` everywhere) | Required: PHP |
-| Backend framework | **Laravel 12.x** (or the newest supported major) | Built-in CSRF, hashing, encryption, validation, rate limiting, queues and migrations reduce security risk |
-| Auth | **Laravel Sanctum (SPA cookie mode)** + Laravel Fortify (headless) or equivalent | Server-side sessions in HttpOnly cookies; no tokens in localStorage |
-| Database | **MySQL 8.0** (Amazon RDS) | Free-tier eligible, mature, works well with PHP |
+| Backend language | **PHP 8.4** (`declare(strict_types=1)` everywhere) | Required: PHP; security support to the end of 2028 |
+| Backend framework | **Laravel 13** | Built-in CSRF, hashing, encryption, validation, rate limiting, queues and migrations reduce security risk |
+| Auth | **Laravel Sanctum (SPA cookie mode)** over database sessions. **No Fortify**: login, MFA, reset and step-up are the Identity module's own services; TOTP (RFC 6238) and Base32 are written in-house | Server-side sessions in HttpOnly cookies; no tokens in localStorage; hashed recovery codes, replay protection and lockout rules that Fortify lacks |
+| Database | **MySQL 8.4 LTS** (Amazon RDS) | Standard RDS support until 2029, no Extended Support charges |
 | Frontend | **Plain JavaScript (ES2022 modules)**, Web Components (light DOM), **Vite** build | Required: JavaScript; no framework lock-in, small bundles |
 | JS type safety | JSDoc + `// @ts-check`, checked with `tsc --noEmit` (no TS source) | Catch errors without leaving JS |
-| Tests | Pest (PHP), Vitest (JS), Playwright (E2E) | |
-| Quality gates | Larastan level 8+, Deptrac (module boundaries), Laravel Pint, ESLint, Prettier, Semgrep, Gitleaks, `composer audit`, `npm audit` | |
-| Local dev | Docker Compose: nginx, php-fpm, mysql, mailpit, minio (S3 stand-in) | Same shape as production |
-| Cloud | **AWS free tier**: EC2 t3.micro, RDS db.t3/t4g.micro, S3, CloudFront, ACM, SSM Parameter Store, CloudWatch, CloudTrail | See spec 13 |
-| IaC / CI | Terraform, GitHub Actions with AWS OIDC (no long-lived keys) | |
+| Tests | Pest (PHP, with arch tests), Vitest + happy-dom (JS), Playwright + `@axe-core/playwright` (E2E and accessibility) | |
+| Quality gates | Larastan level 8+, Deptrac (module boundaries), Laravel Pint, ESLint, Prettier, Spectral, Semgrep, Gitleaks, `composer audit`, `npm audit`, OWASP ZAP baseline | |
+| Local dev | Docker Compose: nginx (TLS), php-fpm 8.4 (OPcache, GD, zip), `queue` worker, `scheduler`, MySQL 8.4, Mailpit, MinIO (`cgr.dev/chainguard/minio`, pinned by digest), node, playwright | Same shape as production |
+| Cloud | **AWS**, region `ap-southeast-1`: EC2 t3.micro, RDS db.t4g.micro, S3, SES, SSM Parameter Store, CloudWatch, CloudTrail, Budgets. Edge: CloudFront + ACM, or the Cloudflare proxy while CloudFront is unavailable on the account | See spec 13 |
+| IaC / CI | Terraform ≥ 1.11, GitHub Actions with AWS OIDC (no long-lived keys) | |
+
+**Approved additions beyond the list above** (each recorded in an ADR):
+
+| Addition | Kind | Used for |
+|---|---|---|
+| `symfony/uid` | composer | ULID generation |
+| `league/flysystem-aws-s3-v3` | composer | Laravel's S3 disk (MinIO locally, S3 in AWS) |
+| `league/commonmark` | composer | Privacy notice Markdown (`html_input: escape`, `allow_unsafe_links: false`) |
+| `symfony/yaml` | composer (dev) | `api:drift` parses `docs/openapi.yaml` |
+| PHP GD (JPEG, PNG, WebP) and zip extensions | PHP extensions | Image re-encoding (VAL-05); AES-256 ZIPs for DSAR bundles |
+| `uqr` | npm | QR matrix for MFA enrolment, drawn in the browser |
+| `@axe-core/playwright`, `happy-dom` | npm dev | Accessibility checks in e2e; DOM for Vitest |
+| Inter and JetBrains Mono (woff2, SIL OFL), Lucide icon paths (ISC) | self-hosted assets | Design-system fonts and icons without third-party requests |
+| SecLists 100k common-passwords list (12–128 char entries) | data file | AUTH-02 offline breached-password check |
+
+Written in-house instead of adding packages: the JS ULID generator, the
+bundle-size budget check, the route-vs-OpenAPI drift check, the schema linter,
+the seeded property-test generators and the dependency-free SVG charts.
 
 ## 4. Global conventions (apply everywhere)
 
@@ -93,6 +120,7 @@ current spec.
   line, then sum the rounded lines, so documents always add up exactly.
 - **No floating point anywhere in money math**, in PHP or JS. JS uses `Number`
   only while values stay below `Number.MAX_SAFE_INTEGER`; otherwise `BigInt`.
+  Overflow throws instead of returning an imprecise result.
 - **Display:** `₱1,234.50` via `Intl.NumberFormat('en-PH', {style:'currency', currency:'PHP'})`.
   Rates display as percentages.
 - **Shared fixtures:** the same calculation fixtures (`shared/fixtures/**.json`)
@@ -100,43 +128,64 @@ current spec.
 
 **Identifiers, time and naming**
 - Public IDs are **ULIDs**. Never expose auto-increment IDs in the API.
-- Store timestamps in **UTC**; display in `Asia/Manila`. Dates are ISO 8601.
+- Store timestamps in **UTC**; display in the company time zone (Settings,
+  default `Asia/Manila`). Business days for reports are Manila calendar dates.
+  Dates are ISO 8601.
 - Naming:
   - DB and JSON: `snake_case`
   - PHP classes: `PascalCase`
   - JS variables: `camelCase`
   - JS files: `kebab-case.js`
-  - custom elements: `app-*`
+  - custom elements: `app-*`; the shared POS components are `pos-*`
 - DB tables are prefixed by their owning module (`iam_`, `hr_`, `pay_`, `cat_`,
   `pos_`, `aud_`, `sys_`, `prv_`, `rpt_`).
+
+**Names from configuration**
+- `{{APP_NAME}}` (`APP_NAME` / `VITE_APP_NAME`, default `OmniProduct`),
+  `{{COMPANY_NAME}}` (`COMPANY_NAME`), `{{APP_DOMAIN}}` (`APP_DOMAIN`) and
+  `{{MEDIA_CDN}}` (`MEDIA_CDN`) come from the environment, with synthetic
+  defaults. Infrastructure identifiers (Terraform tags, state bucket, npm
+  package) use `erp-lite`.
+
+**UI (every page)**
+- Responsive from **320 px** to large desktop, mobile-first, built from the
+  design-system tokens (`design-system/pos-design-system.html`). Touch, mouse
+  and keyboard all work. The POS is optimised for tablets.
+- **WCAG 2.2 AA**, and every interactive element at least **44 × 44 px**.
+- Wide tables become cards or scroll inside their container; the page never
+  scrolls sideways.
+- Light, dark and system themes.
 
 **Language and copy**
 - UI language is English. Error messages are plain and actionable and never leak
   internals.
 
-## 5. Page map (what the user asked for, plus additions)
+**Data**
+- Synthetic data only outside production. No secrets in the repository.
+
+## 5. Page map
 
 | Page | Spec |
 |---|---|
-| Login (+ MFA challenge, forgot/reset password) | 05 |
-| User Accounts (create/edit accounts, roles, terminals) | 05 (terminals linked in 08) |
-| My Account (profile, password, MFA, sessions) *(added)* | 05 |
-| Admin dashboard and app shell | 06 (widgets in 11) |
-| Settings: company, security policy, privacy *(added)* | 06 |
-| Audit Log viewer *(added: ISO/SOC evidence)* | 06 |
-| Employee Registration | 07 |
-| Company Employee List (directory) | 07 |
-| Departments and Positions *(added)* | 07 |
-| POS Builder: profiles, subpages, products, bundles, discounts, terminals | 08 |
-| **POS page** (dynamic per profile, with subpages) | 09 |
-| Shift / Cash Drawer and Z-reading *(added: cash accountability)* | 09 |
+| Login (+ MFA challenge with "remember this device", forced password change, MFA enrolment, forgot/reset password) | 05 |
+| User Accounts (create/edit accounts, roles, linked employee, one-time password reset, terminals) | 05 (employee link 07, terminals 08) |
+| My Account (profile and picture, password, MFA, sessions, security activity) | 05 |
+| App shell and dashboard | 06 (widgets in 11) |
+| Settings: regional, security policy, privacy notice and DPO, POS, payroll | 06 (POS tab 09, payroll tab 10) |
+| Audit Log viewer | 06 |
+| Employee Registration, Profile and Directory | 07 |
+| Departments and Positions | 07 |
+| "View as" (read-only view of another user's screens) | 07 (needs 05 and 06) |
+| POS admin: profiles and builder, products, discounts, terminals, terminal preview | 08 |
+| **POS register** (dynamic per profile, with subpages) | 09 |
+| Shift / cash drawer and X/Z readings | 09 |
 | Payroll (pay runs, entries, approval, payslips) | 10 |
-| Payroll Rule Sets and Loans *(added)* | 10 |
-| My Payslips (employee self-service) *(added)* | 10 |
-| Employee Payroll List / Reports | 11 |
-| POS Sales List / Reports | 11 |
-| Access Review report *(added: ISO/SOC)* | 11 |
-| Privacy Center: DSAR, retention, incidents *(added: Data Privacy Act)* | 12 |
+| Payroll rule sets and loans/savings | 10 |
+| My Payslips (employee self-service) | 10 |
+| Reports hub: employee, payroll and sales reports; exports | 11 |
+| Access Review | 11 |
+| Privacy Center: DSARs, retention, legal holds, consents, acknowledgments, incidents | 12 |
+| Public privacy notice (`/privacy`) | 06 |
 | Error pages 401/403/404/419/429/500 | 04 |
 
 ## 6. Spec index and build order
@@ -151,9 +200,9 @@ current spec.
 | 04 | Foundation and walking skeleton | Build | 01, 01b, 02, 03 |
 | 05 | Identity and access: login, user accounts, my account | Build | 04 |
 | 06 | Admin shell, settings and audit viewer | Build | 05 |
-| 07 | Employees: registration, directory | Build | 06 |
-| 08 | POS catalog and builder | Build | 06 |
-| 09 | POS selling: POS page, shifts, receipts | Build | 08 (07 recommended) |
+| 07 | Employees: registration, directory, "view as" | Build | 06 |
+| 08 | POS catalog and builder | Build | 06 (07 for the terminal user rule) |
+| 09 | POS selling: register, shifts, receipts | Build | 08, 07 |
 | 10 | Payroll | Build | 07 |
 | 11 | Reports and dashboard | Build | 07, 09, 10 |
 | 12 | Privacy and compliance operations | Build | 11 |
@@ -161,9 +210,10 @@ current spec.
 | 14 | Performance, security testing and go-live | Build | all |
 | A | Legacy reference (old app behavior and bugs) | Reference | — |
 
-Specs 07 and 08 can be built in either order. Spec 13 can be built early for a
-deployed "walking skeleton". Note that the new AWS free plan is time-limited
-(see 13), so deploying early uses up free time.
+Specs 07 and 08 can be built in either order, but 08's rule that terminal users
+must be linked to an employee needs 07. Spec 13 can be built early for a
+deployed "walking skeleton". The AWS Free plan is time-limited (see 13), so
+deploying early uses up credits.
 
 ## 7. Glossary
 
@@ -171,12 +221,13 @@ deployed "walking skeleton". Note that the new AWS free plan is time-limited
 |---|---|
 | **POS profile** | One selling setup (e.g. "Food", "Books"): its own subpages, products, discounts, theme, receipt text |
 | **Subpage** | A tab inside a POS profile (e.g. "Meals", "Drinks", "Bundles") |
-| **Terminal** | A physical or logical till; assigned one or more POS profiles and cashiers |
+| **Terminal** | A physical or logical till; assigned one or more POS profiles and the accounts that operate it |
 | **Shift** | A cashier's session on a terminal, from opening float to cash count |
-| **Pay run** | Payroll for one pay period (cut-off) for a set of employees |
-| **Cut-off** | Semi-monthly period: 1st–15th, 16th–end of month |
+| **Pay run** | Payroll for one pay period (cut-off) for one payroll group |
+| **Cut-off** | Semi-monthly period: 1st–15th (`A`), 16th–end of month (`B`). Monthly groups have one period per month |
 | **Rule set** | A versioned, effective-dated bundle of statutory rates and tax tables |
 | **SoD** | Segregation of duties (e.g. preparer ≠ approver) |
+| **View as** | An administrator's read-only, masked view of the app as another (non-privileged) user |
 | **DSAR** | Data subject access request (Data Privacy Act rights) |
 | **PI / SPI** | Personal information / sensitive personal information (RA 10173) |
 
@@ -186,6 +237,6 @@ deployed "walking skeleton". Note that the new AWS free plan is time-limited
 Build Spec NN — <title>.
 Read 00-MASTER-PROMPT, 01, 01b, 02, 03, A (only if referenced), NN, and the "Provides"
 sections of the specs NN depends on. Follow the working agreement in 00 §2:
-plan first, then implement the full slice with tests, then report against the
-acceptance criteria, then stop.
+grill and record decisions as ADRs, plan, build the full slice test-first,
+review, report against the acceptance criteria, then stop.
 ```
