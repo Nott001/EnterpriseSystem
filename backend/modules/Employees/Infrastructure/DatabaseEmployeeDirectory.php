@@ -129,6 +129,23 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
             ->get()->map(fn (EmployeeRecord $e) => self::summary($e))->all());
     }
 
+    /** @return list<EmployeeSummary> */
+    public function employedDuringPayrollPeriod(string $group, \DateTimeImmutable $start, \DateTimeImmutable $end): array
+    {
+        $from = $start->format('Y-m-d');
+        $through = $end->format('Y-m-d');
+
+        return array_values(EmployeeRecord::query()->with(['department', 'position'])
+            ->whereNull('blocked_at')
+            ->where('payroll_group', $group)
+            ->where('date_hired', '<=', $through)
+            ->where(fn (Builder $w) => $w->where('status', EmployeeRecord::STATUS_ACTIVE)
+                ->orWhere(fn (Builder $separated) => $separated->where('status', EmployeeRecord::STATUS_SEPARATED)->where('date_separated', '>=', $from)))
+            ->where('status', '!=', 'anonymized')
+            ->orderBy('employee_no')
+            ->get()->map(fn (EmployeeRecord $e) => self::summary($e))->all());
+    }
+
     private static function date(mixed $value): string
     {
         return $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : substr((string) $value, 0, 10);

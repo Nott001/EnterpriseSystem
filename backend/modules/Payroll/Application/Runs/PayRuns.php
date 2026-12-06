@@ -139,10 +139,12 @@ final readonly class PayRuns
     private function addMissingEntries(RunRecord $run, PeriodRecord $period): int
     {
         $eligible = [];
-        foreach ([$period->start_date, $period->end_date] as $date) {
-            foreach ($this->employees->activeInPayrollGroup($period->payroll_group, new \DateTimeImmutable($date)) as $employee) {
-                $eligible[$employee->ulid] = $employee;
-            }
+        foreach ($this->employees->employedDuringPayrollPeriod(
+            $period->payroll_group,
+            new \DateTimeImmutable($period->start_date),
+            new \DateTimeImmutable($period->end_date),
+        ) as $employee) {
+            $eligible[$employee->ulid] = $employee;
         }
         $present = array_flip(EntryRecord::query()->where('run_id', $run->id)->pluck('employee_ulid')->all());
         $missing = array_diff_key($eligible, $present);

@@ -65,8 +65,6 @@ final readonly class Refunds
                 throw new DomainRuleViolation('REFUND_WINDOW_EXPIRED', "Refunds are allowed up to {$days} day(s) after the sale.");
             }
             $shift = ShiftRecord::query()->where('terminal_ulid', $terminal->id)->where('status', 'open')->sharedLock()->first() ?? throw SalesErrors::noOpenShift();
-            $this->assertMethod($locked, $method, $referenceNo);
-
             $saleLines = DB::table('pos_sale_lines')->where('sale_id', $locked->id)->lockForUpdate()->get()->keyBy('line_no');
             $refunded = DB::table('pos_refund_lines as rl')->join('pos_sale_lines as l', 'l.id', '=', 'rl.sale_line_id')->where('l.sale_id', $locked->id)
                 ->groupBy('rl.sale_line_id')->selectRaw('rl.sale_line_id, SUM(rl.amount_centavos) AS amount')->pluck('amount', 'sale_line_id');
@@ -85,6 +83,7 @@ final readonly class Refunds
             if ($total < 1) {
                 throw SalesErrors::field('VALIDATION_FAILED', 'lines', 'These lines have nothing left to refund.');
             }
+            $this->assertMethod($locked, $method, $referenceNo, $total);
             $supervisor = $this->authorizations->consume($authorizationUlid, 'refund', 'sale', $locked->id, $terminal->id);
             $at = $now->format('Y-m-d H:i:s.u');
             $user = $this->session->user();
@@ -130,16 +129,21 @@ final readonly class Refunds
         });
     }
 
-    private function assertMethod(SaleRecord $sale, string $method, ?string $referenceNo): void
+    private function assertMethod(SaleRecord $sale, string $method, ?string $referenceNo, int $amount): void
     {
         if ($method === 'CASH') {
             return;
         }
-        if (! DB::table('pos_payments')->where('sale_id', $sale->id)->where('method', $method)->exists()) {
+        $paidByMethod = (int) DB::table('pos_payments')->where('sale_id', $sale->id)->where('method', $method)->sum('amount_centavos');
+        if ($paidByMethod === 0) {
             throw SalesErrors::field('VALIDATION_FAILED', 'method', 'Refund in cash or with a method the customer paid with.');
         }
         if ($referenceNo === null) {
             throw SalesErrors::field('VALIDATION_FAILED', 'reference_no', 'Enter the reference of the card or e-wallet refund.');
+        }
+        $alreadyRefunded = (int) DB::table('pos_refunds')->where('sale_id', $sale->id)->where('method', $method)->sum('amount_centavos');
+        if ($alreadyRefunded + $amount > $paidByMethod) {
+            throw SalesErrors::field('REFUND_EXCEEDS_METHOD_PAID', 'method', 'The refund is more than the amount originally paid with this method. Choose cash or another eligible method.');
         }
     }
 }

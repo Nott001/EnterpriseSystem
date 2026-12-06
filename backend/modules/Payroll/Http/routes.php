@@ -29,7 +29,7 @@ Route::name('payroll.')->prefix('payroll')->group(function () use ($ulid, $rules
     Route::get('payslips/{payslip}', [PayslipsController::class, 'show'])->where('payslip', $ulid)
         ->middleware('permission:payroll.prepare|payroll.approve|reports.payroll|self.payslips')->name('payslips.show');
     Route::get('loans', [LoansController::class, 'index'])->middleware($prepare)->name('loans.index');
-    Route::post('loans', [LoansController::class, 'store'])->middleware($prepare)->name('loans.store');
+    Route::post('loans', [LoansController::class, 'store'])->middleware([$prepare, 'idempotent'])->name('loans.store');
     Route::get('loans/{loan}', [LoansController::class, 'show'])->where('loan', $ulid)->middleware($prepare)->name('loans.show');
     Route::patch('loans/{loan}', [LoansController::class, 'update'])->where('loan', $ulid)->middleware($prepare)->name('loans.update');
 

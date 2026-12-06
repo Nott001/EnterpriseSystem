@@ -347,11 +347,29 @@ export function createUserDetailPage(getDeps = identityDeps) {
               return;
             }
             try {
-              const result = await deps.api.patch(
-                path,
-                { employee_id: picker.value(), reason },
-                { ifMatch: etag ?? undefined },
-              );
+              const employeeId = picker.value();
+              const previousEmployeeId = user.employee_id ?? null;
+              let result;
+              try {
+                result = await deps.api.patch(
+                  path,
+                  { employee_id: employeeId, reason },
+                  { ifMatch: etag ?? undefined },
+                );
+              } catch (error) {
+                // The user ETag also covers fields edited in other cards. If those changed while this
+                // form was open, refresh the ETag and retry only when the employee link is still the
+                // value this form started from. A concurrent link change remains a real conflict.
+                if (!(error instanceof ApiError) || error.status !== 412) throw error;
+                const latest = await deps.api.get(path);
+                if ((latest.data.employee_id ?? null) !== previousEmployeeId) throw error;
+                update(latest.data, latest.etag);
+                result = await deps.api.patch(
+                  path,
+                  { employee_id: employeeId, reason },
+                  { ifMatch: etag ?? undefined },
+                );
+              }
               update(result.data, result.etag);
               binding.markClean();
               const message = picker.value()

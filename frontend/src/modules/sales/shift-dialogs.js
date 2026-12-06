@@ -4,6 +4,7 @@
  * (with Print, the 58/80 mm choice kept on this device).
  */
 import { html } from '../../core/html.js';
+import { newIdempotencyKey } from '../../core/idempotency.js';
 import { formatCentavos, parseMoney } from '../../core/money.js';
 import { field, posDialog } from '../../components/pos/pos-dialog.js';
 import { printReceipt, saveReceiptWidth, savedReceiptWidth } from '../../components/pos/pos-receipt.js';
@@ -19,6 +20,8 @@ const MAX_MOVEMENT = 1_000_000;
  * @param {any} shift
  */
 export function cashMovementDialog(api, shift) {
+  /** @type {{ body: string, key: string } | null} */
+  let pendingRequest = null;
   const fields = html`<fieldset class="stack stack--sm">
       <legend>Type</legend>
       <label class="pos-option"><input type="radio" name="type" value="paid_out" checked /> Cash out (paid-out)</label>
@@ -52,11 +55,17 @@ export function cashMovementDialog(api, shift) {
         return undefined;
       }
       const type = /** @type {HTMLInputElement} */ (form.querySelector('input[name="type"]:checked')).value;
-      const { data } = await api.post(`/pos/shifts/${encodeURIComponent(shift.id)}/cash-movements`, {
+      const body = {
         type,
         amount_centavos: amount,
         reason,
+      };
+      const serialized = JSON.stringify(body);
+      if (pendingRequest?.body !== serialized) pendingRequest = { body: serialized, key: newIdempotencyKey() };
+      const { data } = await api.post(`/pos/shifts/${encodeURIComponent(shift.id)}/cash-movements`, body, {
+        idempotencyKey: pendingRequest.key,
       });
+      pendingRequest = null;
       return data;
     },
   });

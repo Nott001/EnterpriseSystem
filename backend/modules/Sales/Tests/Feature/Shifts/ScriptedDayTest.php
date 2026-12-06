@@ -43,7 +43,7 @@ it('closes a scripted day with the right expected cash, variance and Z-reading',
         'lines' => [['line_no' => 1, 'qty' => 1]], 'method' => 'CASH', 'reason' => 'Cold fries', 'authorization_id' => $auth,
     ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()->assertJsonPath('data.amount_centavos', 5_000);
     // Paid-out ₱150.00.
-    $this->postJson("/api/v1/pos/shifts/{$shift}/cash-movements", ['type' => 'paid_out', 'amount_centavos' => 15_000, 'reason' => 'Ice delivery'])
+    $this->postJson("/api/v1/pos/shifts/{$shift}/cash-movements", ['type' => 'paid_out', 'amount_centavos' => 15_000, 'reason' => 'Ice delivery'], ['Idempotency-Key' => (string) Str::uuid()])
         ->assertCreated();
 
     // ₱2,000.00 + cash kept (112 + 100 + 162 + 62) − refund 50 − paid-out 150 = ₱2,236.00.
