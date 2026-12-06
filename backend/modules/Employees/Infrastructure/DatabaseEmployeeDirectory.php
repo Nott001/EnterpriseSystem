@@ -129,6 +129,7 @@ final class DatabaseEmployeeDirectory implements EmployeeDirectory
             ->get()->map(fn (EmployeeRecord $e) => self::summary($e))->all());
     }
 
+    /** @return list<EmployeeSummary> */
     public function employedDuringPayrollPeriod(string $group, \DateTimeImmutable $start, \DateTimeImmutable $end): array
     {
         $from = $start->format('Y-m-d');

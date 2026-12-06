@@ -29,7 +29,10 @@ interface EmployeeDirectory
      */
     public function activeInPayrollGroup(string $group, \DateTimeImmutable $asOf): array;
 
-    /** Employees in the payroll group who were employed at any point in the inclusive date range. */
+    /** Employees in the payroll group who were employed at any point in the inclusive date range.
+     *
+     * @return list<EmployeeSummary>
+     */
     public function employedDuringPayrollPeriod(string $group, \DateTimeImmutable $start, \DateTimeImmutable $end): array;
 
     /**
