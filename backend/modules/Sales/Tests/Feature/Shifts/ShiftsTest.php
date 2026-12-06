@@ -64,17 +64,17 @@ it('records paid-in and paid-out on the cashier\'s own shift only, with a reason
     $id = $this->openShift(100_000)->json('data.id');
     $url = "/api/v1/pos/shifts/{$id}/cash-movements";
 
-    $this->postJson($url, ['type' => 'paid_in', 'amount_centavos' => 50_000, 'reason' => 'Change fund top-up'])->assertCreated()
+    $this->postJson($url, ['type' => 'paid_in', 'amount_centavos' => 50_000, 'reason' => 'Change fund top-up'], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()
         ->assertJsonPath('data.cash.expected_centavos', 150_000);
-    $this->postJson($url, ['type' => 'paid_out', 'amount_centavos' => 20_000, 'reason' => 'Ice delivery'])->assertCreated()
+    $this->postJson($url, ['type' => 'paid_out', 'amount_centavos' => 20_000, 'reason' => 'Ice delivery'], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()
         ->assertJsonPath('data.cash.expected_centavos', 130_000)->assertJsonPath('data.cash.paid_out', 20_000);
-    $this->postJson($url, ['type' => 'paid_out', 'amount_centavos' => 1_000_001, 'reason' => 'Too much'])->assertStatus(422);
-    $this->postJson($url, ['type' => 'sale_in', 'amount_centavos' => 100, 'reason' => 'Sneaky'])->assertStatus(422);
-    $this->postJson($url, ['type' => 'paid_in', 'amount_centavos' => 100, 'reason' => 'card 4111 1111 1111 1111'])->assertStatus(422)
+    $this->postJson($url, ['type' => 'paid_out', 'amount_centavos' => 1_000_001, 'reason' => 'Too much'], ['Idempotency-Key' => (string) Str::uuid()])->assertStatus(422);
+    $this->postJson($url, ['type' => 'sale_in', 'amount_centavos' => 100, 'reason' => 'Sneaky'], ['Idempotency-Key' => (string) Str::uuid()])->assertStatus(422);
+    $this->postJson($url, ['type' => 'paid_in', 'amount_centavos' => 100, 'reason' => 'card 4111 1111 1111 1111'], ['Idempotency-Key' => (string) Str::uuid()])->assertStatus(422)
         ->assertJsonPath('code', 'PAN_DETECTED');
 
     $this->atTerminal($this->other, $this->t01['id']);
-    $this->postJson($url, ['type' => 'paid_in', 'amount_centavos' => 100, 'reason' => 'Not mine'])->assertForbidden();
+    $this->postJson($url, ['type' => 'paid_in', 'amount_centavos' => 100, 'reason' => 'Not mine'], ['Idempotency-Key' => (string) Str::uuid()])->assertForbidden();
     expect(DB::table('aud_logs')->whereIn('action', ['pos.cash.paid_in', 'pos.cash.paid_out'])->count())->toBe(2);
 });
 
@@ -88,7 +88,7 @@ it('takes X-readings for the cashier or a supervisor, and hides other terminals\
         ->assertJsonPath('data.type', 'X')->assertJsonPath('data.data.receipts.count', 0)
         ->assertJsonPath('data.data.cash.expected_centavos', 100_000)->assertJsonPath('data.cashier_name', 'Cash Two');
     $this->postJson("/api/v1/pos/shifts/{$t02Shift}/x-reading")->assertNotFound()->assertJsonPath('code', 'SHIFT_NOT_FOUND');
-    $this->postJson("/api/v1/pos/shifts/{$t02Shift}/cash-movements", ['type' => 'paid_in', 'amount_centavos' => 1, 'reason' => 'Other till'])->assertNotFound();
+    $this->postJson("/api/v1/pos/shifts/{$t02Shift}/cash-movements", ['type' => 'paid_in', 'amount_centavos' => 1, 'reason' => 'Other till'], ['Idempotency-Key' => (string) Str::uuid()])->assertNotFound();
 
     $this->atTerminal($this->supervisor, $this->t01['id']);
     $this->postJson("/api/v1/pos/shifts/{$id}/x-reading")->assertCreated();
