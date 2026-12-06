@@ -15,6 +15,7 @@ import { getAppContext } from '../auth/context.js';
  * @property {(path: string) => unknown} navigate
  * @property {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null} storage Where the cart survives a reload.
  * @property {() => boolean} online
+ * @property {() => URLSearchParams} [search] The address bar query; tests pass their own.
  */
 
 /** @typedef {() => RegisterDeps} GetRegisterDeps */
@@ -28,6 +29,7 @@ export function registerDeps() {
     navigate: (path) => navigate(path),
     storage: sessionStorageOrNull(),
     online: () => navigator.onLine,
+    search: () => new URLSearchParams(window.location.search),
   };
 }
 

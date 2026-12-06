@@ -13,6 +13,7 @@ import { getAppContext } from '../auth/context.js';
  * @property {ApiClient} api
  * @property {{ can: (code: string) => boolean }} session `a|b` means either.
  * @property {(path: string) => unknown} [navigate]
+ * @property {(path: string) => void} [reloadTo] A full page load ("view as" starts fresh); tests stub it.
  */
 
 /** @typedef {() => PosAdminDeps} GetPosAdminDeps */
@@ -20,7 +21,12 @@ import { getAppContext } from '../auth/context.js';
 /** @type {GetPosAdminDeps} */
 export function posAdminDeps() {
   const { api, navigate } = getAppContext();
-  return { api, session, navigate: (path) => navigate(path) };
+  return {
+    api,
+    session,
+    navigate: (path) => navigate(path),
+    reloadTo: (path) => window.location.assign(path),
+  };
 }
 
 /**

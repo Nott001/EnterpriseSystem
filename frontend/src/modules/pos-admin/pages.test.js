@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDiscountsPage } from './discounts-page.js';
 import { createProductsPage } from './products-page.js';
 import { createProfilesPage } from './profiles-page.js';
@@ -6,15 +6,25 @@ import { registerPosAdmin, terminalsSection } from './register.js';
 import { createTerminalsPage } from './terminals-page.js';
 import { parsePercent, percentText, tileFromPlacement } from './shared.js';
 import { navRegistry } from '../../core/nav-registry.js';
-import { ADMIN, AUDITOR, buttonNamed, fakeBackend, flush, sampleProfile, typeInto } from './test-support.js';
+import {
+  ADMIN,
+  AUDITOR,
+  buttonNamed,
+  fakeBackend,
+  flush,
+  posSession,
+  sampleProfile,
+  typeInto,
+} from './test-support.js';
 
 async function render(factory, handlers, session = ADMIN, params = {}) {
   const backend = fakeBackend(handlers);
+  const reloadTo = vi.fn();
   const container = document.createElement('div');
   document.body.append(container);
-  await factory(() => ({ api: backend.api, session })).render(container, params);
+  await factory(() => ({ api: backend.api, session, reloadTo })).render(container, params);
   await flush();
-  return { container, calls: backend.calls };
+  return { container, calls: backend.calls, reloadTo };
 }
 
 describe('profiles page', () => {
@@ -71,6 +81,38 @@ describe('discounts page', () => {
 
 describe('terminals page', () => {
   beforeEach(() => document.body.replaceChildren());
+
+  it('opens the register as an assigned cashier in a read-only view', async () => {
+    const terminal = {
+      id: '01KB0TE0000000000000000001',
+      code: 'T01',
+      name: 'Front',
+      location: null,
+      active: true,
+      profiles: [],
+      users: [{ id: '01KB0US0000000000000000001', display_name: 'Cara Cashier' }],
+      etag: '"t1"',
+    };
+    const { container, calls, reloadTo } = await render(
+      createTerminalsPage,
+      {
+        'GET /catalog/terminals': { body: { data: [terminal] } },
+        'POST /users/01KB0US0000000000000000001/view-as': { body: { data: {} } },
+      },
+      posSession(['catalog.read', 'catalog.manage', 'users.view_as']),
+    );
+
+    container.querySelector('[data-action="view-as"]').click();
+    await flush();
+    const dialog = document.querySelector('app-modal');
+    expect(dialog.textContent).toContain('Cara Cashier');
+    /** @type {HTMLInputElement} */ (dialog.querySelector('input[name="user"]')).checked = true;
+    buttonNamed(dialog, 'Open cashier view').click();
+    await flush();
+
+    expect(calls.find((c) => c.method === 'POST')?.path).toBe('/users/01KB0US0000000000000000001/view-as');
+    expect(reloadTo).toHaveBeenCalledWith(`/pos?terminal=${terminal.id}`);
+  });
 
   it('assigns profiles with exactly one default', async () => {
     const terminal = {

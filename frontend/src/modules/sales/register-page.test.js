@@ -98,7 +98,7 @@ let current = null;
 
 async function renderRegister(
   handlers = {},
-  { storage = memoryStorage(), online = true, permissions = ['pos.sell'] } = {},
+  { storage = memoryStorage(), online = true, permissions = ['pos.sell'], search = () => new URLSearchParams() } = {},
 ) {
   const backend = fakeBackend({
     'GET /pos/context': { body: { data: selling } },
@@ -116,6 +116,7 @@ async function renderRegister(
     navigate: () => undefined,
     storage,
     online: () => online,
+    search,
   }));
   current = page;
   await page.render(container, {});
@@ -165,6 +166,21 @@ describe('POS register page (spec 09 §8)', () => {
     /** @type {HTMLButtonElement} */ (container.querySelector(`[data-terminal="${T2.id}"]`)).click();
     await flush();
     expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ terminal_id: T2.id });
+    expect(container.querySelector('pos-shift-open')).not.toBeNull();
+  });
+
+  it('binds the terminal named in ?terminal= once, for the cashier view from the terminal list', async () => {
+    const { container, calls } = await renderRegister(
+      {
+        'POST /pos/context/terminal': {
+          body: { data: { terminals: [T1, T2], terminal: T2, shift: null, own_shift: null } },
+        },
+      },
+      { search: () => new URLSearchParams({ terminal: T2.id }) },
+    );
+
+    expect(calls.find((c) => c.path === '/pos/context/terminal')?.body).toEqual({ terminal_id: T2.id });
+    expect(calls.some((c) => c.path === '/pos/context')).toBe(false);
     expect(container.querySelector('pos-shift-open')).not.toBeNull();
   });
 

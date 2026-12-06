@@ -122,6 +122,8 @@ export function createRegisterPage(getDeps = registerDeps) {
         const u = deps.session.user();
         return u ? { id: u.id, name: u.display_name } : null;
       };
+      // "View as a cashier" on a terminal opens /pos?terminal=<id>; bind it once before the first context load.
+      let pendingTerminal = deps.search?.().get('terminal') ?? null;
       const canSell = deps.session.can('pos.sell');
       const ownShift = () => Boolean(state.context?.shift && state.context.shift.cashier?.id === user()?.id);
 
@@ -174,7 +176,11 @@ export function createRegisterPage(getDeps = registerDeps) {
       // ----- Loading -----
 
       async function loadContext() {
-        const { data } = await request(() => api.get('/pos/context'));
+        const requested = pendingTerminal;
+        pendingTerminal = null;
+        const { data } = requested
+          ? await request(() => api.post('/pos/context/terminal', { terminal_id: requested }))
+          : await request(() => api.get('/pos/context'));
         state.context = data;
         renderHeader();
         if (!data.terminal) return renderTerminalPicker();

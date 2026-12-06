@@ -13,6 +13,13 @@ describe('view as', () => {
     expect(go).toHaveBeenCalledWith('/');
   });
 
+  it('can open another page, such as a terminal-bound register', async () => {
+    const api = { post: vi.fn().mockResolvedValue({}), del: vi.fn() };
+    const go = vi.fn();
+    await startViewAs(api, '01ABC', go, '/pos?terminal=01T');
+    expect(go).toHaveBeenCalledWith('/pos?terminal=01T');
+  });
+
   it('shows the read-only banner while viewing, and returns to the admin account', async () => {
     document.body.replaceChildren();
     const api = { post: vi.fn(), del: vi.fn().mockResolvedValue({}) };
