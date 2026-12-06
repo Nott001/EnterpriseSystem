@@ -21,7 +21,7 @@ Passwords hashed with **Argon2id** (Laravel `argon2id` driver; tune memory/time 
 
 ### AUTH-02
 
-Password policy (NIST 800-63B): 12–128 chars, all Unicode allowed, no composition rules, block the top 100k breached/common passwords (offline list), block passwords containing the username/email/name. **Optional:** HIBP k-anonymity range check (off by default; turning it on means calling an external service)
+Password policy (NIST 800-63B): 12–128 chars (the minimum is the setting `security.password_min_length`, 12–64), all Unicode allowed, no composition rules, block the top 100k breached/common passwords (offline list, compared case-insensitively after NFKC normalisation), block passwords containing the username/email/name. **Optional:** HIBP k-anonymity range check (off by default; turning it on means calling an external service)
 
 - Test: `backend/modules/Identity/Tests/Feature/Account/ChangePasswordTest.php` (6 tests)
 - Test: `backend/modules/Identity/Tests/Unit/PasswordPolicyTest.php` (7 tests)
@@ -34,7 +34,7 @@ Generic login failure message ("Invalid username or password"); same response ti
 
 ### AUTH-04
 
-Throttling: 5 failures in 15 min → lock 15 min; repeat → doubling up to 24 h; admin unlock; every lockout audited and alerted
+Throttling: 5 failures in 15 min (the setting `security.lockout_threshold`, 3–10) → lock 15 min; repeat → doubling up to 24 h; admin unlock; every lockout audited and alerted. Wrong passwords, wrong MFA codes at sign-in, failed step-up and failed supervisor authorizations at the till all count toward the same lockout
 
 - Test: `backend/modules/Identity/Tests/Database/Auth/LockoutRaceTest.php` (1 test)
 - Test: `backend/modules/Identity/Tests/Feature/Auth/LockoutTest.php` (6 tests)
@@ -42,7 +42,7 @@ Throttling: 5 failures in 15 min → lock 15 min; repeat → doubling up to 24 h
 
 ### AUTH-05
 
-**MFA (TOTP, RFC 6238)** required for Super Admin, Administrator, IT Admin, HR, Payroll Officer, Payroll Approver, Auditor; optional for others. 10 single-use recovery codes, stored hashed. MFA secrets stored encrypted
+**MFA (TOTP, RFC 6238)** required for Super Admin, Administrator, HR Officer and Accounting; optional for Cashier and Employee unless the setting `security.mfa_extra_roles` requires it. 10 single-use recovery codes, stored hashed. MFA secrets stored encrypted. A browser may be remembered for 30 days after a successful MFA step (an HttpOnly, Secure, SameSite=Strict, host-only `__Host-trusted_device` cookie whose token is stored only as a SHA-256 hash); the password is still checked, and trusted devices are revoked whenever the user's sessions are ended or MFA is removed
 
 - Test: `backend/modules/Identity/Tests/Feature/Account/MfaEnrollmentTest.php` (13 tests)
 - Test: `backend/modules/Identity/Tests/Feature/Auth/MfaVerifyTest.php` (10 tests)
@@ -58,13 +58,13 @@ Password reset: single-use token, stored hashed, 60 min expiry, same response wh
 
 ### AUTH-07
 
-**Step-up re-auth** (password or TOTP, valid 10 min) before sensitive actions: revealing SPI, exporting data, changing roles, approving/releasing payroll, changing settings, voids/refunds (supervisor)
+**Step-up re-auth** (password or TOTP, valid 10 min) before sensitive actions: revealing SPI, exporting data, changing roles, resetting MFA, issuing a temporary sign-in password to a user, approving or releasing payroll, changing settings, publishing a POS profile, closing a shift, signing off an access review, privacy operations. Voids, refunds and cash variances need a separate supervisor authorization at the till
 
 - Test: `backend/modules/Identity/Tests/Feature/Auth/ReauthTest.php` (8 tests)
 
 ### AUTH-08
 
-No default accounts or passwords. The first Super Admin is created by CLI command with a forced password change and MFA enrollment
+No default accounts or passwords. The first Super Admin is created by CLI command, which prints a generated one-time password once, with a forced password change and MFA enrollment. Initial and admin-reset passwords are generated, shown once and never stored in clear
 
 - Test: `backend/modules/Identity/Tests/Feature/Auth/CreateSuperAdminCommandTest.php` (6 tests)
 
@@ -88,7 +88,7 @@ Session ID regenerated on login, privilege change and MFA completion; invalidate
 
 ### SESS-03
 
-Idle timeout 15 min (Cashier role configurable up to 30 min), absolute timeout 12 h; both configurable within safe bounds in Settings
+Idle timeout 15 min (Cashier role configurable up to 30 min), absolute timeout 12 h; configurable within safe bounds in Settings (`security.idle_minutes` 5–30, `security.cashier_idle_minutes` 5–30, `security.absolute_hours` 1–12)
 
 - Test: `backend/modules/Identity/Tests/Feature/Auth/SessionTimeoutTest.php` (5 tests)
 
@@ -141,7 +141,7 @@ OWASP: ASVS V8 (authorization); Top10 A01; API1, API3, API5 · ISO 27001: A.5.15
 
 ### AC-05
 
-**Segregation of duties:** pay run preparer ≠ approver; a supervisor can't authorize voids/refunds on their own sales; a user can't change their own roles; granting privileged roles needs Super Admin plus a reason
+**Segregation of duties:** a pay run's approver and releaser must differ from its creator, its submitter and everyone who edited an entry, and nobody edits their own pay entry; the person authorizing a void or refund can't be the sale's cashier; a user can't change their own roles, status or employee link; granting privileged roles needs Super Admin plus a reason; a reviewer can't decide their own access-review item
 
 - Test: `backend/modules/Identity/Tests/Feature/Auth/SupervisorCheckTest.php` (5 tests)
 - Test: `backend/modules/Payroll/Tests/Feature/Runs/RunsPart2Test.php` (12 tests)
@@ -155,7 +155,7 @@ Function-level authorization (BFLA): admin endpoints live under the same API but
 
 ### AC-07
 
-Quarterly **access review** report and sign-off (spec 11/12)
+**Access review** report and sign-off at least every 90 days (spec 11)
 
 - Test: `backend/modules/Reporting/Tests/Feature/AccessReviewsTest.php` (4 tests)
 - Test: `backend/modules/Reporting/Tests/Unit/AccessReviewTest.php` (3 tests)
@@ -224,7 +224,7 @@ Business-flow abuse limits: rate limits (02 §6), quantity/amount sanity bounds 
 
 ### VAL-09
 
-No SSRF surface: the server never fetches user-supplied URLs; outbound calls go only to an allow-list (SES, optional HIBP)
+No SSRF surface: the server never fetches user-supplied URLs; outbound calls go only to an allow-list (SES, S3, SSM, optional HIBP)
 
 - Manual evidence: `docs/security/policies/information-security.md` (owner: Tech lead) — No outbound fetch of user URLs; Semgrep SSRF rules
 
@@ -234,7 +234,7 @@ OWASP: ASVS V11, V12; Top10 A02 · ISO 27001: A.8.24 · SOC 2: CC6.1, CC6.7, C1.
 
 ### CRY-01
 
-TLS 1.2+ everywhere: browser↔CloudFront (ACM cert), CloudFront↔origin (HTTPS, Let's Encrypt on origin), app↔RDS (`require_secure_transport=ON`, CA bundle verified)
+TLS 1.2+ everywhere: browser↔edge (CloudFront with an ACM certificate, or the Cloudflare proxy in "Full (strict)" mode), edge↔origin (HTTPS, Let's Encrypt on the origin), app↔RDS (`require_secure_transport=ON`, CA bundle verified)
 
 - Manual evidence: `infra/terraform/modules/cdn/main.tf` (owner: IT Admin) — TLS 1.2+ viewer policy and HTTPS-only origin
 
@@ -305,7 +305,7 @@ Application logs are structured JSON with `trace_id`, contain **no PII, secrets,
 
 ### LOG-05
 
-Alerts (CloudWatch → SNS email): repeated lockouts, Super Admin login, 5xx spike, audit chain verify failure, budget threshold, disk/CPU/RDS storage thresholds
+Alerts (CloudWatch → SNS email): repeated lockouts, Super Admin login, 5xx spike, audit chain verify failure, reporting reconciliation mismatch, retention job failure, breach notification reminders, origin certificate renewal failure, budget threshold, disk/CPU/RDS storage thresholds. The app writes `alert`-level log records with a stable `security_alert` code and no personal data; metric filters turn them into alarms
 
 - Test: `backend/modules/Identity/Tests/Feature/Auth/SuperAdminLoginAlertTest.php` (2 tests)
 - Test: `backend/modules/Privacy/Tests/Feature/Incidents/IncidentRegisterTest.php` (9 tests)
@@ -435,7 +435,7 @@ EC2: no SSH (port 22 closed); admin access via **SSM Session Manager**; IMDSv2 r
 
 ### INF-03
 
-Origin accepts 443 only from the **CloudFront managed prefix list**
+Origin accepts 443 only from the edge: the **CloudFront managed prefix list**, or Cloudflare's published IPv4 ranges while the Cloudflare edge is used; nginx also requires the secret `X-Origin-Verify` header
 
 - Manual evidence: `infra/terraform/modules/network/main.tf` (owner: IT Admin) — 443 only from the CloudFront managed prefix list
 
@@ -447,7 +447,7 @@ IAM least privilege: instance role limited to its S3 prefixes, SSM parameter pat
 
 ### INF-05
 
-Backups: RDS automated backups (7 days, PITR) plus monthly manual snapshot; S3 versioning on media/backups; **quarterly restore test** documented
+Backups: RDS automated backups (7 days, PITR; the synthetic-data preview may use 1 day) plus a daily encrypted logical dump to the backups bucket and a monthly manual snapshot; S3 versioning on media/backups; **quarterly restore test** documented
 
 - Manual evidence: `docs/runbooks/restore.md` (owner: IT Admin)
 - Manual evidence: `docs/runbooks/restore-drill-log.md` (owner: IT Admin) — Quarterly restore drill
@@ -464,13 +464,13 @@ OWASP: Top10 A06, A08 · ISO 27001: A.8.8, A.8.25, A.8.29, A.8.31, A.8.32 · SOC
 
 ### SDLC-01
 
-Branch protection: PR + 1 review + green CI required to merge to `main`; no direct pushes; signed tags for releases
+Branch protection: pull request and all CI checks (up to date) required to merge to `main`, no force pushes, linear history, signed tags for releases. With a single developer, 0 approving reviews are required; the owner's explicit approval in the working session and the review notes posted on the PR are the compensating control
 
 - Manual evidence: `docs/runbooks/repo-settings.md` (owner: Tech lead) — Branch protection settings
 
 ### SDLC-02
 
-CI gates: tests, Larastan, Deptrac, ESLint, `tsc --noEmit`, Semgrep (OWASP rules), Gitleaks, `composer audit`, `npm audit --omit=dev` (fail on high/critical), OpenAPI drift check, OWASP ZAP baseline (from spec 13)
+CI gates: Pint, Larastan, Deptrac (plus an architecture canary that proves it fails), Pest with coverage, ESLint, Prettier, `tsc --noEmit`, Vitest, bundle budget, the Playwright matrix with axe-core, Semgrep (OWASP rules), Gitleaks, `composer audit`, `npm audit --omit=dev` (fail on high/critical), Spectral and the OpenAPI drift check, the migration round trip, the controls-matrix check, Terraform validate, tflint, checkov, ShellCheck, the host provisioning test and the OWASP ZAP baseline
 
 - Manual evidence: `.github/workflows/ci.yml` (owner: Tech lead)
 
@@ -488,7 +488,7 @@ Threat model per spec: each spec's report includes a short STRIDE table for its 
 
 ### SDLC-05
 
-Separate environments: local, staging (optional on the free tier: same instance with a separate DB/schema is **not** allowed for prod data — use seeded fake data only), production; **no real personal data outside production**
+Separate environments: local, test (a fresh database per CI run), a disposable `preview` environment on AWS with synthetic data only (`APP_ENV=staging`), and production in its own account; **no real personal data outside production**
 
 - Manual evidence: `infra/terraform/envs` (owner: IT Admin)
 

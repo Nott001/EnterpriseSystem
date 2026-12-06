@@ -28,13 +28,13 @@
 | ID | Control |
 |---|---|
 | AUTH-01 | Passwords hashed with **Argon2id** (Laravel `argon2id` driver; tune memory/time so hashing takes ≈ 250 ms on t3.micro) |
-| AUTH-02 | Password policy (NIST 800-63B): 12–128 chars, all Unicode allowed, no composition rules, block the top 100k breached/common passwords (offline list), block passwords containing the username/email/name. **Optional:** HIBP k-anonymity range check (off by default; turning it on means calling an external service) |
+| AUTH-02 | Password policy (NIST 800-63B): 12–128 chars (the minimum is the setting `security.password_min_length`, 12–64), all Unicode allowed, no composition rules, block the top 100k breached/common passwords (offline list, compared case-insensitively after NFKC normalisation), block passwords containing the username/email/name. **Optional:** HIBP k-anonymity range check (off by default; turning it on means calling an external service) |
 | AUTH-03 | Generic login failure message ("Invalid username or password"); same response time whether or not the user exists |
-| AUTH-04 | Throttling: 5 failures in 15 min → lock 15 min; repeat → doubling up to 24 h; admin unlock; every lockout audited and alerted |
-| AUTH-05 | **MFA (TOTP, RFC 6238)** required for Super Admin, Administrator, IT Admin, HR, Payroll Officer, Payroll Approver, Auditor; optional for others. 10 single-use recovery codes, stored hashed. MFA secrets stored encrypted |
+| AUTH-04 | Throttling: 5 failures in 15 min (the setting `security.lockout_threshold`, 3–10) → lock 15 min; repeat → doubling up to 24 h; admin unlock; every lockout audited and alerted. Wrong passwords, wrong MFA codes at sign-in, failed step-up and failed supervisor authorizations at the till all count toward the same lockout |
+| AUTH-05 | **MFA (TOTP, RFC 6238)** required for Super Admin, Administrator, HR Officer and Accounting; optional for Cashier and Employee unless the setting `security.mfa_extra_roles` requires it. 10 single-use recovery codes, stored hashed. MFA secrets stored encrypted. A browser may be remembered for 30 days after a successful MFA step (an HttpOnly, Secure, SameSite=Strict, host-only `__Host-trusted_device` cookie whose token is stored only as a SHA-256 hash); the password is still checked, and trusted devices are revoked whenever the user's sessions are ended or MFA is removed |
 | AUTH-06 | Password reset: single-use token, stored hashed, 60 min expiry, same response whether or not the account exists, all sessions revoked after reset, notification sent |
-| AUTH-07 | **Step-up re-auth** (password or TOTP, valid 10 min) before sensitive actions: revealing SPI, exporting data, changing roles, approving/releasing payroll, changing settings, voids/refunds (supervisor) |
-| AUTH-08 | No default accounts or passwords. The first Super Admin is created by CLI command with a forced password change and MFA enrollment |
+| AUTH-07 | **Step-up re-auth** (password or TOTP, valid 10 min) before sensitive actions: revealing SPI, exporting data, changing roles, resetting MFA, issuing a temporary sign-in password to a user, approving or releasing payroll, changing settings, publishing a POS profile, closing a shift, signing off an access review, privacy operations. Voids, refunds and cash variances need a separate supervisor authorization at the till |
+| AUTH-08 | No default accounts or passwords. The first Super Admin is created by CLI command, which prints a generated one-time password once, with a forced password change and MFA enrollment. Initial and admin-reset passwords are generated, shown once and never stored in clear |
 
 ## SESS — Sessions
 
@@ -42,7 +42,7 @@
 |---|---|
 | SESS-01 | Server-side sessions (database driver). Cookie `__Host-` prefixed, `Secure`, `HttpOnly`, `SameSite=Lax`, path `/` |
 | SESS-02 | Session ID regenerated on login, privilege change and MFA completion; invalidated server-side on logout |
-| SESS-03 | Idle timeout 15 min (Cashier role configurable up to 30 min), absolute timeout 12 h; both configurable within safe bounds in Settings |
+| SESS-03 | Idle timeout 15 min (Cashier role configurable up to 30 min), absolute timeout 12 h; configurable within safe bounds in Settings (`security.idle_minutes` 5–30, `security.cashier_idle_minutes` 5–30, `security.absolute_hours` 1–12) |
 | SESS-04 | Users can list and revoke their active sessions; admins can revoke any user's sessions; a password change revokes the others |
 | SESS-05 | CSRF protection on all state-changing requests (Sanctum XSRF cookie + header) |
 
@@ -54,9 +54,9 @@
 | AC-02 | **RBAC with fine-grained permissions** (matrix in spec 05); least privilege; roles are assigned, never edited ad hoc in code |
 | AC-03 | **Object-level authorization** (BOLA): policies check ownership/scope (e.g. a cashier sees only their own terminal's open shift; an employee sees only their own payslips) |
 | AC-04 | **Property-level authorization** (BOPLA): sensitive fields are returned or editable only with explicit permissions; request whitelists |
-| AC-05 | **Segregation of duties:** pay run preparer ≠ approver; a supervisor can't authorize voids/refunds on their own sales; a user can't change their own roles; granting privileged roles needs Super Admin plus a reason |
+| AC-05 | **Segregation of duties:** a pay run's approver and releaser must differ from its creator, its submitter and everyone who edited an entry, and nobody edits their own pay entry; the person authorizing a void or refund can't be the sale's cashier; a user can't change their own roles, status or employee link; granting privileged roles needs Super Admin plus a reason; a reviewer can't decide their own access-review item |
 | AC-06 | Function-level authorization (BFLA): admin endpoints live under the same API but are permission-gated; the UI hides what the API forbids, but **the API is the enforcement point** |
-| AC-07 | Quarterly **access review** report and sign-off (spec 11/12) |
+| AC-07 | **Access review** report and sign-off at least every 90 days (spec 11) |
 
 ## VAL — Input, output and business logic
 
@@ -70,13 +70,13 @@
 | VAL-06 | CSV export injection guard: cells starting with `= + - @ \t \r` get a `'` prefix |
 | VAL-07 | Business-flow abuse limits: rate limits (02 §6), quantity/amount sanity bounds (qty ≤ 9,999 per line, line ≤ ₱10,000,000), discount only from configured types, prices always taken from the server catalog (client prices ignored) |
 | VAL-08 | **PAN detector:** all free-text fields reject strings matching 13–19 digit sequences that pass Luhn (stops card numbers being typed into notes) — see PCI-02 |
-| VAL-09 | No SSRF surface: the server never fetches user-supplied URLs; outbound calls go only to an allow-list (SES, optional HIBP) |
+| VAL-09 | No SSRF surface: the server never fetches user-supplied URLs; outbound calls go only to an allow-list (SES, S3, SSM, optional HIBP) |
 
 ## CRY — Cryptography and secrets
 
 | ID | Control |
 |---|---|
-| CRY-01 | TLS 1.2+ everywhere: browser↔CloudFront (ACM cert), CloudFront↔origin (HTTPS, Let's Encrypt on origin), app↔RDS (`require_secure_transport=ON`, CA bundle verified) |
+| CRY-01 | TLS 1.2+ everywhere: browser↔edge (CloudFront with an ACM certificate, or the Cloudflare proxy in "Full (strict)" mode), edge↔origin (HTTPS, Let's Encrypt on the origin), app↔RDS (`require_secure_transport=ON`, CA bundle verified) |
 | CRY-02 | Encryption at rest: RDS storage (KMS), S3 SSE (SSE-S3 or KMS), EBS volume encrypted |
 | CRY-03 | **Field-level encryption** (AES-256-GCM via Laravel encrypter) for: government IDs (SSS, TIN, PhilHealth, Pag-IBIG), bank account no., birthdate, personal phone/email/address, MFA secrets, senior/PWD ID numbers on sales. **Blind index** (HMAC-SHA256 with a separate key) for exact-match search on TIN/SSS/employee email |
 | CRY-04 | Keys and secrets live in **SSM Parameter Store SecureString** (never in git, never in AMIs); app key rotation supported via `APP_PREVIOUS_KEYS`; rotation procedure documented |
@@ -90,7 +90,7 @@
 | LOG-02 | **Tamper evidence:** each audit row stores `hash = SHA-256(prev_hash ‖ canonical_json(row))`; a verify endpoint/command checks the chain; a daily export to S3 (versioned; Object Lock where enabled) |
 | LOG-03 | Audited events (minimum): login success/failure, lockout, logout, MFA changes, password changes/resets, role/permission changes, user create/disable, SPI reveal, every export, settings changes, employee create/update/archive, catalog publish and price changes, shift open/close and variance, sale void/refund, pay run state changes, rule set changes, DSAR actions, audit verification results |
 | LOG-04 | Application logs are structured JSON with `trace_id`, contain **no PII, secrets, tokens or card data**, go to CloudWatch Logs, and are kept ≥ 90 days (audit ≥ the retention set in spec 12) |
-| LOG-05 | Alerts (CloudWatch → SNS email): repeated lockouts, Super Admin login, 5xx spike, audit chain verify failure, budget threshold, disk/CPU/RDS storage thresholds |
+| LOG-05 | Alerts (CloudWatch → SNS email): repeated lockouts, Super Admin login, 5xx spike, audit chain verify failure, reporting reconciliation mismatch, retention job failure, breach notification reminders, origin certificate renewal failure, budget threshold, disk/CPU/RDS storage thresholds. The app writes `alert`-level log records with a stable `security_alert` code and no personal data; metric filters turn them into alarms |
 | LOG-06 | Clock sync: EC2 uses Amazon Time Sync; all timestamps in UTC |
 
 ## DATA — Data Privacy Act (RA 10173)
@@ -121,20 +121,20 @@
 |---|---|
 | INF-01 | RDS in private subnets, not publicly accessible; security group allows MySQL only from the app instance's security group |
 | INF-02 | EC2: no SSH (port 22 closed); admin access via **SSM Session Manager**; IMDSv2 required; EBS encrypted; automatic security updates; minimal packages |
-| INF-03 | Origin accepts 443 only from the **CloudFront managed prefix list** |
+| INF-03 | Origin accepts 443 only from the edge: the **CloudFront managed prefix list**, or Cloudflare's published IPv4 ranges while the Cloudflare edge is used; nginx also requires the secret `X-Origin-Verify` header |
 | INF-04 | IAM least privilege: instance role limited to its S3 prefixes, SSM parameter path and CloudWatch Logs; GitHub deploys via OIDC role; root account has MFA and no access keys; CloudTrail on |
-| INF-05 | Backups: RDS automated backups (7 days, PITR) plus monthly manual snapshot; S3 versioning on media/backups; **quarterly restore test** documented |
+| INF-05 | Backups: RDS automated backups (7 days, PITR; the synthetic-data preview may use 1 day) plus a daily encrypted logical dump to the backups bucket and a monthly manual snapshot; S3 versioning on media/backups; **quarterly restore test** documented |
 | INF-06 | Cost and abuse guardrails: AWS Budgets alerts; CloudFront caching; rate limits |
 
 ## SDLC — Secure development and change management
 
 | ID | Control |
 |---|---|
-| SDLC-01 | Branch protection: PR + 1 review + green CI required to merge to `main`; no direct pushes; signed tags for releases |
-| SDLC-02 | CI gates: tests, Larastan, Deptrac, ESLint, `tsc --noEmit`, Semgrep (OWASP rules), Gitleaks, `composer audit`, `npm audit --omit=dev` (fail on high/critical), OpenAPI drift check, OWASP ZAP baseline (from spec 13) |
+| SDLC-01 | Branch protection: pull request and all CI checks (up to date) required to merge to `main`, no force pushes, linear history, signed tags for releases. With a single developer, 0 approving reviews are required; the owner's explicit approval in the working session and the review notes posted on the PR are the compensating control |
+| SDLC-02 | CI gates: Pint, Larastan, Deptrac (plus an architecture canary that proves it fails), Pest with coverage, ESLint, Prettier, `tsc --noEmit`, Vitest, bundle budget, the Playwright matrix with axe-core, Semgrep (OWASP rules), Gitleaks, `composer audit`, `npm audit --omit=dev` (fail on high/critical), Spectral and the OpenAPI drift check, the migration round trip, the controls-matrix check, Terraform validate, tflint, checkov, ShellCheck, the host provisioning test and the OWASP ZAP baseline |
 | SDLC-03 | Dependency hygiene: lockfiles committed; Dependabot weekly; no abandoned packages; licenses checked |
 | SDLC-04 | Threat model per spec: each spec's report includes a short STRIDE table for its new surface |
-| SDLC-05 | Separate environments: local, staging (optional on the free tier: same instance with a separate DB/schema is **not** allowed for prod data — use seeded fake data only), production; **no real personal data outside production** |
+| SDLC-05 | Separate environments: local, test (a fresh database per CI run), a disposable `preview` environment on AWS with synthetic data only (`APP_ENV=staging`), and production in its own account; **no real personal data outside production** |
 | SDLC-06 | Every production change is traceable: commit → PR → CI run → deploy job → release tag (SOC 2 CC8.1, ISO A.8.32) |
 | SDLC-07 | **Independent penetration test** before go-live, annually, and after major changes; no open Critical/High; retest on file (spec 14 §5.1) |
 

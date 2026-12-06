@@ -9,10 +9,19 @@
 ## 1. Goal
 
 Make the whole system **fast on a t3.micro**, **prove** its security and
-compliance controls with tests and scans, and pass a go-live checklist. No new
-features. Fix what the testing finds.
+compliance controls with tests and scans, build the **production environment**,
+and pass a go-live checklist. No new features. Fix what the testing finds.
 
-## 2. Performance targets (production, t3.micro + db.t3.micro)
+**Production environment.** Spec 13 built a disposable preview. Before real
+data, create a separate production root from the same Terraform modules
+(`infra/terraform/envs/prod`) in a suitable **paid** AWS account (AWS says
+Free plan accounts must not process sensitive data), with `env = "prod"`,
+`edge = "cloudfront"`, `disposable = false` (deletion protection, final
+snapshot and Object Lock on), RDS backup retention of at least 7 days, the
+`noindex` header removed, SES out of the sandbox, a `production` GitHub
+environment with its own reviewers and parameters under `/app/prod/`.
+
+## 2. Performance targets (production, t3.micro + db.t4g.micro)
 
 | Metric | Target |
 |---|---|
@@ -27,8 +36,8 @@ features. Fix what the testing finds.
 ## 3. Optimization checklist (verify each, record before/after numbers)
 
 **Backend**
-- OPcache with `validate_timestamps=0` and **preload** of the framework and
-  module Domain classes.
+- OPcache with `validate_timestamps=0`; no preload (it needs a full restart per
+  release and conflicts with php-fpm reload on the symlink switch).
 - `config:cache`, `route:cache`, `event:cache`, `view:cache`; Composer
   classmap-authoritative.
 - `Model::preventLazyLoading()` in non-production, so N+1 queries fail tests;
@@ -50,7 +59,7 @@ features. Fix what the testing finds.
 - Queue: database driver, 1 worker (`--max-jobs=500 --max-time=3600`) under
   systemd; heavy work (exports, payroll compute for big runs, projections
   rebuild) goes through the queue.
-- HTTP: gzip/brotli via CloudFront; JSON responses without pretty-print; avoid
+- HTTP: gzip/brotli at the edge; JSON responses without pretty-print; avoid
   over-fetching (Resources return only the needed fields).
 
 **Frontend**
@@ -65,7 +74,7 @@ features. Fix what the testing finds.
   exceeded.
 
 **Database**
-- InnoDB buffer pool sized for db.t3.micro (parameter group); utf8mb4;
+- InnoDB buffer pool sized for db.t4g.micro (parameter group); utf8mb4;
   `sql_mode` strict; `time_zone='+00:00'`.
 - Only the archive/retention jobs delete in bulk, and they do so in batches.
 
@@ -76,8 +85,9 @@ features. Fix what the testing finds.
     1 sale per 30 s, 1 receipt);
   - (b) 5 back-office users browsing lists and reports;
   - (c) a payroll compute of 200 employees during (a).
-- Run against **staging data on production-sized instances** (or production
-  before go-live with synthetic data that is deleted afterwards). Record the
+- Run against **the preview environment with synthetic data** on
+  production-sized instances (or production before go-live with synthetic data
+  that is deleted afterwards). Record the
   results in `docs/performance/load-test-YYYYMMDD.md`.
 
 ## 5. Security testing (evidence for 03)
@@ -86,13 +96,13 @@ features. Fix what the testing finds.
 |---|---|---|
 | Authorization matrix | Existing data-driven test over **every** endpoint × role | 100% of endpoints covered; matches spec matrices |
 | BOLA/BOPLA sweep | Feature tests: for each object type, access another user's/terminal's/employee's object; send extra fields | All denied/ignored |
-| DAST | **OWASP ZAP** full scan (authenticated, with a ZAP context per role) against staging | No High; Mediums triaged with tickets/ADRs |
+| DAST | **OWASP ZAP** full scan (authenticated, with a ZAP context per role; configuration in `infra/zap`) against the preview | No High; Mediums triaged with tickets/ADRs |
 | SAST | Semgrep (OWASP + PHP + JS rulesets), Larastan max level | No High; no `innerHTML`/raw SQL findings |
 | Dependencies | `composer audit`, `npm audit`, Dependabot | No known High/Critical |
 | Secrets | Gitleaks full history | None (rotate and record an incident if found) |
 | Headers / TLS | securityheaders check, SSL Labs | A / A+ |
 | Infra | checkov/tfsec, AWS Trusted Advisor (free checks), IAM Access Analyzer | No High without an exception |
-| Business logic | Abuse cases: negative/huge qty, price tampering, replayed idempotency keys, discount stacking, refund > sold, approving own pay run, timing attacks on login | All blocked, with tests |
+| Business logic | Abuse cases: negative/huge qty, price tampering, replayed idempotency keys, discount stacking, refund > sold, approving or releasing a pay run you prepared, editing your own pay entry, writes while "viewing as", timing attacks on login | All blocked, with tests |
 | Manual review | **OWASP ASVS 5.0 L2** checklist (`docs/security/asvs-checklist.md`) | Every applicable item Pass or documented exception |
 | Privacy | DSAR export, erasure, retention dry-run on production-like data | Spec 12 criteria hold |
 
@@ -112,12 +122,13 @@ must test it.
     exports),
   - session and MFA,
   - file uploads,
-  - the AWS edge (CloudFront, origin lock-down, S3 bucket exposure).
+  - the AWS edge (CloudFront, origin lock-down, S3 bucket exposure) of the
+    production environment.
 
   Use OWASP WSTG / ASVS L2 as the method. Grey-box: give the tester the
   OpenAPI spec, test accounts and the architecture overview.
 - **Rules of engagement:**
-  - Test **staging (or production before go-live) with synthetic data only**;
+  - Test **the preview (or production before go-live) with synthetic data only**;
     no real personal data in scope (DATA-03, SDLC-05).
   - **No denial-of-service** or volume flooding.
   - Third-party services (payment/e-wallet providers, SES) are out of scope
@@ -151,8 +162,9 @@ If any PCI scope is ever introduced (PCI-04), also add quarterly external
 - [ ] ZAP/Semgrep/dependency/secret scans clean (or with documented exceptions).
 - [ ] **Independent penetration test done (§5.1):** no open Critical/High; Mediums fixed or risk-accepted; retest letter on file.
 - [ ] Production rule set chosen and **confirmed by an accountant** (`LEGACY_2019` vs `PH_2025`); discount types and tax mode confirmed; receipt legal text confirmed (BIR).
-- [ ] DPO designated; privacy notice published; retention schedule approved; NPC registration assessed (DATA-08).
-- [ ] Super Admin accounts created via CLI (2 people), MFA enrolled, break-glass procedure documented; no test or demo accounts or data in production.
+- [ ] Production environment built from the production root (CloudFront edge, not disposable, backups ≥ 7 days, SES out of the sandbox, `noindex` removed).
+- [ ] DPO designated (named in the Privacy settings; an Administrator account handles privacy work); privacy notice reviewed and published; retention schedule and DSAR due period approved; NPC registration assessed (DATA-08).
+- [ ] Super Admin accounts created via CLI (2 people), MFA enrolled, break-glass procedure documented; at least two Accounting users for payroll segregation of duties; no test or demo accounts or data in production (`DemoSeeder` never runs there).
 - [ ] Backups verified with a successful restore drill; alarms and budgets tested.
 - [ ] Runbooks reviewed; on-call contact list; incident response tabletop exercise done once.
 - [ ] Access review #1 completed and signed off in the app (AC-07).
@@ -163,10 +175,13 @@ If any PCI scope is ever introduced (PCI-04), also add quarterly external
 - `docs/README.md`: architecture overview (diagram), module map, how to run
   locally, how to add a new module or POS profile or rule set, coding standards
   summary.
-- `docs/operations.md`: deploy, monitor, back up, restore, rotate keys, scale up
+- `docs/operations.md`: deploy, monitor, back up, restore, rotate keys, the
+  difference between preview and production, switching the edge, scale up
   (move to t3.small / Multi-AZ RDS / WAF: the upgrade path).
-- `docs/user-guides/`: one short guide per role (Admin, HR, Payroll Officer,
-  Approver, Cashier, Supervisor, Auditor, DPO), with screenshots.
+- `docs/user-guides/`: one short guide per role (Super Admin, Administrator,
+  HR, Accounting, Cashier, Employee), with screenshots. The Administrator guide
+  covers POS administration, supervisor authorizations, "view as" and the
+  Privacy Center; the Accounting guide covers the two-person payroll flow.
 
 ## 8. Acceptance criteria
 

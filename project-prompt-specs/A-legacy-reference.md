@@ -9,15 +9,15 @@
 
 | Old form | What it did | New home |
 |---|---|---|
-| `login_page` | Username/password check, routing by account type (Administrator, Cashier1, Cashier2, HR Staff, Accounting Staff, IT Staff) | Spec 05 |
+| `login_page` | Username/password check, routing by account type (Administrator, Cashier1, Cashier2, HR Staff, Accounting Staff, IT Staff) | Spec 05 (Administrator → Super Admin or Administrator; IT Staff → Administrator; HR Staff → HR; Accounting Staff → Accounting; Cashier1/2 → Cashier, with the terminal from terminal assignment) |
 | `Main_form` | MDI admin window with menus to every module | Spec 06 shell |
 | `POS1_shortened` | 20 DB-driven items per POS ID; discount radio buttons (Senior 30%, Regular 10%, Employee 15%, None); cash keypad; running totals; save sale; receipt | Specs 08–09 |
 | `POS2_shortened` | 2 fixed bundles (₱1,000 − ₱200; ₱1,299 − ₱194.85) + 20 DB items; order list; total bills; change | Specs 08–09 |
 | `POS_Admin` | Edit names/prices/pictures per POS ID (`pos_nameTbl`, `pos_priceTbl`, `pos_picTbl`, 20 fixed columns each) | Spec 08 (normalized, unlimited) |
 | `Employee_registration` | Employee master with personal, address, education and employment data | Spec 07 |
 | `Payroll_shortened` + `Payroll_helper_class` | Semi-monthly payroll: hours × rate (basic, honorarium, other), PhilHealth/SSS/Pag-IBIG/tax, loans, net, payslip preview | Spec 10 (`LEGACY_2019` rule set) |
-| `lesson_5/Activity_lesson5` | Monthly payroll with newer rates (5% SSS step, 5% PhilHealth, ₱200 Pag-IBIG, TRAIN 2023 /12, flat ₱750 WISP) | Spec 10 (`PH_2025`, corrected) |
-| `user_account` | Accounts linked to employees, account type, terminal no. | Spec 05 |
+| `lesson_5/Activity_lesson5` | Monthly payroll with newer rates (5% SSS step, 5% PhilHealth, ₱200 Pag-IBIG, TRAIN 2023 /12, flat ₱750 WISP) | Spec 10 (`PH_2025` and, for the monthly payroll group, `PH_2025_MONTHLY`; corrected) |
+| `user_account` | Accounts linked to employees, account type, terminal no. | Specs 05, 07 (account link) and 08 (terminal assignment) |
 | `*_reports` | Filterable grids for employees, payroll, accounts, sales | Spec 11 |
 | `lesson_2/Activity_lesson2` | Tuition calculator (units × ₱1,700 + misc fees) | **Not carried over** (not in the new scope) |
 
