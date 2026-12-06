@@ -135,6 +135,31 @@
   background: #fff;
 }
 
+/* Read-only terminal preview (/pos-admin/terminals/:id/preview). */
+.terminal-preview {
+  display: grid;
+  gap: var(--space-4);
+}
+.terminal-preview__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.terminal-preview__meta {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.terminal-preview__meta .card__title,
+.terminal-preview__meta p {
+  margin: 0;
+}
+.terminal-preview__layout {
+  min-width: min(100%, 14rem);
+}
+
 /* Publish problems and custom-field rows. */
 .problem-list {
   margin: 0;

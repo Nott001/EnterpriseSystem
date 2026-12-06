@@ -1,7 +1,7 @@
 # ADR 045 — Cashier view from the terminals list
 
-- **Status:** Accepted (2026-12-06, owner request: "in the terminals list, add an option to view the terminal in a
-  cashier POV").
+- **Status:** Superseded by ADR 046 (2026-12-06). This decision shipped in v0.4.0; the owner replaced the literal
+  cashier view with a read-only terminal preview.
 - **Builds on:** ADR 040 item 6 ("view as"), ADR 041 item 3 (the user page entry point) and ADR 030 item 5 (the
   session's terminal binding).
 
