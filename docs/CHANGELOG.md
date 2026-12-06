@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed — saves failing with "changed by someone else" on preview
+
+- **Edits that send `If-Match` no longer fail with 412 behind Cloudflare.** Cloudflare compresses API responses and
+  rewrites the strong `ETag` header to a weak `W/"…"` tag, which the server's strong comparison rejects. Linking an
+  employee to a user account was the reported case; the same applied to every ETag-guarded save. The API client now
+  takes the tag from the body's `meta.etag`, which no CDN rewrites, and drops a `W/` prefix when only the header has one.
+
 ### Changed — terminal preview replaces the cashier view (ADR 046)
 
 - **Each terminal row has a "Preview" action.** It opens a read-only preview of the terminal's published layouts,
