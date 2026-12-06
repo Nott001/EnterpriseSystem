@@ -4,6 +4,7 @@ import { createProductsPage } from './products-page.js';
 import { createProfilesPage } from './profiles-page.js';
 import { registerPosAdmin, terminalsSection } from './register.js';
 import { createTerminalsPage } from './terminals-page.js';
+import { createTerminalPreviewPage } from './terminal-preview-page.js';
 import { parsePercent, percentText, tileFromPlacement } from './shared.js';
 import { navRegistry } from '../../core/nav-registry.js';
 import {
@@ -19,12 +20,12 @@ import {
 
 async function render(factory, handlers, session = ADMIN, params = {}) {
   const backend = fakeBackend(handlers);
-  const reloadTo = vi.fn();
+  const navigate = vi.fn();
   const container = document.createElement('div');
   document.body.append(container);
-  await factory(() => ({ api: backend.api, session, reloadTo })).render(container, params);
+  await factory(() => ({ api: backend.api, session, navigate })).render(container, params);
   await flush();
-  return { container, calls: backend.calls, reloadTo };
+  return { container, calls: backend.calls, navigate };
 }
 
 describe('profiles page', () => {
@@ -82,7 +83,7 @@ describe('discounts page', () => {
 describe('terminals page', () => {
   beforeEach(() => document.body.replaceChildren());
 
-  it('opens the register as an assigned cashier in a read-only view', async () => {
+  it('opens a read-only terminal preview without starting a cashier view', async () => {
     const terminal = {
       id: '01KB0TE0000000000000000001',
       code: 'T01',
@@ -93,25 +94,17 @@ describe('terminals page', () => {
       users: [{ id: '01KB0US0000000000000000001', display_name: 'Cara Cashier' }],
       etag: '"t1"',
     };
-    const { container, calls, reloadTo } = await render(
+    const { container, calls, navigate } = await render(
       createTerminalsPage,
-      {
-        'GET /catalog/terminals': { body: { data: [terminal] } },
-        'POST /users/01KB0US0000000000000000001/view-as': { body: { data: {} } },
-      },
-      posSession(['catalog.read', 'catalog.manage', 'users.view_as']),
+      { 'GET /catalog/terminals': { body: { data: [terminal] } } },
+      posSession(['catalog.read', 'users.view_as']),
     );
 
-    container.querySelector('[data-action="view-as"]').click();
-    await flush();
-    const dialog = document.querySelector('app-modal');
-    expect(dialog.textContent).toContain('Cara Cashier');
-    /** @type {HTMLInputElement} */ (dialog.querySelector('input[name="user"]')).checked = true;
-    buttonNamed(dialog, 'Open cashier view').click();
+    container.querySelector('[data-action="preview"]').click();
     await flush();
 
-    expect(calls.find((c) => c.method === 'POST')?.path).toBe('/users/01KB0US0000000000000000001/view-as');
-    expect(reloadTo).toHaveBeenCalledWith(`/pos?terminal=${terminal.id}`);
+    expect(navigate).toHaveBeenCalledWith(`/pos-admin/terminals/${terminal.id}/preview`);
+    expect(calls.some((c) => c.path.includes('/view-as'))).toBe(false);
   });
 
   it('assigns profiles with exactly one default', async () => {
@@ -185,6 +178,116 @@ describe('products page', () => {
     const last = calls.filter((c) => c.path === '/catalog/products').at(-1);
     expect(last.query.get('q')).toBe('pas');
     expect(last.query.get('filter[type]')).toBe('bundle');
+  });
+});
+
+describe('terminal preview page', () => {
+  beforeEach(() => document.body.replaceChildren());
+
+  const terminal = {
+    id: '01KB0TE0000000000000000001',
+    code: 'T01',
+    name: 'Front',
+    location: 'Main entrance',
+    active: true,
+    profiles: [
+      {
+        id: '01KB0PR0000000000000000001',
+        name: 'Food',
+        status: 'active',
+        is_default: true,
+        published_version: 2,
+      },
+      {
+        id: '01KB0PR0000000000000000002',
+        name: 'Books',
+        status: 'active',
+        is_default: false,
+        published_version: 1,
+      },
+    ],
+  };
+
+  /** @param {string} name @param {number} price @param {string} color */
+  function version(name, price, color) {
+    return {
+      data: {
+        published_at: '2026-12-01T00:00:00Z',
+        snapshot: {
+          profile: { theme_color: color, has_logo: false, attribute_schema: [] },
+          pages: [
+            {
+              id: `01KB0PG000000000000000000${name === 'Food' ? '1' : '2'}`,
+              name: 'Main',
+              layout: { columns: 2 },
+              items: [
+                {
+                  product_id: `01KB0PD000000000000000000${name === 'Food' ? '1' : '2'}`,
+                  name,
+                  type: 'item',
+                  price_centavos: price,
+                  has_image: false,
+                  active: true,
+                  tile_color: null,
+                  attributes: null,
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+  }
+
+  it('shows published layouts read-only with catalog.read, without POS context or view-as', async () => {
+    const { container, calls } = await render(
+      createTerminalPreviewPage,
+      {
+        'GET /catalog/terminals/01KB0TE0000000000000000001': { body: { data: terminal } },
+        'GET /catalog/profiles/01KB0PR0000000000000000001/versions/2': { body: version('Burger', 11_200, '#1F4E79') },
+        'GET /catalog/profiles/01KB0PR0000000000000000002/versions/1': { body: version('Notebook', 4_500, '#7A1F2B') },
+      },
+      AUDITOR,
+      { id: terminal.id },
+    );
+
+    expect(calls.map((c) => c.path)).toEqual([
+      '/catalog/terminals/01KB0TE0000000000000000001',
+      '/catalog/profiles/01KB0PR0000000000000000001/versions/2',
+      '/catalog/profiles/01KB0PR0000000000000000002/versions/1',
+    ]);
+    expect(container.textContent).toContain('Preview T01');
+    expect(container.textContent).toContain('Main entrance');
+    expect(container.textContent).toContain('Food');
+    expect(container.textContent).toContain('Burger');
+    expect(container.textContent).toContain('Version 2');
+    expect(container.textContent).not.toContain('Cashier view');
+    expect(calls.some((c) => c.path.startsWith('/pos/'))).toBe(false);
+    const preview = /** @type {HTMLElement} */ (container.querySelector('[data-preview]'));
+    expect(preview.style.getPropertyValue('--pos-theme')).toBe('#1F4E79');
+
+    typeInto(
+      /** @type {HTMLSelectElement} */ (container.querySelector('[data-profile]')),
+      '01KB0PR0000000000000000002',
+    );
+    await flush();
+    expect(container.textContent).toContain('Notebook');
+    expect(preview.style.getPropertyValue('--pos-theme')).toBe('#7A1F2B');
+  });
+
+  it('explains when a terminal has no published layout', async () => {
+    const { container } = await render(
+      createTerminalPreviewPage,
+      {
+        'GET /catalog/terminals/01KB0TE0000000000000000001': {
+          body: { data: { ...terminal, profiles: [{ ...terminal.profiles[0], published_version: null }] } },
+        },
+      },
+      AUDITOR,
+      { id: terminal.id },
+    );
+    expect(container.textContent).toContain('no published layout yet');
+    expect(container.querySelector('[data-preview]')).toBeNull();
   });
 });
 

@@ -5,11 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added — cashier view from the terminals list (ADR 045)
+### Changed — terminal preview replaces the cashier view (ADR 046)
 
-- **Each active terminal with assigned accounts has a "Cashier view" action** for holders of `users.view_as`. Choose
-  the cashier and the register opens in their read-only point of view, already bound to that terminal. The bar at the
-  bottom returns to your own account; the existing view-as rules and audit trail are unchanged.
+- **Each terminal row has a "Preview" action.** It opens a read-only preview of the terminal's published layouts,
+  including their pages, tiles, theme colour and logo, with `catalog.read`. A layout picker switches between
+  published layouts.
+- **The v0.4.0 "Cashier view" action is removed.** Previewing a terminal no longer starts "view as", needs a cashier
+  account, opens a shift, or binds the register to the terminal. "View as" again always returns to the dashboard.
 
 ### Removed — the Company settings page (ADR 044)
 

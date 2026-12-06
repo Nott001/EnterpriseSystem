@@ -35,6 +35,12 @@ export const posAdminRoutes = [
   },
   { path: '/pos-admin/terminals', title: 'Terminals', permission: READ, lazy: () => import('./terminals-page.js') },
   {
+    path: '/pos-admin/terminals/:id/preview',
+    title: 'Terminal preview',
+    permission: READ,
+    lazy: () => import('./terminal-preview-page.js'),
+  },
+  {
     path: '/pos-admin/profiles/:id',
     title: 'Layout builder',
     permission: READ,

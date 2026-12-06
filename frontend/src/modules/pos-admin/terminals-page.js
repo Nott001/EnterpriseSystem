@@ -3,7 +3,8 @@
  * /pos-admin/terminals — terminals (spec 08 §3.5): code, name, location, status, assigned profiles (one
  * default) and the cashiers and supervisors who may use each. With `catalog.manage`: add, edit, assign
  * profiles and assign users. Only active users with `pos.sell` or `pos.authorize` can be assigned
- * (ADR 029 item 4); only active profiles can be assigned (item 14).
+ * (ADR 029 item 4); only active profiles can be assigned (item 14). Every terminal row opens a read-only
+ * published-layout preview (ADR 046).
  */
 import { announce } from '../../core/a11y.js';
 import { html } from '../../core/html.js';
@@ -11,8 +12,7 @@ import '../../components/app-data-table.js';
 import '../../components/app-form-field.js';
 import { toast } from '../../components/app-toast.js';
 import '../../styles/pos-admin.css';
-import { startViewAs } from '../view-as/view-as.js';
-import { posAdminDeps } from './deps.js';
+import { goTo, posAdminDeps } from './deps.js';
 import { activeTag, errorText, formAlert, formDialog, MANAGE, pageHead, showAlert, valueOf } from './shared.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
@@ -163,42 +163,6 @@ function usersDialog(deps, row, users) {
 }
 
 /**
- * "View as a cashier" from a terminal (ADR 045): choose one of the accounts assigned to the terminal. The server
- * starts the read-only view and the register opens already bound to this terminal (`/pos?terminal=…`).
- * @param {PosAdminDeps} deps @param {any} row
- */
-function cashierViewDialog(deps, row) {
-  const users = Array.isArray(row.users) ? row.users : [];
-  return formDialog({
-    heading: `View ${row.code} as a cashier`,
-    size: 'sm',
-    saveLabel: 'Open cashier view',
-    fields: html`<p class="text-muted">
-        Choose the cashier account whose point of view to open. The view is read-only, personal data is hidden, and the
-        bar at the bottom returns you to your own account. Administrator accounts can't be viewed.
-      </p>
-      <fieldset class="stack">
-        <legend class="visually-hidden">Cashier account</legend>
-        ${users.map(
-          (/** @type {any} */ u) =>
-            html`<label class="check-line">
-              <input type="radio" name="user" value="${u.id}" /> ${u.display_name ?? 'Unnamed account'}
-            </label>`,
-        )}
-      </fieldset>`,
-    collect: (form) => {
-      const chosen = /** @type {HTMLInputElement | null} */ (form.querySelector('input[name="user"]:checked'));
-      if (!chosen) return { errors: { user: 'Choose a cashier account.' } };
-      return { body: { user_id: chosen.value } };
-    },
-    save: async (body) => {
-      await startViewAs(deps.api, String(body.user_id), deps.reloadTo, `/pos?terminal=${encodeURIComponent(row.id)}`);
-      return true;
-    },
-  });
-}
-
-/**
  * @param {GetPosAdminDeps} [getDeps]
  * @returns {Page}
  */
@@ -209,7 +173,6 @@ export function createTerminalsPage(getDeps = posAdminDeps) {
     async render(container) {
       const deps = getDeps();
       const manage = deps.session.can(MANAGE);
-      const canViewAs = deps.session.can('users.view_as');
       const fragment = html`${pageHead(
           'Terminals',
           manage
@@ -250,28 +213,20 @@ export function createTerminalsPage(getDeps = posAdminDeps) {
           label: 'Users',
           format: (u) => (Array.isArray(u) && u.length ? u.map((x) => x.display_name ?? '—').join(', ') : '—'),
         },
-        ...(manage || canViewAs
-          ? [
-              {
-                key: 'id',
-                label: 'Actions',
-                format: (/** @type {any} */ _v, /** @type {any} */ row) =>
-                  html`<div class="btn-row">
-                    ${
-                      manage
-                        ? html`${button('edit', 'Edit', row)} ${button('profiles', 'Layouts', row)}
-                          ${button('users', 'Users', row)}`
-                        : null
-                    }
-                    ${
-                      canViewAs && row.active && Array.isArray(row.users) && row.users.length
-                        ? button('view-as', 'Cashier view', row)
-                        : null
-                    }
-                  </div>`,
-              },
-            ]
-          : []),
+        {
+          key: 'id',
+          label: 'Actions',
+          format: (/** @type {any} */ _v, /** @type {any} */ row) =>
+            html`<div class="btn-row">
+              ${button('preview', 'Preview', row)}
+              ${
+                manage
+                  ? html`${button('edit', 'Edit', row)} ${button('profiles', 'Layouts', row)}
+                    ${button('users', 'Users', row)}`
+                  : null
+              }
+            </div>`,
+        },
       ];
       table.loading = true;
       container.replaceChildren(fragment);
@@ -304,8 +259,8 @@ export function createTerminalsPage(getDeps = posAdminDeps) {
         if (!target || !row) return;
         try {
           const action = target.getAttribute('data-action');
-          if (action === 'view-as') {
-            await cashierViewDialog(deps, row);
+          if (action === 'preview') {
+            goTo(deps, `/pos-admin/terminals/${row.id}/preview`);
             return;
           }
           if (action === 'edit') await done(await detailsDialog(deps, row));

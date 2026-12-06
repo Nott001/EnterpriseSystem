@@ -15,16 +15,14 @@ function reloadTo(path) {
 }
 
 /**
- * Starts "view as" and reloads at `next` (default: the dashboard). The terminal list uses this to open the
- * register bound to the chosen terminal, so the viewed cashier's point of view needs no extra navigation.
+ * Starts "view as" and reloads at the dashboard, so the new point of view starts fresh.
  * @param {ViewAsApi} api
  * @param {string} userId
  * @param {(path: string) => void} [go]
- * @param {string} [next]
  */
-export async function startViewAs(api, userId, go = reloadTo, next = '/') {
+export async function startViewAs(api, userId, go = reloadTo) {
   await api.post(`/users/${encodeURIComponent(userId)}/view-as`);
-  go(next);
+  go('/');
 }
 
 /**
