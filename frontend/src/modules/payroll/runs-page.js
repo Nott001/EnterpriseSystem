@@ -24,12 +24,33 @@ import {
   showAlert,
   statusTag,
   valueOf,
+  whoRunTakes,
 } from './shared.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
 /** @typedef {import('./deps.js').GetPayrollDeps} GetPayrollDeps */
 /** @typedef {import('./deps.js').PayrollDeps} PayrollDeps */
 /** @typedef {import('../../components/app-data-table.js').AppDataTable} AppDataTable */
+
+/** Today's date on this device, as YYYY-MM-DD. */
+function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * The period a new run starts on: the open period containing `today`, else the latest open one that has started,
+ * else the first. Defaulting to January put new hires outside the run without a word. -1 when there is none.
+ * @param {{ start_date: string, end_date: string }[]} open sorted by start date
+ * @param {string} today YYYY-MM-DD
+ */
+export function defaultPeriodIndex(open, today) {
+  if (open.length === 0) return -1;
+  const current = open.findIndex((p) => p.start_date <= today && today <= p.end_date);
+  if (current >= 0) return current;
+  const started = open.map((p) => p.start_date <= today).lastIndexOf(true);
+  return Math.max(started, 0);
+}
 
 /**
  * The New run dialog. Periods load per group and year; "Generate periods" fills a year that has none.
@@ -99,7 +120,7 @@ export function newRunDialog(deps) {
         select.append(option);
       }
       const keep = open.findIndex((/** @type {any} */ p) => p.id === chosen);
-      select.selectedIndex = open.length === 0 ? -1 : Math.max(keep, 0);
+      select.selectedIndex = keep >= 0 ? keep : defaultPeriodIndex(open, localToday());
       note.textContent =
         periods.length === 0
           ? `No ${GROUPS[group].toLowerCase()} periods for ${y} yet. Generate them first.`
@@ -262,7 +283,15 @@ export function createRunsPage(getDeps = payrollDeps) {
       container.querySelector('[data-new]')?.addEventListener('click', async () => {
         const run = await newRunDialog(deps);
         if (!run) return;
-        toast.show({ message: `Pay run for ${run.period.code} created.`, tone: 'success' });
+        toast.show(
+          run.headcount === 0
+            ? {
+                message: `Pay run for ${run.period.code} created with no employees. ${whoRunTakes(run)}`,
+                tone: 'info',
+                timeout: 10000,
+              }
+            : { message: `Pay run for ${run.period.code} created.`, tone: 'success' },
+        );
         announce(`Pay run for ${run.period.code} created.`);
         goTo(deps, `/payroll/runs/${run.id}`);
       });

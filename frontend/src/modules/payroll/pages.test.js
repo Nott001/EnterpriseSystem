@@ -9,7 +9,7 @@ import { payrollRoutes, registerPayrollNav } from './register.js';
 import { createRuleSetPage } from './rule-set-page.js';
 import { createRuleSetsPage } from './rule-sets-page.js';
 import { createRunPage } from './run-page.js';
-import { createRunsPage } from './runs-page.js';
+import { createRunsPage, defaultPeriodIndex } from './runs-page.js';
 import {
   APPROVER,
   AUDITOR,
@@ -127,6 +127,29 @@ describe('runs page', () => {
     });
   });
 
+  it('explains a new run that came up empty', async () => {
+    const empty = sampleRun({
+      headcount: 0,
+      payroll_group: 'MONTHLY',
+      period: { ...sampleRun().period, code: '2026-01', end_date: '2026-01-31' },
+    });
+    const { container } = await render(createRunsPage, {
+      'GET /payroll/runs': { body: { data: [], meta: { page: { total: 0 } } } },
+      'GET /payroll/periods': {
+        body: { data: [{ id: 'P1', code: '2026-01', start_date: '2026-01-01', end_date: '2026-01-31', run: null }] },
+      },
+      'GET /payroll/rule-sets': { body: { data: [] } },
+      'POST /payroll/runs': { status: 201, body: { data: empty } },
+    });
+    buttonNamed(container, 'New run').click();
+    await flush();
+    buttonNamed(document.querySelector('app-modal'), 'Create run').click();
+    await flush();
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Pay run for 2026-01 created with no employees.');
+    expect(text).toContain('monthly employees hired on or before Jan 31, 2026');
+  });
+
   it('keeps the chosen period when the year field fires change without a new year', async () => {
     const period = (/** @type {string} */ id, /** @type {string} */ code) => ({
       id,
@@ -156,6 +179,29 @@ describe('runs page', () => {
     buttonNamed(dialog, 'Create run').click();
     await flush();
     expect(calls.find((c) => c.method === 'POST' && c.path === '/payroll/runs').body).toEqual({ period_id: 'P2' });
+  });
+});
+
+describe('default period for a new run', () => {
+  const p = (/** @type {string} */ id, /** @type {string} */ start, /** @type {string} */ end) => ({
+    id,
+    start_date: start,
+    end_date: end,
+  });
+  const months = [
+    p('JAN', '2026-01-01', '2026-01-31'),
+    p('NOV', '2026-11-01', '2026-11-30'),
+    p('DEC', '2026-12-01', '2026-12-31'),
+  ];
+
+  it('picks the open period that contains today, not the first of the year', () => {
+    expect(defaultPeriodIndex(months, '2026-12-07')).toBe(2);
+  });
+
+  it('falls back to the latest open period that has started, then to the first', () => {
+    expect(defaultPeriodIndex([months[0], months[1]], '2026-12-07')).toBe(1);
+    expect(defaultPeriodIndex(months, '2025-06-01')).toBe(0);
+    expect(defaultPeriodIndex([], '2026-12-07')).toBe(-1);
   });
 });
 
@@ -270,6 +316,34 @@ describe('run page', () => {
     await flush();
     expect(container.querySelector('[data-form-alert]').hidden).toBe(false);
     expect(container.querySelector('[data-form-alert]').textContent).toContain('someone else must approve');
+  });
+
+  it('says who a run takes when Add new employees finds nobody', async () => {
+    const monthly = sampleRun({
+      status: 'draft',
+      payroll_group: 'MONTHLY',
+      period: {
+        ...sampleRun().period,
+        payroll_group: 'MONTHLY',
+        code: '2026-01',
+        start_date: '2026-01-01',
+        end_date: '2026-01-31',
+      },
+    });
+    const { container } = await render(
+      createRunPage,
+      {
+        ...runHandlers(monthly),
+        [`POST /payroll/runs/${RUN_ID}/sync-entries`]: { body: { data: monthly, meta: { added: 0 } } },
+      },
+      OFFICER,
+      { id: RUN_ID },
+    );
+    buttonNamed(container, 'Add new employees').click();
+    await flush();
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('No new employees to add.');
+    expect(text).toContain('monthly employees hired on or before Jan 31, 2026');
   });
 
   it('asks for a reason before rejecting', async () => {
