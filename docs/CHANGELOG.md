@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed — Accounting sees sales reports (ADR 047)
+
+- **The Accounting role can open sales reports for every terminal**, with `reports.sales` and `reports.sales_all`.
+
 ### Fixed — saves failing with "changed by someone else" on preview
 
 - **Edits that send `If-Match` no longer fail with 412 behind Cloudflare.** Cloudflare compresses API responses and
