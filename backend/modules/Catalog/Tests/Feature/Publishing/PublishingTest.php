@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Modules\Catalog\Contracts\CatalogReader;
 use Modules\Catalog\Contracts\Events\CatalogPublished;
 use Modules\Catalog\Tests\Feature\Support\CatalogApi;
 use Tests\Support\SignsIn;
@@ -125,4 +126,28 @@ it('carries discount rates in the snapshot, so a rate change waits for the next 
 
     expect($this->getJson("/api/v1/catalog/profiles/{$profile['id']}/versions/1")->json('data.snapshot.discount_types.0.rate_ppm'))->toBe(300000)
         ->and(DB::table('aud_logs')->where('action', 'discount_type.updated')->value('changes'))->toContain('250000');
+});
+
+it('serves a published item\'s picture from the product as it is now, and the layout ETag follows it', function (): void {
+    ['profile' => $profile, 'product' => $product] = $this->publishableProfile();
+    $this->satisfyReauth();
+    $this->publish($profile['id'])->assertCreated();
+    $terminal = $this->terminal();
+    DB::table('cat_terminal_profiles')->insert([
+        'terminal_id' => DB::table('cat_terminals')->where('ulid', $terminal['id'])->value('id'),
+        'profile_id' => DB::table('cat_profiles')->where('ulid', $profile['id'])->value('id'),
+        'is_default' => true,
+    ]);
+    $reader = app(CatalogReader::class);
+    $item = fn (array $snapshot) => $snapshot['pages'][0]['items'][0];
+
+    $before = $reader->layoutForTerminal($terminal['id']);
+    expect($item($before->profiles[0]['snapshot'])['has_image'])->toBeFalse();
+
+    // A picture added after publishing shows without publishing again.
+    DB::table('cat_products')->where('ulid', $product['id'])->update(['image_key' => 'products/demo']);
+    $after = $reader->layoutForTerminal($terminal['id']);
+    expect($item($after->profiles[0]['snapshot'])['has_image'])->toBeTrue()
+        ->and($after->etag)->not->toBe($before->etag);
+    expect($item($this->getJson("/api/v1/catalog/profiles/{$profile['id']}/versions/1")->assertOk()->json('data.snapshot'))['has_image'])->toBeTrue();
 });

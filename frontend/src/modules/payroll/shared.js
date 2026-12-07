@@ -96,6 +96,15 @@ export function dateText(date) {
   );
 }
 
+/**
+ * Why a run has nobody to add: it takes only its own group's employees, hired by the period's end (ADR 034 item 14).
+ * @param {any} run
+ */
+export function whoRunTakes(run) {
+  const group = GROUPS[/** @type {keyof typeof GROUPS} */ (run.payroll_group)]?.toLowerCase() ?? '';
+  return `This run takes ${group} employees hired on or before ${dateText(run.period.end_date)}. Check the employee's payroll group and date hired, or use a later period.`;
+}
+
 /** "2026-11-A" → "Nov 1–15, 2026" style label from a period object. @param {any} period */
 export function periodText(period) {
   if (!period) return '';

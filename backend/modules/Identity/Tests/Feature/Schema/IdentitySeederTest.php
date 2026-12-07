@@ -48,6 +48,9 @@ it('grants permissions exactly as the matrix says', function (): void {
         ->and(rolesGranted('employees.read_pay_ids'))->toBe(['ACCOUNTING'])
         ->and(rolesGranted('payroll.prepare'))->toBe(['ACCOUNTING', 'SUPER_ADMIN'])
         ->and(rolesGranted('payroll.approve'))->toBe(['ACCOUNTING', 'SUPER_ADMIN'])
+        // ADR 047: Accounting reads sales reports for every terminal.
+        ->and(rolesGranted('reports.sales'))->toBe(['ACCOUNTING', 'ADMIN', 'SUPER_ADMIN'])
+        ->and(rolesGranted('reports.sales_all'))->toBe(['ACCOUNTING', 'ADMIN', 'SUPER_ADMIN'])
         ->and(rolesGranted('self.profile'))->toBe(ROLE_CODES)
         ->and(rolesGranted('privacy.manage'))->toBe(['ADMIN', 'SUPER_ADMIN'])
         ->and(rolesGranted('privacy.incidents.read'))->toBe(['ADMIN', 'SUPER_ADMIN']);
