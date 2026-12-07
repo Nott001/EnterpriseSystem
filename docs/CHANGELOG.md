@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed — product pictures missing in the POS and terminal preview
+
+- **Tiles show each product's current picture.** A published layout froze "has a picture" at publish time, so pictures
+  added later (including every demo photo, which the demo data adds after publishing) never showed in the register or
+  the terminal preview. Published snapshots now take that flag from the product as it is now; prices and names stay as
+  published. The register's layout ETag changes with it, so open tills pick the pictures up.
+
 ### Fixed — saves failing with "changed by someone else" on preview
 
 - **Edits that send `If-Match` no longer fail with 412 behind Cloudflare.** Cloudflare compresses API responses and

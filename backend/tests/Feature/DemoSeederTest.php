@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\Catalog\Contracts\CatalogReader;
 use Modules\Catalog\Database\Seeders\CatalogDemoExtrasSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDemoMoreSeeder;
 use Modules\Catalog\Database\Seeders\CatalogDemoSeeder;
@@ -69,6 +70,21 @@ it('loads the demo dataset through the services, once', function (): void {
         ->and(DB::table('hr_employees')->whereNull('photo_key')->count())->toBe(0)
         ->and(app(SettingsReader::class)->get('company', 'trade_name'))->toBe('OmniMart Food Hall (demo)')
         ->and(app(SettingsReader::class)->get('company', 'logo_key'))->not->toBe('');
+
+    // Every active product is on a terminal's layout, with its picture showing (pictures are added after publishing).
+    $onTills = [];
+    foreach (DB::table('cat_terminals')->pluck('ulid') as $terminal) {
+        foreach (app(CatalogReader::class)->layoutForTerminal((string) $terminal)->profiles ?? [] as $profile) {
+            foreach ($profile['snapshot']['pages'] as $page) {
+                foreach ($page['items'] as $item) {
+                    $onTills[$item['product_id']] = ($onTills[$item['product_id']] ?? false) || $item['has_image'];
+                }
+            }
+        }
+    }
+    $active = DB::table('cat_products')->where('active', true)->pluck('ulid')->map(strval(...))->sort()->values()->all();
+    expect(collect($onTills)->keys()->sort()->values()->all())->toBe($active)
+        ->and(array_unique(array_values($onTills)))->toBe([true]);
 
     // Two days on four terminals, each shift closed with no variance over the threshold.
     $shifts = DB::table('pos_shifts')->get(['status', 'variance_centavos']);
