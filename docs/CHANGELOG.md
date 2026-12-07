@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed — Accounting sees sales reports (ADR 047)
 
 - **The Accounting role can open sales reports for every terminal**, with `reports.sales` and `reports.sales_all`.
+
 ### Fixed — monthly pay runs came up empty
 
 - **New pay run now pre-selects the current period.** It used to pre-select the first open period of the year
@@ -15,6 +16,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   now the open period containing today, else the latest one that has started.
 - **Empty results explain themselves.** Creating a run with no employees, or "Add new employees" finding nobody, now
   says the run takes only its own payroll group's employees hired on or before the period's end (ADR 034 item 14).
+
+### Fixed — product pictures missing in the POS and terminal preview
+
+- **Tiles show each product's current picture.** A published layout froze "has a picture" at publish time, so pictures
+  added later (including every demo photo, which the demo data adds after publishing) never showed in the register or
+  the terminal preview. Published snapshots now take that flag from the product as it is now; prices and names stay as
+  published. The register's layout ETag changes with it, so open tills pick the pictures up.
 
 ### Fixed — saves failing with "changed by someone else" on preview
 

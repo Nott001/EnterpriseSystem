@@ -16,6 +16,7 @@ use Modules\Catalog\Infrastructure\Persistence\ProductRecord;
 use Modules\Catalog\Infrastructure\Persistence\ProfileRecord;
 use Modules\Catalog\Infrastructure\Persistence\ProfileVersionRecord;
 use Modules\Catalog\Infrastructure\Persistence\TerminalRecord;
+use Modules\Catalog\Infrastructure\PublishedImages;
 use Modules\Identity\Contracts\UserDirectory;
 use Modules\Shared\Http\Concerns\HandlesETags;
 
@@ -161,7 +162,7 @@ final class CatalogPresenter
                 'id' => $v->published_by, 'display_name' => $this->users->displayNames([$v->published_by])[$v->published_by] ?? null,
             ],
             'note' => $v->note, 'snapshot_hash' => $v->snapshot_hash,
-        ] + ($withSnapshot ? ['snapshot' => $v->snapshot] : []);
+        ] + ($withSnapshot ? ['snapshot' => PublishedImages::one($v->snapshot)] : []);
     }
 
     /** @return array<string, mixed> */

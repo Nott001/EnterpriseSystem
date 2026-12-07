@@ -38,14 +38,19 @@ final class DatabaseCatalogReader implements CatalogReader
         $profiles = [];
         $tag = [$terminal->id, $terminal->active];
         if ($terminal->active) {
-            foreach ($rows as $row) {
+            $rows = array_values($rows->all());
+            /** @var list<array<string, mixed>> $decoded */
+            $decoded = array_map(fn ($row) => (array) json_decode((string) $row->snapshot, true, 512, JSON_THROW_ON_ERROR), $rows);
+            [$snapshots, $withImage] = PublishedImages::overlay($decoded);
+            foreach ($rows as $i => $row) {
                 $profiles[] = [
                     'id' => (string) $row->ulid, 'slug' => (string) $row->slug, 'name' => (string) $row->name,
                     'version' => (int) $row->version, 'is_default' => (bool) $row->is_default,
-                    'snapshot' => json_decode((string) $row->snapshot, true, 512, JSON_THROW_ON_ERROR),
+                    'snapshot' => $snapshots[$i],
                 ];
                 $tag[] = [(string) $row->ulid, (int) $row->version, (bool) $row->is_default];
             }
+            $tag[] = $withImage;
         }
 
         return new TerminalLayout($terminal, $profiles, '"'.substr(hash('sha256', json_encode($tag, JSON_THROW_ON_ERROR)), 0, 32).'"');
