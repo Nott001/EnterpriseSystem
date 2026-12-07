@@ -1,5 +1,5 @@
 # PHP 8.4 FPM for local development and CI (ADR 006).
-FROM php:8.4-fpm-alpine@sha256:c0e41e0c856bf97b2e749f40a804031ce938d0d496c4c7d91ad416d993172826
+FROM php:8.6-fpm-alpine@sha256:31d659619113bbf45ca69dfb04c7220f095c2b814d58ea373204aaa237eeb2a1
 
 # GD (JPEG, PNG, WebP) re-encodes uploaded images (VAL-05, ADR 027).
 RUN apk add --no-cache icu-libs libzip libpng libjpeg-turbo libwebp \
