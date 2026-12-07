@@ -37,6 +37,7 @@ import {
   peso,
   showAlert,
   statusTag,
+  whoRunTakes,
 } from './shared.js';
 
 /** @typedef {import('../../core/router.js').Page} Page */
@@ -556,7 +557,15 @@ export function createRunPage(getDeps = payrollDeps) {
           } else if (action === 'sync') {
             const result = await deps.api.post(`${base}/sync-entries`, {});
             const added = result.meta?.added ?? 0;
-            toast.show({ message: added ? `${added} employees added.` : 'No new employees to add.', tone: 'success' });
+            toast.show(
+              added
+                ? { message: `${added} employees added.`, tone: 'success' }
+                : {
+                    message: `No new employees to add. ${whoRunTakes(run)}`,
+                    tone: 'info',
+                    timeout: 10000,
+                  },
+            );
           } else if (action === 'submit') {
             await deps.api.post(`${base}/submit`, {});
             toast.show({ message: 'Submitted for approval.', tone: 'success' });
